@@ -1,0 +1,120 @@
+[clipengine 22:32:52] ▶ ingest
+[clipengine 22:32:52] probing https://www.youtube.com/watch?v=3FgPLbfs_oY
+[clipengine 22:32:54] downloading full source (38.0 min)
+[clipengine 22:33:03] ✓ ingest (10.7s)
+[clipengine 22:33:03] source: AI CEO: How to build a $1B Company in 2 days | Amjad Masad @replit (37:59, 1920x1080, 1 part(s), heatmap=100 chat=0)
+[clipengine 22:33:03] ▶ audio
+[clipengine 22:33:04] ✓ audio (1.8s)
+[clipengine 22:33:04] ▶ transcribe
+[clipengine 22:33:14]   transcribe 0%
+[clipengine 22:33:26]   transcribe 10%
+[clipengine 22:33:36]   transcribe 20%
+[clipengine 22:33:52]   transcribe 30%
+[clipengine 22:34:13]   transcribe 40%
+[clipengine 22:34:29]   transcribe 50%
+[clipengine 22:34:39]   transcribe 60%
+[clipengine 22:34:48]   transcribe 70%
+[clipengine 22:35:02]   transcribe 80%
+[clipengine 22:35:17]   transcribe 91%
+[clipengine 22:35:25] ✓ transcribe (141.0s)
+[clipengine 22:35:25] ▶ signals+candidates
+[clipengine 22:35:26] ✓ signals+candidates (0.3s)
+[clipengine 22:35:26] 1385 sentence-aligned candidates
+[clipengine 22:35:26] ▶ rank
+[clipengine 22:35:30]   LLM 1/16: 5/10  Hook and payoff are strong, standalone is moderate, virality is high due to clear insights.
+[clipengine 22:35:34]   LLM 2/16: 7/10  Hook and payoff strong, standalone context needed
+[clipengine 22:35:38]   LLM 3/16: 7/10  Hook and payoff strong, standalone perfect, virality high due to actionable advice
+[clipengine 22:35:41]   LLM 4/16: 6/10  Hook is strong, standalone is good, payoff is moderate, virality is high due to clear value proposition
+[clipengine 22:35:45]   LLM 5/16: 8/10  High payoff and hook, clear benefits, strong virality potential
+[clipengine 22:35:49]   LLM 6/16: 7/10  Hook and payoff strong, standalone content, high virality potential
+[clipengine 22:35:52]   LLM 7/16: 5/10  Hook and payoff are strong, standalone is good, virality is high due to intriguing concept.
+[clipengine 22:35:56]   LLM 8/16: 6/10  Hook and payoff are strong, standalone is moderate, virality is high due to impactful message.
+[clipengine 22:35:59]   LLM 9/16: 6/10  Hook and payoff strong, standalone context needed, high virality potential
+[clipengine 22:36:02]   LLM 10/16: 3/10  The clip lacks clear context and fails to deliver a strong payoff or hook.
+[clipengine 22:36:06]   LLM 11/16: 7/10  Engaging hook, clear payoff, strong motivational message likely to resonate widely.
+[clipengine 22:36:09]   LLM 12/16: 5/10  Hook is weak, but payoff delivers a clear message and schedule insight, making it likely to go viral.
+[clipengine 22:36:13]   LLM 13/16: 6/10  Hook is weak, but payoff is strong and virality potential is high due to innovative content.
+[clipengine 22:36:17]   LLM 14/16: 7/10  Strong hook and payoff, high standalone value, clear benefits
+[clipengine 22:36:20]   LLM 15/16: 6/10  Hook and payoff strong, standalone context needed, high virality potential
+[clipengine 22:36:23]   LLM 16/16: 7/10  Strong hook and payoff, standalone content with viral potential
+[clipengine 22:36:23] ✓ rank (57.8s)
+[clipengine 22:36:23] ▶ hooks
+[clipengine 22:36:27]   hook (llm): This CEO reveals the secret to a $50M company
+[clipengine 22:36:34]   hook (llm): Why apps built on Replit are active
+[clipengine 22:36:37]   hook (llm): You can monetize in just one click with Replit.
+[clipengine 22:36:40]   hook (llm): He over-communicates with Replit agents.
+[clipengine 22:36:46]   hook (llm): This CEO almost quit before success
+[clipengine 22:36:49]   hook (llm): He teaches people how to prompt better
+[clipengine 22:36:49] ✓ hooks (25.6s)
+[clipengine 22:36:49] clip 1/6: 37:04 +38s  score 0.73  This CEO reveals the secret to a $50M company
+[clipengine 22:36:49] ▶ reframe
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f70840045e0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:1022] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1795322211.274371  141782 inference_runner_litert.cc:1433] Input tensor memory is not aligned according to LiteRt's memory alignment requirements. Reallocating memory and copying data.
+[clipengine 22:36:52] ✓ reframe (3.3s)
+[clipengine 22:36:52] ▶ render
+[clipengine 22:36:59] ✓ render (6.5s)
+[clipengine 22:36:59] ▶ compliance
+[clipengine 22:37:00] ✓ compliance (1.0s)
+[clipengine 22:37:01] clip 2/6: 3:33 +36s  score 0.61  Why apps built on Replit are active
+[clipengine 22:37:01] ▶ reframe
+[clipengine 22:37:04] ✓ reframe (2.9s)
+[clipengine 22:37:04] ▶ render
+[clipengine 22:37:10] ✓ render (6.2s)
+[clipengine 22:37:10] ▶ compliance
+[clipengine 22:37:11] ✓ compliance (1.1s)
+[clipengine 22:37:12] clip 3/6: 4:04 +36s  score 0.61  You can monetize in just one click with Replit.
+[clipengine 22:37:12] ▶ reframe
+[clipengine 22:37:15] ✓ reframe (2.8s)
+[clipengine 22:37:15] ▶ render
+[clipengine 22:37:21] ✓ render (6.5s)
+[clipengine 22:37:21] ▶ compliance
+[clipengine 22:37:22] ✓ compliance (1.0s)
+[clipengine 22:37:23] clip 4/6: 23:05 +44s  score 0.60  He over-communicates with Replit agents.
+[clipengine 22:37:23] ▶ reframe
+[clipengine 22:37:26] ✓ reframe (3.1s)
+[clipengine 22:37:26] ▶ render
+[clipengine 22:37:33] ✓ render (6.8s)
+[clipengine 22:37:33] ▶ compliance
+[clipengine 22:37:34] ✓ compliance (0.7s)
+[clipengine 22:37:34] clip 5/6: 32:41 +33s  score 0.55  This CEO almost quit before success
+[clipengine 22:37:34] ▶ reframe
+[clipengine 22:37:37] ✓ reframe (2.4s)
+[clipengine 22:37:37] ▶ render
+[clipengine 22:37:41] ✓ render (5.0s)
+[clipengine 22:37:41] ▶ compliance
+[clipengine 22:37:42] ✓ compliance (0.9s)
+[clipengine 22:37:43] clip 6/6: 8:13 +33s  score 0.50  He teaches people how to prompt better
+[clipengine 22:37:43] ▶ reframe
+[clipengine 22:37:45] ✓ reframe (2.3s)
+[clipengine 22:37:45] ▶ render
+[clipengine 22:37:50] ✓ render (4.9s)
+[clipengine 22:37:50] ▶ compliance
+[clipengine 22:37:51] ✓ compliance (0.9s)
+[clipengine 22:37:52] 
+[clipengine 22:37:52] done in 300s for a 37:59 source  ->  /workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223303
+[clipengine 22:37:52]   ingest                  10.7s
+[clipengine 22:37:52]   audio                    1.8s
+[clipengine 22:37:52]   transcribe             141.0s
+[clipengine 22:37:52]   signals+candidates       0.3s
+[clipengine 22:37:52]   rank                    57.8s
+[clipengine 22:37:52]   hooks                   25.6s
+[clipengine 22:37:52]   reframe                 16.7s
+[clipengine 22:37:52]   render                  35.8s
+[clipengine 22:37:52]   compliance               5.6s
+[clipengine 22:37:52]   #1 PASS 0.73  37:04-37:41      This CEO reveals the secret to a $50M company
+[clipengine 22:37:52]   #2 PASS 0.61  3:33-4:09        Why apps built on Replit are active
+[clipengine 22:37:52]   #3 PASS 0.61  4:04-4:40        You can monetize in just one click with Replit.
+[clipengine 22:37:52]   #4 PASS 0.60  23:05-23:49      He over-communicates with Replit agents.
+[clipengine 22:37:52]   #5 PASS 0.55  32:41-33:14      This CEO almost quit before success
+[clipengine 22:37:52]   #6 PASS 0.50  8:13-8:45        He teaches people how to prompt better
+[clipengine 22:37:52] review page: /workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223303/review.html
+/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223303
+
+real	5m0.233s
+user	12m35.459s
+sys	2m5.323s

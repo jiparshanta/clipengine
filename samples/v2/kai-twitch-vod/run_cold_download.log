@@ -1,0 +1,147 @@
+[clipengine 23:44:59] ▶ ingest
+[clipengine 23:44:59] fetching public chat replay (best effort)
+[WARNING] Retry #1 (sleep for 0s or press Enter). 'data' (KeyError)
+[clipengine 23:44:59] chat replay skipped: PermissionError: [Errno 1] Operation not permitted
+[clipengine 23:44:59] audio pre-scan: 6 chunk(s), 3.0 h of audio
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1795326301.900433  213091 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1795326311.665442  213183 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1795326318.093187  213245 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1795326324.680029  213432 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1795326331.028793  213496 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1795326336.737401  213561 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[clipengine 23:45:40] allowed ranges [(7200.0, 18000.0)]: kept 7 window(s), dropped 1 outside
+[clipengine 23:45:40] long source (330 min): downloading 3 hot windows via ['audio-prescan', 'chapters']
+[clipengine 23:53:57] ✓ ingest (538.9s)
+[clipengine 23:53:57] source: PLEASE DON’T WATCH THIS STREAM (5:29:34, 1920x1080, 3 part(s), heatmap=0 chat=0)
+[clipengine 23:53:57] ▶ audio
+[clipengine 23:53:58] ✓ audio (0.4s)
+[clipengine 23:53:58] ▶ transcribe
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[clipengine 23:54:07]   transcribe 0%
+[clipengine 23:54:07]   transcribe 10%
+[clipengine 23:54:13]   transcribe 21%
+[clipengine 23:54:23]   transcribe 50%
+[clipengine 23:54:30]   transcribe 62%
+[clipengine 23:54:37]   transcribe 99%
+[clipengine 23:54:39] ✓ transcribe (41.0s)
+[clipengine 23:54:39] ▶ signals+candidates
+W0000 00:00:1795326879.473723  218072 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[clipengine 23:54:40] ✓ signals+candidates (1.5s)
+[clipengine 23:54:40] ▶ audio
+[clipengine 23:54:41] ✓ audio (0.8s)
+[clipengine 23:54:41] ▶ transcribe
+[clipengine 23:54:45]   transcribe 4%
+[clipengine 23:54:45]   transcribe 14%
+[clipengine 23:54:47]   transcribe 34%
+[clipengine 23:54:49]   transcribe 48%
+[clipengine 23:54:49]   transcribe 58%
+[clipengine 23:54:50]   transcribe 73%
+[clipengine 23:54:52]   transcribe 86%
+[clipengine 23:54:52]   transcribe 96%
+[clipengine 23:54:53] ✓ transcribe (11.6s)
+[clipengine 23:54:53] ▶ signals+candidates
+W0000 00:00:1795326893.198360  218641 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[clipengine 23:54:54] ✓ signals+candidates (0.9s)
+[clipengine 23:54:54] ▶ audio
+[clipengine 23:54:54] ✓ audio (0.4s)
+[clipengine 23:54:54] ▶ transcribe
+[clipengine 23:55:13]   transcribe 0%
+[clipengine 23:55:15]   transcribe 17%
+[clipengine 23:55:19]   transcribe 31%
+[clipengine 23:55:20]   transcribe 41%
+[clipengine 23:55:22]   transcribe 51%
+[clipengine 23:55:22]   transcribe 61%
+[clipengine 23:55:31]   transcribe 82%
+[clipengine 23:55:33]   transcribe 92%
+[clipengine 23:55:34] ✓ transcribe (39.9s)
+[clipengine 23:55:34] ▶ signals+candidates
+W0000 00:00:1795326934.415448  219752 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[clipengine 23:55:35] ✓ signals+candidates (1.1s)
+[clipengine 23:55:35] 273 sentence-aligned candidates
+[clipengine 23:55:35] ▶ rank
+[clipengine 23:56:00]   tournament round 1/4: 8 pairings
+[clipengine 23:56:13]   tournament round 2/4: 8 pairings
+[clipengine 23:56:28]   tournament round 3/4: 8 pairings
+[clipengine 23:56:39]   tournament round 4/4: 7 pairings
+[clipengine 23:56:39] ✓ rank (64.0s)
+[clipengine 23:56:39] ▶ hooks
+[clipengine 23:57:11]   hooks: Kai Cenat looked for something | Kai Cenat looks for something | Fuck it. How do we do that?
+[clipengine 23:57:27]   hooks: Kai's team one-tapping them | Why you trying to get a gun | Is that an assassin?
+[clipengine 23:57:36]   hooks: Kai clears his inventory | Kai says Jesus Christ | Why you gotta clear inventory
+[clipengine 23:57:53]   hooks: Kai likes the emote | Kai says low out | make sure you, uh, yeah, what's this shit called?
+[clipengine 23:58:09]   hooks: Kai bet on four | Kai might have a big ass baseball man | Kai bets on four
+[clipengine 23:58:28]   hooks: DC Universe Online came out in 2011 | Kai remembers his favorite childhood game | Ciao asks Kai's favorite game
+[clipengine 23:58:28] ✓ hooks (108.5s)
+[clipengine 23:58:28] clip 1/6: 4:11:56 +40s  score 0.77  Kai Cenat looked for something
+[clipengine 23:58:28] ▶ reframe
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f874c1457a0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:1022] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1795327112.067268  224970 inference_runner_litert.cc:1433] Input tensor memory is not aligned according to LiteRt's memory alignment requirements. Reallocating memory and copying data.
+[ WARN:0@690.756] global net_impl_backend.cpp:388 setPreferableTarget Targets are not supported by the new graph engine for now
+[clipengine 23:58:35] ✓ reframe (7.0s)
+[clipengine 23:58:35] ▶ render
+[clipengine 23:58:41] ✓ render (6.9s)
+[clipengine 23:58:41] ▶ compliance
+[clipengine 23:58:43] ✓ compliance (1.3s)
+[clipengine 23:58:44] clip 2/6: 3:57:56 +22s  score 0.71  Kai's team one-tapping them
+[clipengine 23:58:44] ▶ reframe
+[clipengine 23:58:48] ✓ reframe (3.9s)
+[clipengine 23:58:48] ▶ render
+[clipengine 23:58:53] ✓ render (5.0s)
+[clipengine 23:58:53] ▶ compliance
+[clipengine 23:58:54] ✓ compliance (0.9s)
+[clipengine 23:58:54] clip 3/6: 4:54:27 +56s  score 0.62  Kai clears his inventory
+[clipengine 23:58:54] ▶ reframe
+[clipengine 23:59:03] ✓ reframe (8.5s)
+[clipengine 23:59:03] ▶ render
+[clipengine 23:59:13] ✓ render (10.0s)
+[clipengine 23:59:13] ▶ compliance
+[clipengine 23:59:14] ✓ compliance (1.0s)
+[clipengine 23:59:15] clip 4/6: 4:55:50 +39s  score 0.58  Kai likes the emote
+[clipengine 23:59:15] ▶ reframe
+[clipengine 23:59:21] ✓ reframe (6.4s)
+[clipengine 23:59:21] ▶ render
+[clipengine 23:59:27] ✓ render (5.4s)
+[clipengine 23:59:27] ▶ compliance
+[clipengine 23:59:28] ✓ compliance (1.2s)
+[clipengine 23:59:29] clip 5/6: 4:57:50 +21s  score 0.55  Kai bet on four
+[clipengine 23:59:29] ▶ reframe
+[clipengine 23:59:32] ✓ reframe (3.4s)
+[clipengine 23:59:32] ▶ render
+[clipengine 23:59:36] ✓ render (3.9s)
+[clipengine 23:59:36] ▶ compliance
+[clipengine 23:59:37] ✓ compliance (1.0s)
+[clipengine 23:59:38] clip 6/6: 4:13:46 +33s  score 0.48  DC Universe Online came out in 2011
+[clipengine 23:59:38] ▶ reframe
+[clipengine 23:59:43] ✓ reframe (5.5s)
+[clipengine 23:59:43] ▶ render
+[clipengine 23:59:51] ✓ render (7.7s)
+[clipengine 23:59:51] ▶ compliance
+[clipengine 23:59:52] ✓ compliance (1.1s)
+[clipengine 23:59:53] 
+[clipengine 23:59:53] done in 895s for a 5:29:34 source  ->  /workspace/clipengine/out/please-don-t-watch-this-stream-20261121-235357
+[clipengine 23:59:53]   ingest                 538.9s
+[clipengine 23:59:53]   audio                    1.6s
+[clipengine 23:59:53]   transcribe              92.5s
+[clipengine 23:59:53]   signals+candidates       3.5s
+[clipengine 23:59:53]   rank                    64.0s
+[clipengine 23:59:53]   hooks                  108.5s
+[clipengine 23:59:53]   reframe                 34.7s
+[clipengine 23:59:53]   render                  39.0s
+[clipengine 23:59:53]   compliance               6.5s
+[clipengine 23:59:53]   #1 PASS 0.77  4:11:56-4:12:36  Kai Cenat looked for something
+[clipengine 23:59:53]   #2 PASS 0.71  3:57:56-3:58:17  Kai's team one-tapping them
+[clipengine 23:59:53]   #3 PASS 0.62  4:54:27-4:55:23  Kai clears his inventory
+[clipengine 23:59:53]   #4 PASS 0.58  4:55:50-4:56:29  Kai likes the emote
+[clipengine 23:59:53]   #5 PASS 0.55  4:57:50-4:58:11  Kai bet on four
+[clipengine 23:59:53]   #6 PASS 0.48  4:13:46-4:14:19  DC Universe Online came out in 2011
+[clipengine 23:59:53] review page: /workspace/clipengine/out/please-don-t-watch-this-stream-20261121-235357/review.html
+/workspace/clipengine/out/please-don-t-watch-this-stream-20261121-235357
+
+real	14m55.291s
+user	11m44.808s
+sys	1m55.978s

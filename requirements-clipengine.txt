@@ -1,0 +1,13 @@
+# ClipEngine (local, CPU-only). Python 3.11-3.13. All Apache/MIT/BSD; no Ultralytics (AGPL), no torch.
+faster-whisper==1.2.1      # MIT, CTranslate2 int8 on CPU
+mediapipe==1.2.3           # Apache-2.0, face + person detection (tasks API)
+numpy>=2.0
+opencv-python-headless>=4.9   # Apache-2.0, YuNet small-face detector
+pyyaml>=6.0
+pillow>=10.0               # hook overlay PNGs (OpenShorts hooks.py)
+yt-dlp>=2026.10.26         # Unlicense; keep updated: `uv pip install -U yt-dlp`
+chat-downloader==0.2.8     # MIT, live-chat replay (Twitch / YouTube VODs)
+httpx>=0.27                # talks to the local Ollama server
+mabwiser>=2.7             # Apache-2.0, Thompson-sampling bandit for the learning loop
+auto-editor>=29.3         # Unlicense, --silence-cut (downloads its own binary on first run)
+pytest>=8                  # tests

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# ClipEngine local browser UI (127.0.0.1 only).
+DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+PY="${CLIPENGINE_PY:-$DIR/.venv-ce/bin/python}"
+export PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}"
+export GLOG_minloglevel=2 TF_CPP_MIN_LOG_LEVEL=3 PYTHONUNBUFFERED=1
+exec "$PY" -m clipengine.webui "$@"

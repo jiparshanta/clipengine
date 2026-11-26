@@ -1,0 +1,127 @@
+[clipengine 00:10:57] ▶ ingest
+[clipengine 00:10:57] fetching public chat replay (best effort)
+[WARNING] Retry #1 (sleep for 0s or press Enter). 'data' (KeyError)
+[clipengine 00:10:57] chat replay skipped: PermissionError: [Errno 1] Operation not permitted
+[clipengine 00:10:57] audio pre-scan: 6 chunk(s), 3.0 h of audio
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1795327860.918196  241302 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1795327867.432670  241376 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1795327873.805393  241666 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1795327880.790919  241751 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1795327887.257136  241816 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1795327893.517840  241878 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[clipengine 00:11:37] allowed ranges [(7200.0, 18000.0)]: kept 7 window(s), dropped 1 outside
+[clipengine 00:11:37] long source (330 min): downloading 3 hot windows via ['audio-prescan', 'chapters']
+[clipengine 00:11:38] ✓ ingest (40.4s)
+[clipengine 00:11:38] source: PLEASE DON’T WATCH THIS STREAM (5:29:34, 1920x1080, 3 part(s), heatmap=0 chat=0)
+[clipengine 00:11:38] ▶ audio
+[clipengine 00:11:38] ✓ audio (0.9s)
+[clipengine 00:11:38] ▶ transcribe
+[clipengine 00:11:38] transcript cache hit (transcript-0-small.en.json)
+[clipengine 00:11:38] ✓ transcribe (0.0s)
+[clipengine 00:11:38] ▶ signals+candidates
+W0000 00:00:1795327899.034488  241939 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[clipengine 00:11:39] ✓ signals+candidates (0.8s)
+[clipengine 00:11:39] ▶ audio
+[clipengine 00:11:40] ✓ audio (0.9s)
+[clipengine 00:11:40] ▶ transcribe
+[clipengine 00:11:40] transcript cache hit (transcript-1-small.en.json)
+[clipengine 00:11:40] ✓ transcribe (0.0s)
+[clipengine 00:11:40] ▶ signals+candidates
+W0000 00:00:1795327900.679590  241975 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[clipengine 00:11:41] ✓ signals+candidates (0.8s)
+[clipengine 00:11:41] ▶ audio
+[clipengine 00:11:42] ✓ audio (1.1s)
+[clipengine 00:11:42] ▶ transcribe
+[clipengine 00:11:42] transcript cache hit (transcript-2-small.en.json)
+[clipengine 00:11:42] ✓ transcribe (0.0s)
+[clipengine 00:11:42] ▶ signals+candidates
+W0000 00:00:1795327902.624063  242004 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[clipengine 00:11:43] ✓ signals+candidates (0.9s)
+[clipengine 00:11:43] 273 sentence-aligned candidates
+[clipengine 00:11:43] ▶ rank
+[clipengine 00:12:08]   tournament round 1/4: 8 pairings
+[clipengine 00:12:21]   tournament round 2/4: 8 pairings
+[clipengine 00:12:38]   tournament round 3/4: 8 pairings
+[clipengine 00:12:50]   tournament round 4/4: 7 pairings
+[clipengine 00:12:50] ✓ rank (67.3s)
+[clipengine 00:12:50] ▶ hooks
+[clipengine 00:13:23]   hooks: Kai and Ciao level 21 | Kai opened it and found something
+[clipengine 00:16:04]   hooks: Kai's team one-tapping them | Why you trying to get a gun | Is that an assassin?
+[clipengine 00:16:14]   hooks: Kai clears his inventory | Kai says Jesus Christ | Why you gotta hold on
+[clipengine 00:16:33]   hooks: Kai mentions Fire or Battlefield | W 20! Are we out?
+[clipengine 00:16:50]   hooks: Kai bets on four | Check out the real life | Bet. Love you, huh?
+[clipengine 00:17:08]   hooks: Kai likes the emote | Kai says low out
+[clipengine 00:17:08] ✓ hooks (257.9s)
+[clipengine 00:17:08] clip 1/6: 4:11:56 +40s  score 0.84  Kai and Ciao level 21
+[clipengine 00:17:08] ▶ reframe
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f729c003750, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:1022] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1795328232.497963  247608 inference_runner_litert.cc:1433] Input tensor memory is not aligned according to LiteRt's memory alignment requirements. Reallocating memory and copying data.
+[ WARN:0@239.099] global net_impl_backend.cpp:388 setPreferableTarget Targets are not supported by the new graph engine for now
+[clipengine 00:17:15] ✓ reframe (6.4s)
+[clipengine 00:17:15] ▶ render
+[clipengine 00:17:21] ✓ render (6.3s)
+[clipengine 00:17:21] ▶ compliance
+[clipengine 00:17:22] ✓ compliance (1.0s)
+[clipengine 00:17:23] clip 2/6: 3:57:56 +22s  score 0.71  Kai's team one-tapping them
+[clipengine 00:17:23] ▶ reframe
+[clipengine 00:17:26] ✓ reframe (3.3s)
+[clipengine 00:17:26] ▶ render
+[clipengine 00:17:31] ✓ render (5.2s)
+[clipengine 00:17:31] ▶ compliance
+[clipengine 00:17:32] ✓ compliance (1.1s)
+[clipengine 00:17:33] clip 3/6: 4:54:27 +56s  score 0.69  Kai clears his inventory
+[clipengine 00:17:33] ▶ reframe
+[clipengine 00:17:42] ✓ reframe (8.6s)
+[clipengine 00:17:42] ▶ render
+[clipengine 00:17:52] ✓ render (10.1s)
+[clipengine 00:17:52] ▶ compliance
+[clipengine 00:17:53] ✓ compliance (1.0s)
+[clipengine 00:17:54] clip 4/6: 3:58:17 +23s  score 0.57  Kai mentions Fire or Battlefield
+[clipengine 00:17:54] ▶ reframe
+[clipengine 00:17:58] ✓ reframe (3.9s)
+[clipengine 00:17:58] ▶ render
+[clipengine 00:18:03] ✓ render (5.4s)
+[clipengine 00:18:03] ▶ compliance
+[clipengine 00:18:04] ✓ compliance (1.0s)
+[clipengine 00:18:05] clip 5/6: 4:57:50 +21s  score 0.56  Kai bets on four
+[clipengine 00:18:05] ▶ reframe
+[clipengine 00:18:08] ✓ reframe (3.0s)
+[clipengine 00:18:08] ▶ render
+[clipengine 00:18:12] ✓ render (3.7s)
+[clipengine 00:18:12] ▶ compliance
+[clipengine 00:18:12] ✓ compliance (0.9s)
+[clipengine 00:18:13] clip 6/6: 4:55:50 +39s  score 0.55  Kai likes the emote
+[clipengine 00:18:13] ▶ reframe
+[clipengine 00:18:19] ✓ reframe (5.5s)
+[clipengine 00:18:19] ▶ render
+[clipengine 00:18:24] ✓ render (5.5s)
+[clipengine 00:18:24] ▶ compliance
+[clipengine 00:18:25] ✓ compliance (1.2s)
+[clipengine 00:18:26] 
+[clipengine 00:18:26] done in 449s for a 5:29:34 source  ->  /workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138
+[clipengine 00:18:26]   ingest                  40.4s
+[clipengine 00:18:26]   audio                    2.9s
+[clipengine 00:18:26]   transcribe               0.0s
+[clipengine 00:18:26]   signals+candidates       2.5s
+[clipengine 00:18:26]   rank                    67.3s
+[clipengine 00:18:26]   hooks                  257.9s
+[clipengine 00:18:26]   reframe                 30.7s
+[clipengine 00:18:26]   render                  36.2s
+[clipengine 00:18:26]   compliance               6.1s
+[clipengine 00:18:26]   #1 PASS 0.84  4:11:56-4:12:36  Kai and Ciao level 21
+[clipengine 00:18:26]   #2 PASS 0.71  3:57:56-3:58:17  Kai's team one-tapping them
+[clipengine 00:18:26]   #3 PASS 0.69  4:54:27-4:55:23  Kai clears his inventory
+[clipengine 00:18:26]   #4 PASS 0.57  3:58:17-3:58:40  Kai mentions Fire or Battlefield
+[clipengine 00:18:26]   #5 PASS 0.56  4:57:50-4:58:11  Kai bets on four
+[clipengine 00:18:26]   #6 PASS 0.55  4:55:50-4:56:29  Kai likes the emote
+[clipengine 00:18:26] review page: /workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/review.html
+/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138
+
+real	7m29.946s
+user	7m10.695s
+sys	0m37.031s

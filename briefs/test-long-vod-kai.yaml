@@ -1,0 +1,62 @@
+# TEST COPY of streamer-ishowspeed-expedia.yaml for the long-VOD run (Kai Cenat Twitch VOD, since YouTube
+# blocked the box with a bot check). Same rules; footage window narrowed to 2:00:00-5:00:00 of the VOD.
+# Modeled on the Content Rewards "Expedia x IShowSpeed" campaign (run by agency Reach),
+# as read on contentrewards.com on Nov 21 2026: $1 per 1k views, payout starts at 10k views
+# ($10), capped at $500 per clip, TikTok / Instagram / YouTube only (X views not counted),
+# footage only from the Nov 6 2026 stream from 2:46:29 to the end.
+# The exact tags and disclosure wording below are PLACEHOLDERS: copy them from the live
+# campaign page before posting. Brief terms change; the campaign page always wins.
+campaign:
+  name: "TEST long-VOD run (IShowSpeed-style rules)"
+  brand: "Expedia"
+  talent: ["Kai Cenat", "Kai"]
+  cpm_usd: 1.00
+  min_payout_views: 10000
+  max_payout_usd: 500
+  platforms: [tiktok, instagram, youtube]
+  notes: "Footage only from the Nov 6 2026 stream, 2:46:29 to end. Under-competed: ~25 clippers on an $8k budget (Nov 21)."
+
+clip:
+  count: 6
+  min_seconds: 15
+  max_seconds: 60
+  aspect: "9:16"
+  min_height: 1920
+  fps_min: 30
+  captions_required: true
+  hook_overlay: true
+  hook_style: yellow          # pill | classic | dark | yellow | red | outline | outline_yellow
+  hook_seconds: null          # null = whole clip
+  max_hook_words: 9
+  hook_position: auto        # auto (keeps the hook off heads) | top | high | upper-third | middle | low | <pixels>
+  face_or_action_first_seconds: 1.5
+  loudness_lufs: [-18, -8]
+  layout: auto                # auto | track | split | fit
+
+source:
+  # timestamps in the SOURCE video (h:mm:ss); "end" = to the end of the VOD
+  allowed_ranges: ["2:00:00-5:00:00"]   # test: only a 3-hour span of the 5.5 h VOD is "licensed"
+
+post:
+  required_mentions: ["@expedia"]                    # PLACEHOLDER: verify on campaign page
+  required_hashtags: ["#expedia", "#kaicenat"]      # test values
+  disclosure_any: ["#ad", "#sponsored", "#expediapartner"]
+  caption_template: "{title}\n\n{mentions} {hashtags}"
+  max_caption_chars: 2200
+
+content:
+  banned_words: ["booking.com", "airbnb", "hotels.com", "kayak", "trivago"]   # competitor brands
+  banned_topics: [gambling, drugs]
+  profanity: warn
+  require_spoken_any: []
+
+submission:
+  window_minutes: 30
+  one_campaign_per_post: true
+
+manual_checks:
+  - "Your TikTok/IG/YT account is linked and verified on Content Rewards before posting"
+  - "Platform paid-partnership / branded-content toggle switched ON"
+  - "Account audience: check the campaign's geo rule (many briefs want >=50% US viewers)"
+  - "Keep analytics proof (screenshot of views + audience country) for payout review"
+  - "Do not co-post as a Collab; post from your own account only"

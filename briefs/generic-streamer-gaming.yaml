@@ -1,0 +1,46 @@
+# Generic streamer / gaming clips: no campaign, no brand tags, no required mentions.
+# Use this for your own channel or for practice; switch to a real campaign brief before submitting anywhere.
+campaign:
+  name: "Generic streamer / gaming (no brand)"
+  brand: ""
+  talent: []
+  platforms: [tiktok, instagram, youtube]
+
+clip:
+  count: 6
+  min_seconds: 15
+  max_seconds: 60
+  aspect: "9:16"
+  min_height: 1920
+  fps_min: 30
+  captions_required: true
+  hook_overlay: false
+  hook_style: yellow
+  hook_seconds: null
+  max_hook_words: 9
+  hook_position: auto
+  face_or_action_first_seconds: 1.5
+  loudness_lufs: [-18, -8]
+  layout: auto
+
+source:
+  allowed_ranges: []
+
+post:
+  required_mentions: []
+  required_hashtags: []
+  disclosure_any: []
+  caption_template: "{title}"
+  max_caption_chars: 2200
+
+content:
+  banned_words: []
+  banned_topics: []
+  profanity: warn
+  require_spoken_any: []
+
+submission:
+  window_minutes: 1440
+  one_campaign_per_post: false
+
+manual_checks: []

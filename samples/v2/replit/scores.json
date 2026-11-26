@@ -1,0 +1,2821 @@
+{
+  "title": "AI CEO: How to build a $1B Company in 2 days | Amjad Masad @replit",
+  "source": "https://www.youtube.com/watch?v=3FgPLbfs_oY",
+  "webpage_url": "https://www.youtube.com/watch?v=3FgPLbfs_oY",
+  "campaign": "DEMO Replit founder clips",
+  "brief_path": "/workspace/clipengine/briefs/demo-replit-podcast.yaml",
+  "brief": {
+    "campaign": {
+      "name": "DEMO Replit founder clips",
+      "brand": "Replit",
+      "cpm_usd": 2.5,
+      "min_payout_views": 5000,
+      "max_payout_usd": 750,
+      "platforms": [
+        "tiktok",
+        "instagram",
+        "youtube"
+      ],
+      "notes": "",
+      "talent": [
+        "Amjad Masad",
+        "Replit"
+      ]
+    },
+    "clip": {
+      "count": 6,
+      "min_seconds": 20,
+      "max_seconds": 55,
+      "aspect": "9:16",
+      "min_height": 1920,
+      "fps_min": 30,
+      "captions_required": true,
+      "hook_overlay": true,
+      "hook_style": "pill",
+      "hook_seconds": null,
+      "max_hook_words": 9,
+      "hook_position": "auto",
+      "face_or_action_first_seconds": 1.5,
+      "loudness_lufs": [
+        -18,
+        -8
+      ],
+      "layout": "auto"
+    },
+    "source": {
+      "allowed_ranges": [
+        "0:00:30-end"
+      ],
+      "max_clips_per_source": null
+    },
+    "post": {
+      "required_mentions": [
+        "@replit"
+      ],
+      "required_hashtags": [
+        "#replit",
+        "#ai",
+        "#startups"
+      ],
+      "disclosure_any": [
+        "#ad",
+        "#sponsored"
+      ],
+      "caption_template": "{title}\n\n{mentions} {hashtags}",
+      "max_caption_chars": 2200
+    },
+    "content": {
+      "banned_words": [
+        "guaranteed",
+        "get rich quick"
+      ],
+      "banned_topics": [
+        "gambling",
+        "politics"
+      ],
+      "profanity": "warn",
+      "require_spoken_any": [
+        "replit",
+        "agent",
+        "ai"
+      ],
+      "spoken_mention_severity": "warn"
+    },
+    "submission": {
+      "window_minutes": 30,
+      "one_campaign_per_post": true
+    },
+    "manual_checks": [
+      "Account linked and verified",
+      "Paid-partnership toggle ON"
+    ]
+  },
+  "created": "2026-11-22T00:08:13",
+  "src_width": 1920,
+  "src_height": 1080,
+  "source_id": "https://www.youtube.com/watch?v=3FgPLbfs_oY",
+  "hot_windows": {
+    "parts": [
+      {
+        "offset": 0.0,
+        "duration": 2278.713469,
+        "reasons": [
+          "whole video"
+        ]
+      }
+    ],
+    "plan": {}
+  },
+  "candidates": 1385,
+  "shortlist": 16,
+  "rank_meta": {
+    "llm_used": true,
+    "llm_model": "clipengine-qwen2.5-3b",
+    "llm_seconds": 87.5,
+    "method": "swiss tournament x4, both orders, BT fit",
+    "llm_calls": 62,
+    "position_flips": 10,
+    "llm_errors": 0,
+    "seed": 42,
+    "temperature": 0,
+    "face_detector_frames": {
+      "frames": 890,
+      "blaze": 521,
+      "yunet": 263
+    },
+    "hook_model": "clipengine-qwen2.5-7b"
+  },
+  "timings": {
+    "stages": {
+      "ingest": 0.23,
+      "audio": 2.92,
+      "transcribe": 0.01,
+      "signals+candidates": 6.53,
+      "rank": 88.18,
+      "hooks": 98.02,
+      "reframe": 21.0,
+      "render": 141.73,
+      "compliance": 6.81
+    },
+    "total": 371.14,
+    "source_seconds": 2279.0,
+    "realtime_factor": 0.163
+  },
+  "clips": [
+    {
+      "rank": 1,
+      "path": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_01.mp4",
+      "thumb": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_01.jpg",
+      "title": "50,000 people are coding on Replit",
+      "title_source": "picked",
+      "caption": "50,000 people are coding on Replit\n\n@replit #replit #ai #startups #ad",
+      "score": 0.7831,
+      "heuristic": 0.5341,
+      "features": {
+        "hook": 0.7,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.637,
+        "dead_air": 0.093,
+        "energy": 0.366,
+        "heatmap": 0.454,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "laughter": 0.023,
+        "crowd": 0.006,
+        "ad_read": 0.0,
+        "strong_density": 0.562,
+        "length": 0.956
+      },
+      "llm_detail": {
+        "wins": 3.5,
+        "games": 4,
+        "bt": 2.206,
+        "llm": 0.9854
+      },
+      "hook_options": [
+        {
+          "text": "50,000 people are coding on replit",
+          "source": "llm",
+          "pattern": 5.0
+        },
+        {
+          "text": "How many apps are active on replit",
+          "source": "llm",
+          "pattern": 3.5
+        },
+        {
+          "text": "Replit apps growing like Y Combinator",
+          "source": "llm",
+          "pattern": 3.0
+        }
+      ],
+      "why": "This clip works because it highlights specific, concrete numbers and achievements that are directly mentioned in the transcript, making the hooks informative and engaging.",
+      "hook_rejected": [
+        {
+          "hook": "Amjad Masad shares 160 million ARR",
+          "problems": [
+            "number not in transcript: 160 million",
+            "unsupported time/claim words: million"
+          ]
+        },
+        {
+          "hook": "Replit has 50,000 coders",
+          "problems": [
+            "number not in transcript: 50000 coders",
+            "fragment (needs an act, not just a name and a number)"
+          ]
+        },
+        {
+          "hook": "Amjad Masad shares 160 million ARR",
+          "problems": [
+            "number not in transcript: 160 million",
+            "unsupported time/claim words: million"
+          ]
+        }
+      ],
+      "text": "Can you share your recent ARR? Yeah. Yeah? 160. 160. Yeah. That's amazing. They've been growing like crazy. Like your graph is dream Y Combinator hockey stick. But especially if you plot it from like 10 years. and it does that. And also it's so encouraging for entrepreneurs who don't see progress right away. That's right. How many people are coding right now? Is there about 50,000 people? 50,000 people. Right here, yeah. Do you know how many apps built on Replit are actually active and running?",
+      "text_llm": "Can you share your recent ARR? Yeah. Yeah? 160. 160. Yeah. That's amazing. They've been growing like crazy. Like your graph is dream Y Combinator hockey stick. But especially if you plot it from like 10 years. and it does that. And also it's so encouraging for entrepreneurs who don't see progress right away. That's right. How many people are coding right now? Is there about 50,000 people? 50,000 people. Right here, yeah. Do you know how many apps built on Replit are actually active and running?",
+      "part": 0,
+      "part_path": "/workspace/clipengine/work/url-22415dd210bc/source.mp4",
+      "transcript_path": "/workspace/clipengine/work/url-22415dd210bc/transcript-0-small.en.json",
+      "start": 213.18,
+      "end": 249.43,
+      "duration": 36.25,
+      "source_start": 213.18,
+      "source_end": 249.43,
+      "source_ts": "3:33-4:09",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 5.7781626,
+          "layout": "track",
+          "cx": 0.12734374999999998,
+          "src": "speaker",
+          "heads": [
+            [
+              269,
+              924,
+              602,
+              1359
+            ],
+            [
+              326,
+              981,
+              709,
+              1474
+            ],
+            [
+              311,
+              960,
+              720,
+              1511
+            ],
+            [
+              256,
+              944,
+              704,
+              1525
+            ],
+            [
+              223,
+              958,
+              656,
+              1492
+            ],
+            [
+              231,
+              944,
+              629,
+              1513
+            ],
+            [
+              141,
+              946,
+              549,
+              1497
+            ],
+            [
+              68,
+              942,
+              491,
+              1494
+            ]
+          ]
+        },
+        {
+          "t0": 5.7781626,
+          "t1": 19.260542,
+          "layout": "track",
+          "cx": 0.6546875,
+          "src": "speaker",
+          "heads": [
+            [
+              494,
+              370,
+              708,
+              722
+            ],
+            [
+              347,
+              380,
+              566,
+              721
+            ],
+            [
+              252,
+              430,
+              441,
+              759
+            ]
+          ]
+        },
+        {
+          "t0": 19.260542,
+          "t1": 23.30625,
+          "layout": "track",
+          "cx": 0.36250000000000004,
+          "src": "speaker",
+          "heads": [
+            [
+              496,
+              560,
+              631,
+              765
+            ],
+            [
+              980,
+              882,
+              1080,
+              1070
+            ],
+            [
+              468,
+              517,
+              602,
+              734
+            ],
+            [
+              475,
+              498,
+              609,
+              709
+            ],
+            [
+              423,
+              453,
+              572,
+              682
+            ],
+            [
+              408,
+              373,
+              562,
+              631
+            ],
+            [
+              457,
+              372,
+              621,
+              636
+            ],
+            [
+              508,
+              364,
+              683,
+              640
+            ],
+            [
+              452,
+              350,
+              646,
+              649
+            ]
+          ]
+        },
+        {
+          "t0": 23.30625,
+          "t1": 24.515792,
+          "layout": "track",
+          "cx": 0.6864583333333334,
+          "src": "speaker",
+          "heads": [
+            [
+              156,
+              53,
+              882,
+              910
+            ],
+            [
+              164,
+              52,
+              935,
+              961
+            ],
+            [
+              149,
+              21,
+              925,
+              937
+            ],
+            [
+              295,
+              0,
+              793,
+              894
+            ]
+          ]
+        },
+        {
+          "t0": 24.515792,
+          "t1": 27.226833,
+          "layout": "track",
+          "cx": 0.6265625,
+          "src": "face",
+          "heads": [
+            [
+              359,
+              1259,
+              544,
+              1658
+            ],
+            [
+              351,
+              1268,
+              545,
+              1696
+            ],
+            [
+              348,
+              1285,
+              562,
+              1749
+            ],
+            [
+              438,
+              1335,
+              642,
+              1799
+            ],
+            [
+              566,
+              1353,
+              775,
+              1816
+            ],
+            [
+              656,
+              1365,
+              880,
+              1870
+            ],
+            [
+              646,
+              1435,
+              890,
+              1920
+            ]
+          ]
+        },
+        {
+          "t0": 27.226833,
+          "t1": 34.81775,
+          "layout": "fit",
+          "src": "none",
+          "heads": []
+        },
+        {
+          "t0": 34.81775,
+          "t1": 36.25,
+          "layout": "track",
+          "cx": 0.8851562500000001,
+          "src": "speaker",
+          "heads": [
+            [
+              407,
+              0,
+              990,
+              461
+            ],
+            [
+              271,
+              0,
+              1080,
+              671
+            ]
+          ]
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 19.32,
+        "cut": false,
+        "layout": "track"
+      },
+      "face_frames": 0.614,
+      "ass": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_01.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_01.hook.png",
+        "w": 867,
+        "h": 292,
+        "y": 150,
+        "slot_costs": {
+          "top": 0.1745,
+          "high": 0.1069,
+          "upper-third": 0.3651,
+          "middle": 0.1427,
+          "low": 0.2153
+        },
+        "seconds": 36.25
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 0,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 20-55s",
+            "status": "PASS",
+            "detail": "36.2s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-14.3 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "86 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"50,000 people are coding on Replit\" (6 words, 0-36.25s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 19.3, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, politics",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "brand_mention",
+            "label": "Brand/topic mentioned in clip: replit / agent / ai",
+            "status": "PASS",
+            "detail": "replit"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @replit",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #replit #ai #startups",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 0:00:30-end",
+            "status": "PASS",
+            "detail": "clip covers source 213.2-249.4s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_01.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account linked and verified",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Paid-partnership toggle ON",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 36.25
+      },
+      "hook_warnings": []
+    },
+    {
+      "rank": 2,
+      "path": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_02.mp4",
+      "thumb": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_02.jpg",
+      "title": "Amjad Masad transforms doubters into motivation",
+      "title_source": "llm",
+      "caption": "Amjad Masad transforms doubters into motivation\n\n@replit #replit #ai #startups #ad",
+      "score": 0.6512,
+      "heuristic": 0.4615,
+      "features": {
+        "hook": 0.55,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.52,
+        "dead_air": 0.12,
+        "energy": 0.473,
+        "heatmap": 0.013,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "laughter": 0.006,
+        "crowd": 0.0,
+        "ad_read": 0.0,
+        "strong_density": 1.0,
+        "length": 0.927
+      },
+      "llm_detail": {
+        "wins": 3.5,
+        "games": 4,
+        "bt": 2.264,
+        "llm": 1.0
+      },
+      "hook_options": [
+        {
+          "text": "Amjad Masad transforms doubters into motivation",
+          "source": "llm",
+          "pattern": 3.0
+        },
+        {
+          "text": "Amjad Masad proves doubters wrong",
+          "source": "llm",
+          "pattern": 3.0
+        },
+        {
+          "text": "Why you should embrace doubters",
+          "source": "llm",
+          "pattern": 1.5
+        }
+      ],
+      "why": "The clip emphasizes the positive impact of doubters on motivation and success, making it relatable and inspiring for entrepreneurs.",
+      "hook_rejected": [
+        {
+          "hook": "How to turn critics into fuel",
+          "problems": [
+            "no overlap with transcript"
+          ]
+        },
+        {
+          "hook": "Why you should welcome critics",
+          "problems": [
+            "no overlap with transcript"
+          ]
+        }
+      ],
+      "text": "I've become one where I'm actually more motivated to prove doubters wrong. Haters, doubters, whatever. They transform that energy into changing the world. It's like there's nothing better than having a lot of doubters and people, naysayers, and actually proving them wrong. It's a great feeling. and I recommend it to everyone. I wish for all the entrepreneurs, I wish that you're going to have a lot of doubters because then when you succeed, that's when the feeling comes in.",
+      "text_llm": "I've become one where I'm actually more motivated to prove doubters wrong. Haters, doubters, whatever. They transform that energy into changing the world. It's like there's nothing better than having a lot of doubters and people, naysayers, and actually proving them wrong. It's a great feeling. and I recommend it to everyone. I wish for all the entrepreneurs, I wish that you're going to have a lot of doubters because then when you succeed, that's when the feeling comes in.",
+      "part": 0,
+      "part_path": "/workspace/clipengine/work/url-22415dd210bc/source.mp4",
+      "transcript_path": "/workspace/clipengine/work/url-22415dd210bc/transcript-0-small.en.json",
+      "start": 1926.35,
+      "end": 1961.44,
+      "duration": 35.09,
+      "source_start": 1926.35,
+      "source_end": 1961.44,
+      "source_ts": "32:06-32:41",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 0.741833,
+          "layout": "track",
+          "cx": 0.3697916666666667,
+          "src": "face",
+          "heads": [
+            [
+              237,
+              128,
+              844,
+              844
+            ],
+            [
+              223,
+              132,
+              850,
+              871
+            ],
+            [
+              238,
+              133,
+              860,
+              867
+            ]
+          ]
+        },
+        {
+          "t0": 0.741833,
+          "t1": 9.292042,
+          "layout": "track",
+          "cx": 0.590625,
+          "src": "face",
+          "heads": [
+            [
+              186,
+              39,
+              1002,
+              1001
+            ],
+            [
+              136,
+              37,
+              977,
+              1029
+            ],
+            [
+              148,
+              34,
+              979,
+              1014
+            ],
+            [
+              181,
+              75,
+              957,
+              990
+            ],
+            [
+              94,
+              82,
+              930,
+              1067
+            ],
+            [
+              82,
+              110,
+              899,
+              1072
+            ],
+            [
+              98,
+              135,
+              905,
+              1086
+            ]
+          ]
+        },
+        {
+          "t0": 9.292042,
+          "t1": 22.805542,
+          "layout": "track",
+          "cx": 0.7364583333333333,
+          "src": "speaker",
+          "heads": [
+            [
+              363,
+              491,
+              537,
+              784
+            ],
+            [
+              366,
+              496,
+              520,
+              783
+            ],
+            [
+              491,
+              469,
+              636,
+              727
+            ],
+            [
+              465,
+              439,
+              644,
+              750
+            ],
+            [
+              471,
+              444,
+              635,
+              738
+            ]
+          ]
+        },
+        {
+          "t0": 22.805542,
+          "t1": 35.090000000000146,
+          "layout": "track",
+          "cx": 0.565625,
+          "src": "face",
+          "heads": [
+            [
+              230,
+              27,
+              1011,
+              948
+            ],
+            [
+              138,
+              103,
+              964,
+              1077
+            ],
+            [
+              120,
+              119,
+              922,
+              1064
+            ],
+            [
+              75,
+              11,
+              871,
+              949
+            ],
+            [
+              48,
+              14,
+              905,
+              1023
+            ],
+            [
+              172,
+              82,
+              959,
+              1009
+            ],
+            [
+              347,
+              0,
+              1080,
+              967
+            ]
+          ]
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 13.64,
+        "cut": true,
+        "layout": "track"
+      },
+      "face_frames": 1.0,
+      "ass": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_02.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_02.hook.png",
+        "w": 977,
+        "h": 418,
+        "y": 952,
+        "slot_costs": {
+          "top": 0.4836,
+          "high": 0.4133,
+          "upper-third": 0.6333,
+          "middle": 0.1776,
+          "low": 0.1611
+        },
+        "seconds": 35.09
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 1,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 20-55s",
+            "status": "PASS",
+            "detail": "35.1s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-14.8 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "78 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Amjad Masad transforms doubters into motivation\" (6 words, 0-35.09s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 13.6, cut=True"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, politics",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "brand_mention",
+            "label": "Brand/topic mentioned in clip: replit / agent / ai",
+            "status": "WARN",
+            "detail": "not mentioned in audio or hook"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @replit",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #replit #ai #startups",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 0:00:30-end",
+            "status": "PASS",
+            "detail": "clip covers source 1926.3-1961.4s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_02.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account linked and verified",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Paid-partnership toggle ON",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 35.09
+      }
+    },
+    {
+      "rank": 3,
+      "path": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_03.mp4",
+      "thumb": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_03.jpg",
+      "title": "How to sell high check B2B",
+      "title_source": "llm",
+      "caption": "How to sell high check B2B\n\n@replit #replit #ai #startups #ad",
+      "score": 0.5543,
+      "heuristic": 0.6415,
+      "features": {
+        "hook": 0.8,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.974,
+        "dead_air": 0.2,
+        "energy": 0.383,
+        "heatmap": 0.815,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "laughter": 0.0,
+        "crowd": 0.0,
+        "ad_read": 0.0,
+        "strong_density": 1.0,
+        "length": 0.996
+      },
+      "llm_detail": {
+        "wins": 1.0,
+        "games": 4,
+        "bt": -0.697,
+        "llm": 0.2572
+      },
+      "hook_options": [
+        {
+          "text": "How to sell high check B2B",
+          "source": "llm",
+          "pattern": 3.5
+        },
+        {
+          "text": "Why you need enterprise seats",
+          "source": "llm",
+          "pattern": 2.5
+        },
+        {
+          "text": "John cheney built a two million an hour revenue",
+          "source": "llm",
+          "pattern": 1.0
+        }
+      ],
+      "why": "The clip focuses on specific revenue and sales strategies, making concrete actions and numbers the key elements for hooks.",
+      "hook_rejected": [],
+      "text": "Is it a billion dollar in revenue or is it a billion dollar valuation? It's a valuation. Valuation. So let's say... So it's a hundred million in revenue. Let's say... It's a 10X. Yeah, let's say 20X, so maybe a 50 million in revenue. I don't think it's that far. Like if someone like John Cheney was able to build a two million, two, three million an hour revenue. It's very niche B2B, high check. I feel like a 50 million company is a B2C company, which requires data basis. Well, I know. He has these enterprise seats, he goes into his companies, he has a platform with a lot of content that he's selling.",
+      "text_llm": "Is it a billion dollar in revenue or is it a billion dollar valuation? It's a valuation. Valuation. So let's say... So it's a hundred million in revenue. Let's say... It's a 10X. Yeah, let's say 20X, so maybe a 50 million in revenue. I don't think it's that far. Like if someone like John Cheney was able to build a two million, two, three million an hour revenue. It's very niche B2B, high check. I feel like a 50 million company is a B2C company, which requires data basis. Well, I know. He has these enterprise seats, he goes into his companies, he has a platform with a lot of content that he's selling.",
+      "part": 0,
+      "part_path": "/workspace/clipengine/work/url-22415dd210bc/source.mp4",
+      "transcript_path": "/workspace/clipengine/work/url-22415dd210bc/transcript-0-small.en.json",
+      "start": 2224.11,
+      "end": 2261.96,
+      "duration": 37.85,
+      "source_start": 2224.11,
+      "source_end": 2261.96,
+      "source_ts": "37:04-37:41",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 2.823042,
+          "layout": "track",
+          "cx": 0.5916666666666667,
+          "src": "face",
+          "heads": [
+            [
+              132,
+              172,
+              903,
+              1082
+            ],
+            [
+              116,
+              139,
+              922,
+              1089
+            ],
+            [
+              152,
+              101,
+              954,
+              1046
+            ],
+            [
+              203,
+              135,
+              949,
+              1015
+            ],
+            [
+              141,
+              103,
+              947,
+              1054
+            ],
+            [
+              105,
+              73,
+              937,
+              1053
+            ],
+            [
+              127,
+              85,
+              954,
+              1059
+            ],
+            [
+              156,
+              105,
+              957,
+              1049
+            ],
+            [
+              139,
+              96,
+              956,
+              1058
+            ],
+            [
+              105,
+              44,
+              966,
+              1059
+            ],
+            [
+              102,
+              41,
+              954,
+              1044
+            ]
+          ]
+        },
+        {
+          "t0": 2.823042,
+          "t1": 5.586219,
+          "layout": "track",
+          "cx": 0.3020833333333333,
+          "src": "speaker",
+          "heads": [
+            [
+              377,
+              228,
+              626,
+              662
+            ],
+            [
+              341,
+              222,
+              615,
+              650
+            ],
+            [
+              357,
+              222,
+              621,
+              662
+            ],
+            [
+              362,
+              220,
+              616,
+              631
+            ],
+            [
+              373,
+              228,
+              622,
+              626
+            ],
+            [
+              400,
+              220,
+              639,
+              631
+            ],
+            [
+              431,
+              244,
+              650,
+              637
+            ],
+            [
+              257,
+              286,
+              770,
+              890
+            ],
+            [
+              463,
+              236,
+              682,
+              641
+            ],
+            [
+              458,
+              242,
+              687,
+              652
+            ],
+            [
+              225,
+              245,
+              792,
+              914
+            ]
+          ]
+        },
+        {
+          "t0": 5.586219,
+          "t1": 8.349396,
+          "layout": "track",
+          "cx": 0.7057291666666666,
+          "src": "speaker",
+          "heads": [
+            [
+              344,
+              25,
+              638,
+              553
+            ],
+            [
+              399,
+              0,
+              703,
+              528
+            ],
+            [
+              468,
+              0,
+              766,
+              517
+            ],
+            [
+              519,
+              0,
+              828,
+              510
+            ],
+            [
+              596,
+              0,
+              915,
+              516
+            ],
+            [
+              631,
+              0,
+              955,
+              529
+            ],
+            [
+              633,
+              0,
+              942,
+              520
+            ],
+            [
+              578,
+              0,
+              876,
+              530
+            ],
+            [
+              529,
+              0,
+              822,
+              536
+            ],
+            [
+              139,
+              827,
+              199,
+              915
+            ],
+            [
+              455,
+              5,
+              739,
+              527
+            ],
+            [
+              138,
+              821,
+              203,
+              915
+            ],
+            [
+              396,
+              55,
+              674,
+              530
+            ]
+          ]
+        },
+        {
+          "t0": 8.349396,
+          "t1": 12.033631999999997,
+          "layout": "track",
+          "cx": 0.3020833333333333,
+          "src": "speaker",
+          "heads": [
+            [
+              466,
+              277,
+              690,
+              665
+            ],
+            [
+              458,
+              274,
+              687,
+              661
+            ],
+            [
+              249,
+              229,
+              821,
+              904
+            ],
+            [
+              444,
+              263,
+              668,
+              650
+            ],
+            [
+              242,
+              235,
+              810,
+              903
+            ],
+            [
+              247,
+              267,
+              784,
+              900
+            ],
+            [
+              240,
+              245,
+              798,
+              902
+            ],
+            [
+              196,
+              160,
+              814,
+              887
+            ]
+          ]
+        },
+        {
+          "t0": 12.033631999999997,
+          "t1": 34.6465,
+          "layout": "track",
+          "cx": 0.7057291666666666,
+          "src": "speaker",
+          "heads": [
+            [
+              351,
+              53,
+              694,
+              593
+            ],
+            [
+              0,
+              80,
+              630,
+              1013
+            ],
+            [
+              375,
+              0,
+              649,
+              527
+            ],
+            [
+              105,
+              809,
+              180,
+              920
+            ],
+            [
+              362,
+              0,
+              655,
+              548
+            ],
+            [
+              14,
+              724,
+              79,
+              823
+            ]
+          ]
+        },
+        {
+          "t0": 34.6465,
+          "t1": 37.84999999999991,
+          "layout": "track",
+          "cx": 0.5869791666666666,
+          "src": "face",
+          "heads": [
+            [
+              0,
+              55,
+              747,
+              1011
+            ],
+            [
+              46,
+              68,
+              783,
+              936
+            ],
+            [
+              62,
+              21,
+              838,
+              937
+            ],
+            [
+              143,
+              5,
+              924,
+              926
+            ],
+            [
+              248,
+              44,
+              990,
+              919
+            ],
+            [
+              297,
+              48,
+              1068,
+              957
+            ]
+          ]
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 2.79,
+        "cut": false,
+        "layout": "track"
+      },
+      "face_frames": 0.671,
+      "ass": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_03.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_03.hook.png",
+        "w": 794,
+        "h": 292,
+        "y": 1078,
+        "slot_costs": {
+          "top": 0.357,
+          "high": 0.3466,
+          "upper-third": 0.206,
+          "middle": 0.1517,
+          "low": 0.1201
+        },
+        "seconds": 37.85
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 1,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 20-55s",
+            "status": "PASS",
+            "detail": "37.9s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-14.3 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "108 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"How to sell high check B2B\" (6 words, 0-37.85s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 2.8, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, politics",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "brand_mention",
+            "label": "Brand/topic mentioned in clip: replit / agent / ai",
+            "status": "WARN",
+            "detail": "not mentioned in audio or hook"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @replit",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #replit #ai #startups",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 0:00:30-end",
+            "status": "PASS",
+            "detail": "clip covers source 2224.1-2262.0s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_03.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account linked and verified",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Paid-partnership toggle ON",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 37.85
+      }
+    },
+    {
+      "rank": 4,
+      "path": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_04.mp4",
+      "thumb": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_04.jpg",
+      "title": "Amjad Masad feels present with kids",
+      "title_source": "llm",
+      "caption": "Amjad Masad feels present with kids\n\n@replit #replit #ai #startups #ad",
+      "score": 0.4774,
+      "heuristic": 0.454,
+      "features": {
+        "hook": 0.6,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.63,
+        "dead_air": 0.0,
+        "energy": 0.335,
+        "heatmap": 0.017,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "laughter": 0.0,
+        "crowd": 0.0,
+        "ad_read": 0.0,
+        "strong_density": 0.586,
+        "length": 0.95
+      },
+      "llm_detail": {
+        "wins": 3.0,
+        "games": 4,
+        "bt": 1.206,
+        "llm": 0.7346
+      },
+      "hook_options": [
+        {
+          "text": "Amjad Masad feels present with kids",
+          "source": "llm",
+          "pattern": 3.0
+        },
+        {
+          "text": "Replit schedules allow two morning hours",
+          "source": "llm",
+          "pattern": 3.0
+        },
+        {
+          "text": "Why you feel less missing out",
+          "source": "llm",
+          "pattern": 1.5
+        }
+      ],
+      "why": "The clip highlights the balance between work and family life, emphasizing personal presence and flexibility.",
+      "hook_rejected": [],
+      "text": "Do you think it works? Honestly? Or do you feel like you're missing out on your kids? I don't feel like I'm missing out. Like honestly, I don't feel like I'm missing out. You know, just having a bit of freedom in your schedule. So I spend like mornings with them, like I wake up at seven, eight and I get to the office by 10, right? But I, you know, stay late here. We have dinners here, but I have these two hours in the morning at least. Sometimes I'm there for dinner as well and on the weekend. I'll work a little, Sunday afternoon. I'm always on my phone working obviously and responding and phone calls and things like that, but I feel like I'm present.",
+      "text_llm": "Do you think it works? Honestly? Or do you feel like you're missing out on your kids? I don't feel like I'm missing out. Like honestly, I don't feel like I'm missing out. You know, just having a bit of freedom in your schedule. So I spend like mornings with them, like I wake up at seven, eight and I get to the office by 10, right? But I, you know, stay late here. We have dinners here, but I have these two hours in the morning at least. Sometimes I'm there for dinner as well and on the weekend. I'll work a little, Sunday afternoon. I'm always on my phone working obviously and responding and phone calls and things like that, but I feel like I'm present.",
+      "part": 0,
+      "part_path": "/workspace/clipengine/work/url-22415dd210bc/source.mp4",
+      "transcript_path": "/workspace/clipengine/work/url-22415dd210bc/transcript-0-small.en.json",
+      "start": 1202.51,
+      "end": 1238.52,
+      "duration": 36.01,
+      "source_start": 1202.51,
+      "source_end": 1238.52,
+      "source_ts": "20:02-20:38",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 18.000958,
+          "layout": "track",
+          "cx": 0.6265625,
+          "src": "speaker",
+          "heads": [
+            [
+              512,
+              0,
+              825,
+              570
+            ],
+            [
+              330,
+              59,
+              669,
+              604
+            ],
+            [
+              253,
+              0,
+              586,
+              514
+            ],
+            [
+              430,
+              0,
+              768,
+              550
+            ],
+            [
+              458,
+              32,
+              772,
+              513
+            ]
+          ]
+        },
+        {
+          "t0": 18.000958,
+          "t1": 36.00999999999999,
+          "layout": "track",
+          "cx": 0.7390625,
+          "src": "speaker",
+          "heads": [
+            [
+              23,
+              165,
+              645,
+              899
+            ],
+            [
+              0,
+              137,
+              639,
+              964
+            ],
+            [
+              166,
+              229,
+              858,
+              1045
+            ],
+            [
+              178,
+              132,
+              885,
+              965
+            ],
+            [
+              462,
+              124,
+              1080,
+              875
+            ]
+          ]
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 14.0,
+        "cut": false,
+        "layout": "track"
+      },
+      "face_frames": 1.0,
+      "ass": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_04.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_04.hook.png",
+        "w": 909,
+        "h": 292,
+        "y": 1078,
+        "slot_costs": {
+          "top": 0.4438,
+          "high": 0.4446,
+          "upper-third": 0.2504,
+          "middle": 0.1327,
+          "low": 0.12
+        },
+        "seconds": 36.01
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 1,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 20-55s",
+            "status": "PASS",
+            "detail": "36.0s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-14.0 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "129 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Amjad Masad feels present with kids\" (6 words, 0-36.01s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 14.0, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, politics",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "brand_mention",
+            "label": "Brand/topic mentioned in clip: replit / agent / ai",
+            "status": "WARN",
+            "detail": "not mentioned in audio or hook"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @replit",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #replit #ai #startups",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 0:00:30-end",
+            "status": "PASS",
+            "detail": "clip covers source 1202.5-1238.5s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_04.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account linked and verified",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Paid-partnership toggle ON",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 36.01
+      }
+    },
+    {
+      "rank": 5,
+      "path": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_05.mp4",
+      "thumb": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_05.jpg",
+      "title": "Why Replit emphasizes over-communication",
+      "title_source": "picked",
+      "caption": "Why Replit emphasizes over-communication\n\n@replit #replit #ai #startups #ad",
+      "score": 0.4359,
+      "heuristic": 0.512,
+      "features": {
+        "hook": 0.75,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.997,
+        "dead_air": 0.073,
+        "energy": 0.329,
+        "heatmap": 0.245,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "laughter": 0.0,
+        "crowd": 0.0,
+        "ad_read": 0.0,
+        "strong_density": 0.376,
+        "length": 0.843
+      },
+      "llm_detail": {
+        "wins": 2.0,
+        "games": 4,
+        "bt": 0.183,
+        "llm": 0.478
+      },
+      "hook_options": [
+        {
+          "text": "Why replit emphasizes over-communication",
+          "source": "llm",
+          "pattern": 3.5
+        },
+        {
+          "text": "Over-communicate with replit agent",
+          "source": "llm",
+          "pattern": 3.0
+        },
+        {
+          "text": "Tips for marketing replit products",
+          "source": "llm",
+          "pattern": 3.0
+        }
+      ],
+      "why": "The clip provides concrete advice and tips from Amjad Masad on using Replit effectively, making it valuable for entrepreneurs.",
+      "hook_rejected": [],
+      "text": "Have you seen any big mistakes that people make when building something with Replit? Because I know a lot of entrepreneurs are looking and they're probably like, okay, Build-in app, but what's next? Any tips for marketing or any lessons that you've seen along the way? First of all, what we talked about with prompting, over-communicate. Over-communicate, be a resource or replit environment, gives you a lot of tools like the logs and things like that. Try to over-communicate with the agent. I think that's the first tip that I would give. Even if you don't want to learn prompt engineering, just be over-communicative. and then on marketing, I think that's the next big bottleneck for entrepreneurs. Let's say building a product becomes easier and easier and easier.",
+      "text_llm": "Have you seen any big mistakes that people make when building something with Replit? Because I know a lot of entrepreneurs are looking and they're probably like, okay, Build-in app, but what's next? Any tips for marketing or any lessons that you've seen along the way? First of all, what we talked about with prompting, over-communicate. Over-communicate, be a resource or replit environment, gives you a lot of tools like the logs and things like that. Try to over-communicate with the agent. I think that's the first tip that I would give. Even if you don't want to learn prompt engineering, just be over-communicative. and then on marketing, I think that's the next big bottleneck for entrepreneurs. Let's say building a product becomes easier and easier and easier.",
+      "part": 0,
+      "part_path": "/workspace/clipengine/work/url-22415dd210bc/source.mp4",
+      "transcript_path": "/workspace/clipengine/work/url-22415dd210bc/transcript-0-small.en.json",
+      "start": 1385.53,
+      "end": 1429.8,
+      "duration": 44.27,
+      "source_start": 1385.53,
+      "source_end": 1429.8,
+      "source_ts": "23:05-23:49",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 12.61675,
+          "layout": "track",
+          "cx": 0.43255208333333334,
+          "src": "face",
+          "heads": [
+            [
+              146,
+              123,
+              718,
+              797
+            ],
+            [
+              141,
+              100,
+              748,
+              815
+            ],
+            [
+              271,
+              92,
+              888,
+              820
+            ],
+            [
+              289,
+              44,
+              931,
+              801
+            ],
+            [
+              277,
+              103,
+              924,
+              866
+            ],
+            [
+              195,
+              73,
+              847,
+              841
+            ],
+            [
+              212,
+              85,
+              869,
+              860
+            ]
+          ]
+        },
+        {
+          "t0": 12.61675,
+          "t1": 33.345792,
+          "layout": "track",
+          "cx": 0.5848958333333333,
+          "src": "face",
+          "heads": [
+            [
+              78,
+              142,
+              914,
+              1128
+            ],
+            [
+              193,
+              73,
+              895,
+              900
+            ],
+            [
+              114,
+              41,
+              896,
+              962
+            ],
+            [
+              201,
+              2,
+              1022,
+              970
+            ],
+            [
+              224,
+              50,
+              981,
+              942
+            ],
+            [
+              81,
+              46,
+              918,
+              1032
+            ],
+            [
+              103,
+              11,
+              939,
+              996
+            ]
+          ]
+        },
+        {
+          "t0": 33.345792,
+          "t1": 38.767875,
+          "layout": "track",
+          "cx": 0.7080729166666666,
+          "src": "speaker",
+          "heads": [
+            [
+              400,
+              482,
+              624,
+              828
+            ],
+            [
+              411,
+              473,
+              635,
+              813
+            ],
+            [
+              416,
+              478,
+              630,
+              813
+            ],
+            [
+              425,
+              466,
+              649,
+              818
+            ],
+            [
+              478,
+              462,
+              657,
+              779
+            ],
+            [
+              542,
+              453,
+              696,
+              741
+            ],
+            [
+              560,
+              443,
+              734,
+              754
+            ],
+            [
+              569,
+              437,
+              733,
+              742
+            ]
+          ]
+        },
+        {
+          "t0": 38.767875,
+          "t1": 44.26999999999998,
+          "layout": "track",
+          "cx": 0.5533854166666666,
+          "src": "face",
+          "heads": [
+            [
+              356,
+              34,
+              1080,
+              943
+            ],
+            [
+              367,
+              55,
+              1080,
+              929
+            ],
+            [
+              292,
+              39,
+              1080,
+              978
+            ],
+            [
+              82,
+              0,
+              998,
+              1051
+            ],
+            [
+              87,
+              0,
+              944,
+              998
+            ],
+            [
+              2,
+              4,
+              809,
+              954
+            ],
+            [
+              20,
+              0,
+              901,
+              1012
+            ],
+            [
+              208,
+              27,
+              990,
+              948
+            ]
+          ]
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 1.3,
+        "cut": false,
+        "layout": "track"
+      },
+      "face_frames": 1.0,
+      "ass": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_05.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_05.hook.png",
+        "w": 808,
+        "h": 222,
+        "y": 1148,
+        "slot_costs": {
+          "top": 0.2166,
+          "high": 0.2266,
+          "upper-third": 0.3507,
+          "middle": 0.1503,
+          "low": 0.12
+        },
+        "seconds": 44.27
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 0,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 20-55s",
+            "status": "PASS",
+            "detail": "44.3s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-14.4 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "128 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Why Replit emphasizes over-communication\" (4 words, 0-44.27s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 1.3, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, politics",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "brand_mention",
+            "label": "Brand/topic mentioned in clip: replit / agent / ai",
+            "status": "PASS",
+            "detail": "replit, agent"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @replit",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #replit #ai #startups",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 0:00:30-end",
+            "status": "PASS",
+            "detail": "clip covers source 1385.5-1429.8s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_05.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account linked and verified",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Paid-partnership toggle ON",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 44.27
+      },
+      "hook_warnings": []
+    },
+    {
+      "rank": 6,
+      "path": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_06.mp4",
+      "thumb": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_06.jpg",
+      "title": "Amjad Masad persisted despite doubts",
+      "title_source": "llm",
+      "caption": "Amjad Masad persisted despite doubts\n\n@replit #replit #ai #startups #ad",
+      "score": 0.4319,
+      "heuristic": 0.4848,
+      "features": {
+        "hook": 0.45,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.981,
+        "dead_air": 0.0,
+        "energy": 0.345,
+        "heatmap": 0.152,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "laughter": 0.006,
+        "crowd": 0.006,
+        "ad_read": 0.0,
+        "strong_density": 1.0,
+        "length": 0.866
+      },
+      "llm_detail": {
+        "wins": 2.5,
+        "games": 4,
+        "bt": 0.507,
+        "llm": 0.5593
+      },
+      "hook_options": [
+        {
+          "text": "Amjad Masad persisted despite doubts",
+          "source": "llm",
+          "pattern": 4.0
+        },
+        {
+          "text": "Why you succeed after struggle",
+          "source": "llm",
+          "pattern": 2.5
+        },
+        {
+          "text": "How to succeed when everyone doubts you",
+          "source": "llm",
+          "pattern": 2.5
+        }
+      ],
+      "why": "The clip highlights the perseverance of entrepreneurs and the importance of staying true to one's vision, which resonates with viewers who have faced similar challenges.",
+      "hook_rejected": [
+        {
+          "hook": "How to overcome everyone's doubts",
+          "problems": [
+            "no overlap with transcript"
+          ]
+        }
+      ],
+      "text": "If you talk to a lot of entrepreneurs and you say, what is meaningful about your life? And they say the money is cool. Money does change your life and it allows you more time to and more and other resources to build and do more things. But the things that a lot of entrepreneurs kind of come back to is who they were, what they were before they created this thing. They keep remembering it was like the struggle. Everyone doubted me, but I persisted and I succeeded. And that's the best feeling in the world.",
+      "text_llm": "If you talk to a lot of entrepreneurs and you say, what is meaningful about your life? And they say the money is cool. Money does change your life and it allows you more time to and more and other resources to build and do more things. But the things that a lot of entrepreneurs kind of come back to is who they were, what they were before they created this thing. They keep remembering it was like the struggle. Everyone doubted me, but I persisted and I succeeded. And that's the best feeling in the world. Let's",
+      "part": 0,
+      "part_path": "/workspace/clipengine/work/url-22415dd210bc/source.mp4",
+      "transcript_path": "/workspace/clipengine/work/url-22415dd210bc/transcript-0-small.en.json",
+      "start": 1961.45,
+      "end": 1994.1,
+      "duration": 32.65,
+      "source_start": 1961.45,
+      "source_end": 1994.1,
+      "source_ts": "32:41-33:14",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 32.083208,
+          "layout": "track",
+          "cx": 0.5838541666666667,
+          "src": "face",
+          "heads": [
+            [
+              301,
+              60,
+              1068,
+              964
+            ],
+            [
+              253,
+              2,
+              1034,
+              923
+            ],
+            [
+              226,
+              0,
+              1047,
+              966
+            ],
+            [
+              170,
+              39,
+              907,
+              907
+            ],
+            [
+              159,
+              9,
+              950,
+              942
+            ],
+            [
+              202,
+              21,
+              918,
+              866
+            ],
+            [
+              38,
+              11,
+              805,
+              914
+            ]
+          ]
+        },
+        {
+          "t0": 32.083208,
+          "t1": 32.649999999999864,
+          "layout": "track",
+          "cx": 0.3260416666666667,
+          "src": "face",
+          "heads": [
+            [
+              227,
+              117,
+              854,
+              857
+            ],
+            [
+              218,
+              101,
+              860,
+              858
+            ],
+            [
+              242,
+              107,
+              860,
+              834
+            ]
+          ]
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 5.93,
+        "cut": false,
+        "layout": "track"
+      },
+      "face_frames": 1.0,
+      "ass": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_06.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/clips/clip_06.hook.png",
+        "w": 842,
+        "h": 418,
+        "y": 952,
+        "slot_costs": {
+          "top": 0.4358,
+          "high": 0.4458,
+          "upper-third": 0.4614,
+          "middle": 0.1448,
+          "low": 0.1234
+        },
+        "seconds": 32.65
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 1,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 20-55s",
+            "status": "PASS",
+            "detail": "32.7s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-15.7 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "95 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Amjad Masad persisted despite doubts\" (5 words, 0-32.65s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 5.9, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, politics",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "brand_mention",
+            "label": "Brand/topic mentioned in clip: replit / agent / ai",
+            "status": "WARN",
+            "detail": "not mentioned in audio or hook"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @replit",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #replit #ai #startups",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 0:00:30-end",
+            "status": "PASS",
+            "detail": "clip covers source 1961.5-1994.1s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_06.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account linked and verified",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Paid-partnership toggle ON",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 32.67
+      }
+    }
+  ],
+  "runners_up": [
+    {
+      "part": 0,
+      "start": 1988.71,
+      "end": 2024.34,
+      "score": 0.4094,
+      "heuristic": 0.4408,
+      "title": null,
+      "text": "Everyone doubted me, but I persisted and I succeeded. And that's the best feeling in the world. Let's talk about the future. I have two small kids. And yesterday I unlocked another AI fear for me because I stumbled upon an article that said that and then you have recent graduates, just graduated from college. They're struggling to find their first jobs because there are 15% less jobs, entry-level jobs, but 30% more applications. I'm like, oh my goodness, so I'm worrying about myself and I also have to worry about my kids. What do you think about your kids' future? What are you teaching them? Look, I think there's deep question about where we're headed as society."
+    },
+    {
+      "part": 0,
+      "start": 54.82,
+      "end": 88.15,
+      "score": 0.4067,
+      "heuristic": 0.4735,
+      "title": null,
+      "text": "I wanted to start with this question where you said, You're going to empower a billion software engineers or programmers in the next couple of years But at the same time, I saw you say that in a couple of years companies wouldn't need software engineers Can you explain that? Yeah, I'm mostly talking about entrepreneurs like us I think that bigger companies will always need software engineers But people who have an idea, everyone has an idea Like, you know, one experiment to do is just go on the street and stop people Do you have a business idea? Everyone has an idea."
+    },
+    {
+      "part": 0,
+      "start": 244.44,
+      "end": 280.05,
+      "score": 0.3117,
+      "heuristic": 0.4901,
+      "title": null,
+      "text": "Do you know how many apps built on Replit are actually active and running? About 350,000 paid online apps. That's growing fast. That's growing 25% month over month. Do you know how many of them actually generate revenue? We don't. I think those are more anecdotal, the stories that we hear. Pretty soon we're going to be helping you integrate with Stripe and monetize, so we'll be able to track that. I think I already added my Stripe token. Yeah, the agent knows how to do it, but we're going to make it even more effortless, like one click."
+    },
+    {
+      "part": 0,
+      "start": 1486.53,
+      "end": 1511.36,
+      "score": 0.3049,
+      "heuristic": 0.475,
+      "title": null,
+      "text": "Right now, we're like a $3 billion company, which is still huge. It's amazing. Congratulations. Thank you. But it's just not quitting. I think a big part of it, I mean, people talk about it all the time. Just show up every day. Yeah. It's just showing up as a big differentiator. Most people don't. Things are hard and life is full of easy things."
+    },
+    {
+      "part": 0,
+      "start": 556.81,
+      "end": 594.8,
+      "score": 0.2893,
+      "heuristic": 0.4351,
+      "title": null,
+      "text": "You bended for me, someone like that? So I think, you know, Paul Graham, the founder of Y Combinator, you know, the best accelerator in the world, wrote this essay about being resourceful, and he talks about the qualities of founders and one quality is relentlessly resourceful. So they, they're able to find resources to unblock themselves and be able to, you know, and not hit a wall because I think a lot of what entrepreneurship is, is finding all these walls and really driving through them. And the way to do that is to think of it as like a video game."
+    },
+    {
+      "part": 0,
+      "start": 855.75,
+      "end": 884.14,
+      "score": 0.2175,
+      "heuristic": 0.4447,
+      "title": null,
+      "text": "I love your answer, but so the fear inside me was to push back by saying that, you know, all the ideas already exist in the world. Like when we're talking about new movies or new books. They take a pre-existing idea, but like changing characters, changing circumstances. There's always a novel idea, so think about Bitcoin. Bitcoin, are you like in crypto or Bitcoin? A little bit. Yeah, so Bitcoin, it was based on a history of 20 years people trying to build digital cash."
+    },
+    {
+      "part": 0,
+      "start": 493.11,
+      "end": 525.68,
+      "score": 0.2094,
+      "heuristic": 0.4934,
+      "title": null,
+      "text": "$10,000, $15,000? Yeah, something like that. It will cost you something like that. But I would, I would spend two, three days on it. I think you'd be able to get it. How can I learn to be better at prompting? We have a YouTube channel, we have a great developer relations person who creates a lot of content, his name is Matt. And so we try to train people on prompting and the underlying systems. So replit has a DNA set of education. So when we were talking about a billion developers, these billion developers."
+    },
+    {
+      "part": 0,
+      "start": 1280.71,
+      "end": 1325.42,
+      "score": 0.0672,
+      "heuristic": 0.4503,
+      "title": null,
+      "text": "How do you see yourself being different and how do you survive mentally as an entrepreneur? So we're going to be the first to do what I just talked about. And it's launching in September. And last year we're the first agent on the market. And so we're always 3, 6... I think this feature that we're building is probably going to be a year ahead of anyone else. And that's because it's built on 10 years of innovation, infrastructure innovation. and so on. Like, every app that we're building, every workspace is backed by a cloud virtual machine built on a file system that we innovated. We even patched the Linux kernel to make things work for Replit. And so, all that infrastructure allows us to always be ahead."
+    },
+    {
+      "part": 0,
+      "start": 355.42,
+      "end": 392.89,
+      "score": 0.0654,
+      "heuristic": 0.4498,
+      "title": null,
+      "text": "Big thanks to HubSpot for sponsoring this video. So actually, I'm trying to build something with Replit right now. And the thing is, it's something that I'm encountering. So yes, it's building like a beautiful layout, but then... sometimes, but see, service unavailable, that's the recent bug I got. So it feels like it's... Interesting. Yeah. On the deployment. So you can go to the logs here and understand why the service is unavailable. So you can see there's an error. You can copy that error and give it to the agent and tell it, when I deploy, I get this error."
+    },
+    {
+      "part": 0,
+      "start": 979.95,
+      "end": 1019.8,
+      "score": 0.061,
+      "heuristic": 0.4666,
+      "title": null,
+      "text": "I'd be curious, a fixed session desalazation problem? Well, it's deploying. You said a gap between a replit user and a senior Google engineer will disappear into years. Should people still learn how to code or what's going to happen to the engineering job? I think the engineering job will continue to exist especially in very domain specific areas is basically what we're talking about. There are a lot of things that are not very well represented in the data. If you're a platform engineer at Google dealing with a billion users, there are knowledge and things that you understand and have learned on the job that LLMs do not know because no one's in them anywhere."
+    }
+  ]
+}

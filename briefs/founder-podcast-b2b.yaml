@@ -1,0 +1,57 @@
+# Modeled on the B2B / founder-podcast CPM campaigns on Content Rewards and Whop
+# (e.g. Atlas AI at $4 per 1k views, B2B founders at $2-$5 per 1k; read Nov 21 2026).
+# These pay 2-4x the ~$1 median CPM because brand-safe, on-message clips are harder to
+# make. Brand, tags and spoken-mention rule are PLACEHOLDERS: copy them from the brief.
+campaign:
+  name: "Atlas AI founder podcast (B2B CPM)"
+  brand: "Atlas AI"
+  talent: []                           # host/guest names for hooks
+  cpm_usd: 4.00
+  min_payout_views: 5000
+  max_payout_usd: 1000
+  platforms: [tiktok, instagram, youtube]
+  notes: "Brand-safe business/AI clips. Hook must state a concrete claim or number."
+
+clip:
+  count: 5
+  min_seconds: 20
+  max_seconds: 60
+  aspect: "9:16"
+  min_height: 1920
+  fps_min: 30
+  captions_required: true
+  hook_overlay: true
+  hook_style: pill
+  hook_seconds: null
+  max_hook_words: 9
+  hook_position: auto        # auto (keeps the hook off heads) | top | high | upper-third | middle | low | <pixels>
+  face_or_action_first_seconds: 1.5
+  loudness_lufs: [-18, -8]
+  layout: auto
+
+source:
+  allowed_ranges: []          # any part of the approved episodes
+
+post:
+  required_mentions: ["@atlasai"]                     # PLACEHOLDER
+  required_hashtags: ["#atlasai", "#founder", "#startups"]
+  disclosure_any: ["#ad", "#sponsored"]
+  caption_template: "{title}\n\nFull episode: link in bio\n{mentions} {hashtags}"
+  max_caption_chars: 2200
+
+content:
+  banned_words: ["guaranteed returns", "get rich quick", "financial advice", "pump", "100x"]
+  banned_topics: [gambling, politics, drugs]
+  profanity: fail             # brand-safe: any profanity is a FAIL
+  require_spoken_any: ["atlas", "atlas ai"]
+  spoken_mention_severity: warn
+
+submission:
+  window_minutes: 30
+  one_campaign_per_post: true
+
+manual_checks:
+  - "Account linked and verified on the campaign platform"
+  - "Paid-partnership toggle ON (FTC disclosure is your responsibility under the terms)"
+  - "Audience geo meets the brief (B2B briefs often require US/UK/CA/AU viewers)"
+  - "Keep analytics proof for payout review"

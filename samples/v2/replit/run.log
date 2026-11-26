@@ -1,0 +1,99 @@
+[clipengine 00:02:02] ▶ ingest
+[clipengine 00:02:02] ✓ ingest (0.2s)
+[clipengine 00:02:02] source: AI CEO: How to build a $1B Company in 2 days | Amjad Masad @replit (37:59, 1920x1080, 1 part(s), heatmap=100 chat=0)
+[clipengine 00:02:02] ▶ audio
+[clipengine 00:02:05] ✓ audio (2.9s)
+[clipengine 00:02:05] ▶ transcribe
+[clipengine 00:02:05] transcript cache hit (transcript-0-small.en.json)
+[clipengine 00:02:05] ✓ transcribe (0.0s)
+[clipengine 00:02:05] ▶ signals+candidates
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1795327326.485609  229970 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[clipengine 00:02:12] ✓ signals+candidates (6.5s)
+[clipengine 00:02:12] 1385 sentence-aligned candidates
+[clipengine 00:02:12] ▶ rank
+[clipengine 00:02:42]   tournament round 1/4: 8 pairings
+[clipengine 00:03:03]   tournament round 2/4: 8 pairings
+[clipengine 00:03:23]   tournament round 3/4: 8 pairings
+[clipengine 00:03:40]   tournament round 4/4: 7 pairings
+[clipengine 00:03:40] ✓ rank (88.2s)
+[clipengine 00:03:40] ▶ hooks
+[clipengine 00:04:09]   hooks: 50,000 people are coding on replit | How many apps are active on replit | Replit apps growing like Y Combinator
+[clipengine 00:04:27]   hooks: Amjad Masad transforms doubters into motivation | Amjad Masad proves doubters wrong | Why you should embrace doubters
+[clipengine 00:04:37]   hooks: How to sell high check B2B | Why you need enterprise seats | John cheney built a two million an hour revenue
+[clipengine 00:04:47]   hooks: Amjad Masad feels present with kids | Replit schedules allow two morning hours | Why you feel less missing out
+[clipengine 00:04:59]   hooks: Why replit emphasizes over-communication | Over-communicate with replit agent | Tips for marketing replit products
+[clipengine 00:05:18]   hooks: Amjad Masad persisted despite doubts | Why you succeed after struggle | How to succeed when everyone doubts you
+[clipengine 00:05:18] ✓ hooks (98.0s)
+[clipengine 00:05:18] clip 1/6: 3:33 +36s  score 0.78  50,000 people are coding on replit
+[clipengine 00:05:18] ▶ reframe
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f80b80035a0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:1022] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1795327519.627744  235678 inference_runner_litert.cc:1433] Input tensor memory is not aligned according to LiteRt's memory alignment requirements. Reallocating memory and copying data.
+[ WARN:0@193.655] global net_impl_backend.cpp:388 setPreferableTarget Targets are not supported by the new graph engine for now
+[clipengine 00:05:21] ✓ reframe (3.8s)
+[clipengine 00:05:21] ▶ render
+[clipengine 00:05:28] ✓ render (6.7s)
+[clipengine 00:05:28] ▶ compliance
+[clipengine 00:05:29] ✓ compliance (1.1s)
+[clipengine 00:05:30] clip 2/6: 32:06 +35s  score 0.65  Amjad Masad transforms doubters into motivation
+[clipengine 00:05:30] ▶ reframe
+[clipengine 00:05:33] ✓ reframe (2.9s)
+[clipengine 00:05:33] ▶ render
+[clipengine 00:07:17] ✓ render (104.2s)
+[clipengine 00:07:17] ▶ compliance
+[clipengine 00:07:18] ✓ compliance (1.1s)
+[clipengine 00:07:19] clip 3/6: 37:04 +38s  score 0.55  How to sell high check B2B
+[clipengine 00:07:19] ▶ reframe
+[clipengine 00:07:23] ✓ reframe (4.1s)
+[clipengine 00:07:23] ▶ render
+[clipengine 00:07:31] ✓ render (7.2s)
+[clipengine 00:07:31] ▶ compliance
+[clipengine 00:07:32] ✓ compliance (1.1s)
+[clipengine 00:07:33] clip 4/6: 20:02 +36s  score 0.48  Amjad Masad feels present with kids
+[clipengine 00:07:33] ▶ reframe
+[clipengine 00:07:36] ✓ reframe (3.4s)
+[clipengine 00:07:36] ▶ render
+[clipengine 00:07:44] ✓ render (8.1s)
+[clipengine 00:07:44] ▶ compliance
+[clipengine 00:07:46] ✓ compliance (1.5s)
+[clipengine 00:07:47] clip 5/6: 23:05 +44s  score 0.44  Why replit emphasizes over-communication
+[clipengine 00:07:47] ▶ reframe
+[clipengine 00:07:51] ✓ reframe (4.1s)
+[clipengine 00:07:51] ▶ render
+[clipengine 00:08:00] ✓ render (8.9s)
+[clipengine 00:08:00] ▶ compliance
+[clipengine 00:08:01] ✓ compliance (0.9s)
+[clipengine 00:08:01] clip 6/6: 32:41 +33s  score 0.43  Amjad Masad persisted despite doubts
+[clipengine 00:08:01] ▶ reframe
+[clipengine 00:08:04] ✓ reframe (2.8s)
+[clipengine 00:08:04] ▶ render
+[clipengine 00:08:11] ✓ render (6.6s)
+[clipengine 00:08:11] ▶ compliance
+[clipengine 00:08:12] ✓ compliance (1.1s)
+[clipengine 00:08:13] 
+[clipengine 00:08:13] done in 371s for a 37:59 source  ->  /workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202
+[clipengine 00:08:13]   ingest                   0.2s
+[clipengine 00:08:13]   audio                    2.9s
+[clipengine 00:08:13]   transcribe               0.0s
+[clipengine 00:08:13]   signals+candidates       6.5s
+[clipengine 00:08:13]   rank                    88.2s
+[clipengine 00:08:13]   hooks                   98.0s
+[clipengine 00:08:13]   reframe                 21.0s
+[clipengine 00:08:13]   render                 141.7s
+[clipengine 00:08:13]   compliance               6.8s
+[clipengine 00:08:13]   #1 PASS 0.78  3:33-4:09        50,000 people are coding on replit
+[clipengine 00:08:13]   #2 PASS 0.65  32:06-32:41      Amjad Masad transforms doubters into motivation
+[clipengine 00:08:13]   #3 PASS 0.55  37:04-37:41      How to sell high check B2B
+[clipengine 00:08:13]   #4 PASS 0.48  20:02-20:38      Amjad Masad feels present with kids
+[clipengine 00:08:13]   #5 PASS 0.44  23:05-23:49      Why replit emphasizes over-communication
+[clipengine 00:08:13]   #6 PASS 0.43  32:41-33:14      Amjad Masad persisted despite doubts
+[clipengine 00:08:13] review page: /workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202/review.html
+/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261122-000202
+
+real	6m12.828s
+user	6m18.728s
+sys	0m36.774s

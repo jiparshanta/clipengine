@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipEngine</title>
+<style>
+  :root {
+    --bg: #0e1014;
+    --panel: #171a21;
+    --panel-2: #1e222b;
+    --line: #2a2f3a;
+    --text: #e8eadf;
+    --muted: #8b91a0;
+    --accent: #ff5c2f;
+    --accent-2: #ff7a54;
+    --ok: #3dcf8e;
+    --warn: #e7b549;
+    --fail: #ef6b6b;
+    --shadow: 0 8px 28px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  a { color: var(--accent-2); }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 22px; border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .mark {
+    width: 28px; height: 28px; border-radius: 7px; background: #12151c;
+    display: grid; place-items: center; flex: none;
+    box-shadow: inset 0 0 0 1px #2a3140;
+  }
+  .mark svg { display: block; }
+  header h1 { font-size: 16px; font-weight: 650; margin: 0; letter-spacing: .01em; }
+  header .sub { color: var(--muted); font-size: 12px; margin-left: auto; }
+  .wrap { display: grid; grid-template-columns: 380px 1fr; height: calc(100% - 57px); }
+  aside { border-right: 1px solid var(--line); background: var(--panel); padding: 18px 18px 24px; overflow: auto; }
+  main { overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+  .field { margin-bottom: 14px; }
+  input[type=text], input[type=number], select {
+    width: 100%; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 11px; outline: none;
+  }
+  input:focus, select:focus { border-color: #4a5263; }
+  .row { display: grid; grid-template-columns: 1fr 88px; gap: 10px; }
+  .go, .stop {
+    width: 100%; border: 0; border-radius: 9px; padding: 10px 14px; cursor: pointer;
+    font-weight: 650; margin-top: 4px;
+  }
+  .go { background: var(--accent); color: #fff; }
+  .go:hover { background: var(--accent-2); }
+  .go:disabled { opacity: .5; cursor: default; }
+  .stop { background: transparent; border: 1px solid var(--line); color: var(--text); display: none; }
+  .hint { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+  .err { color: var(--fail); font-size: 13px; margin-top: 8px; min-height: 1em; }
+  .logbox { margin-top: 16px; }
+  .logbox h2, .runs-head { font-size: 12px; font-weight: 650; color: var(--muted); margin: 0 0 8px;
+    text-transform: uppercase; letter-spacing: .06em; }
+  pre {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; height: 220px; overflow: auto; margin: 0;
+    font: 12px/1.4 ui-monospace, Consolas, monospace; color: #c9cfc0; white-space: pre-wrap;
+  }
+  .runs { display: flex; flex-direction: column; gap: 6px; }
+  .run {
+    text-align: left; background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 9px; padding: 10px 11px; cursor: pointer; width: 100%;
+  }
+  .run:hover, .run.on { border-color: #4a5263; }
+  .run.on { box-shadow: inset 0 0 0 1px #4a5263; }
+  .run .t { font-weight: 600; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden; }
+  .run .m { color: var(--muted); font-size: 11px; margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge { font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 1px 6px; border-radius: 999px; }
+  .PASS { background: rgba(61,207,142,.15); color: var(--ok); }
+  .WARN { background: rgba(231,181,73,.15); color: var(--warn); }
+  .FAIL { background: rgba(239,107,107,.15); color: var(--fail); }
+  .empty { color: var(--muted); font-size: 13px; }
+  .stage { flex: 1; min-height: 0; background: #0a0c10; display: flex; flex-direction: column; }
+  .stage iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+  .placeholder { margin: auto; color: var(--muted); text-align: center; padding: 32px; max-width: 360px; }
+  .placeholder h2 { color: var(--text); font-size: 18px; font-weight: 650; margin: 0 0 8px; }
+  .briefbox { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; margin: -4px 0 14px; font-size: 12px; }
+  .briefbox b { font-size: 13px; color: var(--text); }
+  .briefbox .tags { color: var(--warn); }
+  .llmwarn { display: none; background: rgba(231,181,73,.12); border: 1px solid rgba(231,181,73,.4); color: var(--warn); border-radius: 9px; padding: 8px 11px; font-size: 12px; margin-bottom: 12px; }
+  .tabs { display: flex; gap: 4px; margin-left: 18px; }
+  .tab { background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 5px 12px; cursor: pointer; color: var(--muted); }
+  .tab.on { border-color: var(--line); color: var(--text); background: var(--panel-2); }
+  #learning { display: none; height: calc(100% - 57px); overflow: auto; padding: 18px 22px 40px; }
+  #learning h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 8px; }
+  .cards { display: flex; gap: 10px; flex-wrap: wrap; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 120px; }
+  .card b { display: block; font-size: 20px; }
+  .card span { color: var(--muted); font-size: 12px; }
+  table.t { border-collapse: collapse; width: 100%; font-size: 13px; }
+  table.t th, table.t td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.t th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  .dims { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .bar { height: 8px; background: var(--accent); border-radius: 4px; }
+  .barbox { background: var(--panel-2); border-radius: 4px; width: 110px; display: inline-block; vertical-align: middle; }
+  textarea { width: 100%; min-height: 90px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: 12px ui-monospace, Consolas, monospace; }
+  .inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .inline input { width: auto; flex: 1; min-width: 140px; }
+  .btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    aside { border-right: 0; border-bottom: 1px solid var(--line); max-height: 52%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="mark" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 16 16"><polygon fill="#ff5c2f" points="5,3 5,13 13,8"/></svg>
+  </div>
+  <h1>ClipEngine</h1>
+  <div class="tabs"><button class="tab on" id="tabClips" type="button">Clips</button><button class="tab" id="tabLearn" type="button">Learning</button></div>
+  <div class="sub">Local only · never posts or uploads</div>
+</header>
+<section id="learning">
+  <div class="cards" id="lsum"></div>
+  <h2>What the loop believes</h2>
+  <p class="hint">Each row: wins / trials, and P(best) = how often that option wins in samples from the bandit's beliefs. It only learns from clips with stats.</p>
+  <div class="dims" id="ldims"></div>
+  <h2>Next A/B settings</h2>
+  <div id="lnext" class="hint"></div>
+  <h2>Log a post / stats</h2>
+  <div class="inline">
+    <input id="pClip" type="text" placeholder="clip file (clip_01_A.mp4) or id">
+    <input id="pUrl" type="text" placeholder="post URL (YouTube / Instagram / TikTok)">
+    <button class="btn" id="pPost" type="button">Log post</button>
+  </div>
+  <div class="inline" style="margin-top:8px">
+    <input id="sViews" type="number" placeholder="views"><input id="sWatch" type="number" placeholder="watch %">
+    <input id="sLikes" type="number" placeholder="likes"><input id="sPay" type="number" step="0.01" placeholder="payout $">
+    <button class="btn" id="sSave" type="button">Save stats</button>
+  </div>
+  <p class="hint">Or paste a CSV (header: clip or url, views, watch_pct, likes, payout):</p>
+  <textarea id="csvStats"></textarea>
+  <button class="btn" id="csvGo" type="button" style="margin-top:6px">Import stats CSV</button>
+  <div class="err" id="lerr"></div>
+  <h2>Clips</h2>
+  <div style="overflow:auto"><table class="t" id="lclips"></table></div>
+  <h2>Campaign scout (expected $ per posted clip)</h2>
+  <div class="inline"><select id="scPlat" style="width:auto"><option value="">any platform</option><option>youtube</option><option>tiktok</option><option>instagram</option></select>
+  <span class="hint">Refresh with <code>clipengine scout fetch</code> (one polite read of the public Content Rewards page) or paste a CSV below.</span></div>
+  <div style="overflow:auto;margin-top:8px"><table class="t" id="lscout"></table></div>
+  <textarea id="csvCamps" placeholder="name,platforms,cpm,budget_left,max_payout,creators,requires_application,type,url"></textarea>
+  <button class="btn" id="csvCampGo" type="button" style="margin-top:6px">Import campaigns CSV</button>
+</section>
+<div class="wrap">
+  <aside>
+    <form id="form">
+      <div class="field">
+        <label for="source">Video URL or file path</label>
+        <input id="source" type="text" autocomplete="off" placeholder="https://www.youtube.com/watch?v=… or C:\Users\…\video.mp4" required>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="brief">Campaign brief</label>
+          <select id="brief" required></select>
+        </div>
+        <div class="field">
+          <label for="n">Clips</label>
+          <input id="n" type="number" min="1" max="30" placeholder="auto">
+        </div>
+      </div>
+      <div class="briefbox" id="briefbox"></div>
+      <div class="field">
+        <label for="caption">Caption style</label>
+        <select id="caption">
+          <option value="hormozi" selected>Hormozi (words pop in as spoken) · default</option>
+          <option value="pill">Pill (box behind the spoken word)</option>
+          <option value="lime">Lime highlight</option>
+          <option value="oneword">One big word at a time</option>
+          <option value="cine">Cine (sentence case, soft)</option>
+          <option value="clean">Clean (no outline)</option>
+          <option value="default">Plain white Anton</option>
+        </select>
+      </div>
+      <div class="llmwarn" id="llmwarn"></div>
+      <div class="field" style="font-size:13px">
+        <label><input type="checkbox" id="optSilence" checked> Cut dead air</label>
+        <label><input type="checkbox" id="optPunch" checked> Punch-in zooms on key words</label>
+        <label><input type="checkbox" id="optVariants"> A/B variants for the learning loop</label>
+        <label><input type="checkbox" id="optHook"> Hook title on screen (off: hook is used for the post caption only)</label>
+      </div>
+      <button class="go" id="go" type="submit">Make Clips</button>
+      <button class="stop" id="stop" type="button">Stop</button>
+      <p class="hint">Uses your local engine. A run can take several minutes. Only one at a time.</p>
+      <div class="err" id="err"></div>
+    </form>
+    <div class="logbox">
+      <h2>Progress</h2>
+      <pre id="log">Waiting for a run.</pre>
+    </div>
+    <div style="margin-top:18px">
+      <div class="runs-head">Past runs</div>
+      <div class="runs" id="runs"><div class="empty">No runs yet.</div></div>
+    </div>
+  </aside>
+  <main>
+    <div class="stage" id="stage">
+      <div class="placeholder" id="welcome">
+        <h2>Make clips, then pick a hook</h2>
+        <p>Paste a video link, choose a campaign, and press Make Clips. When a run finishes, its review page opens here — including hook options, compliance, and captions.</p>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let poll = null, currentRun = null;
+
+async function api(path, opt) {
+  const r = await fetch(path, opt);
+  const t = await r.text();
+  let data;
+  try { data = JSON.parse(t); } catch { throw new Error(t || r.statusText); }
+  if (!r.ok || data.ok === false) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+async function loadBriefs() {
+  const data = await api("/api/briefs");
+  const sel = $("brief");
+  BRIEFS = data.briefs;
+  sel.innerHTML = data.briefs.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
+  if (!data.briefs.length) sel.innerHTML = "<option value=''>No briefs in briefs/</option>";
+  const saved = localStorage.getItem("ce-brief");
+  const generic = data.briefs.find(b => /generic/i.test(b.id));
+  if (saved && data.briefs.some(b => b.id === saved)) sel.value = saved; else if (generic) sel.value = generic.id;
+  showBrief();
+}
+
+let BRIEFS = [];
+function showBrief() {
+  const b = BRIEFS.find(x => x.id === $("brief").value);
+  if (!b) { $("briefbox").innerHTML = ""; return; }
+  localStorage.setItem("ce-brief", b.id);
+  const who = [b.brand, ...(b.talent || [])].filter(Boolean);
+  $("briefbox").innerHTML = `Clips will be made for: <b>${esc(b.name)}</b><br>` +
+    (who.length ? `Made for videos about <b>${esc(who.join(", "))}</b>. If your video isn't about them, pick <i>Generic streamer / gaming</i>.<br>` : "No brand or talent: fine for any video.<br>") +
+    (b.tags && b.tags.length ? `<span class="tags">Adds to every caption: ${esc(b.tags.join(" "))}</span>` : "No tags added to captions.");
+}
+async function checkLlm() {
+  try {
+    const d = await api("/api/llm");
+    const w = $("llmwarn");
+    if (d.warning) { w.style.display = "block"; w.textContent = "⚠ " + d.warning; }
+    else { w.style.display = "block"; w.style.color = "var(--ok)"; w.style.borderColor = "rgba(61,207,142,.4)"; w.style.background = "rgba(61,207,142,.08)";
+           w.textContent = `Local AI ready: ${d.rank_model} (ranking), ${d.hook_model} (hooks)`; }
+  } catch (e) {}
+}
+
+function badge(st) {
+  return st ? `<span class="badge ${st}">${st}</span>` : "";
+}
+
+function fmtDate(s) {
+  if (!s) return "";
+  const d = new Date(s);
+  return isNaN(d) ? s : d.toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"});
+}
+
+async function loadRuns(selectId) {
+  const data = await api("/api/runs");
+  const box = $("runs");
+  if (!data.runs.length) { box.innerHTML = '<div class="empty">No runs yet.</div>'; return data; }
+  box.innerHTML = data.runs.map(r => `
+    <button type="button" class="run${r.id===currentRun?" on":""}" data-id="${r.id}" data-review="${r.review||""}">
+      <div class="t">${r.title}</div>
+      <div class="m">${badge(r.status)}<span>${r.clips||0} clip${r.clips===1?"":"s"}</span><span>${r.campaign||""}</span><span>${fmtDate(r.created)}</span></div>
+    </button>`).join("");
+  box.querySelectorAll(".run").forEach(btn => btn.addEventListener("click", () => openRun(btn.dataset.id, btn.dataset.review)));
+  if (selectId) {
+    const r = data.runs.find(x => x.id === selectId);
+    if (r && r.review) openRun(r.id, r.review);
+  }
+  return data;
+}
+
+function openRun(id, review) {
+  currentRun = id;
+  document.querySelectorAll(".run").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+  const stage = $("stage");
+  if (!review) {
+    stage.innerHTML = '<div class="placeholder"><h2>No review page yet</h2><p>This run has no review.html. Wait for it to finish, or pick another run.</p></div>';
+    return;
+  }
+  stage.innerHTML = `<iframe title="Review" src="${review}"></iframe>`;
+}
+
+function showJob(j) {
+  $("log").textContent = j.log || (j.state === "running" ? "Starting…" : "Waiting for a run.");
+  $("log").scrollTop = $("log").scrollHeight;
+  const busy = j.state === "running";
+  $("go").disabled = busy;
+  $("stop").style.display = busy ? "block" : "none";
+}
+
+async function tick() {
+  try {
+    const j = await api("/api/job");
+    showJob(j);
+    if (j.state === "ok") {
+      stopPoll();
+      await loadRuns(j.run_id);
+    } else if (j.state === "error") {
+      stopPoll();
+      $("err").textContent = j.error || "The run failed. Check the log.";
+      await loadRuns();
+    }
+  } catch (e) { $("err").textContent = e.message; }
+}
+
+function startPoll() { stopPoll(); poll = setInterval(tick, 600); tick(); }
+function stopPoll() { if (poll) { clearInterval(poll); poll = null; } }
+
+$("form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("err").textContent = "";
+  const body = {source: $("source").value, brief: $("brief").value, n: $("n").value,
+    silence_cut: $("optSilence").checked, punch_ins: $("optPunch").checked, variants: $("optVariants").checked,
+    hook_overlay: $("optHook").checked, caption: $("caption").value};
+  try {
+    showJob(await api("/api/run", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)}));
+    startPoll();
+  } catch (e) { $("err").textContent = e.message; }
+});
+
+$("stop").addEventListener("click", async () => {
+  try { showJob(await api("/api/cancel", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"})); }
+  catch (e) { $("err").textContent = e.message; }
+});
+
+const esc = (x) => String(x ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function tab(learn) {
+  $("tabClips").classList.toggle("on", !learn); $("tabLearn").classList.toggle("on", learn);
+  document.querySelector(".wrap").style.display = learn ? "none" : "";
+  $("learning").style.display = learn ? "block" : "none";
+  if (learn) loadLearning();
+}
+$("tabClips").onclick = () => tab(false);
+$("tabLearn").onclick = () => tab(true);
+if (location.hash === "#learn") tab(true);
+async function loadLearning() {
+  $("lerr").textContent = "";
+  try {
+    const d = await api("/api/learning");
+    const s = d.summary;
+    $("lsum").innerHTML = [["clips", s.clips], ["posted", s.posted], ["with stats", s.with_stats],
+      ["total views", (s.total_views||0).toLocaleString()], ["median views", s.median_views ?? "–"], ["payout", "$" + s.total_payout]]
+      .map(([k, v]) => `<div class="card"><b>${esc(v)}</b><span>${k}</span></div>`).join("");
+    $("ldims").innerHTML = Object.entries(d.beliefs.dims).map(([dim, arms]) => `<div class="card"><div style="font-weight:650;margin-bottom:6px">${esc(dim)}</div>
+      ${arms.map(a => `<div style="display:flex;gap:8px;align-items:center;font-size:12px"><span style="width:90px">${esc(a.arm)}</span>
+      <span class="barbox"><div class="bar" style="width:${Math.round(a.p_best*100)}%"></div></span><span>${a.wins}/${a.trials} · ${a.p_best.toFixed(2)}</span></div>`).join("")}</div>`).join("");
+    $("lnext").innerHTML = d.next.map(v => `<b>${v.variant_id}</b>: ${esc(v.hook_style)} hook · ${esc(v.start_mode)} start · ${esc(v.length_mode)} · ${esc(v.caption_style)} captions · card ${esc(v.context_card)}${v.tests ? ` <i>(tests ${esc(v.tests)})</i>` : ""}`).join("<br>")
+      + `<br><span>Based on ${d.beliefs.n_rewards} scored clips. Run with <code>--variants</code> to render these.</span>`;
+    const cols = ["variant_id","hook_style","start_mode","length_mode","caption_style","context_card","platform","views","watch_pct","payout"];
+    $("lclips").innerHTML = `<tr><th>clip</th>${cols.map(c => `<th>${c}</th>`).join("")}<th>url</th></tr>` + d.clips.map(r =>
+      `<tr><td title="${esc(r.id)}">${esc((r.path||r.id).split("/").pop())}</td>${cols.map(c => `<td>${esc(r[c])}</td>`).join("")}<td>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">open</a>` : ""}</td></tr>`).join("");
+    await loadScout();
+  } catch (e) { $("lerr").textContent = e.message; }
+}
+async function loadScout() {
+  const d = await api("/api/scout" + ($("scPlat").value ? "?platform=" + $("scPlat").value : ""));
+  $("lscout").innerHTML = `<tr><th>EV $/clip</th><th>$ if approved</th><th>CPM</th><th>budget left</th><th>creators</th><th>days left</th><th>platforms</th><th>campaign</th><th>notes</th></tr>` +
+    (d.campaigns.length ? d.campaigns.map(c => `<tr><td><b>${c.ev.toFixed(2)}</b></td><td>${c.pay_if_approved}</td><td>${c.cpm}</td><td>${esc(c.budget_left)}</td><td>${esc(c.creators)}</td><td>${esc(c.days_left)}</td><td>${esc(c.platforms.join(" "))}</td>
+      <td>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a>` : esc(c.name)}</td><td>${esc(c.why.join("; "))}</td></tr>`).join("") : `<tr><td colspan="9" class="empty">No campaigns saved yet.</td></tr>`);
+}
+const post = (p, b) => api(p, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(b)});
+const guard = (fn) => async () => { $("lerr").textContent = ""; try { await fn(); await loadLearning(); } catch (e) { $("lerr").textContent = e.message; } };
+$("pPost").onclick = guard(() => post("/api/ledger/post", {clip: $("pClip").value, url: $("pUrl").value}));
+$("sSave").onclick = guard(() => post("/api/ledger/stat", {clip: $("pClip").value, views: $("sViews").value, watch_pct: $("sWatch").value, likes: $("sLikes").value, payout: $("sPay").value}));
+$("csvGo").onclick = guard(async () => { const r = await post("/api/ledger/import", {csv: $("csvStats").value}); if (r.unmatched.length) throw new Error("unmatched: " + r.unmatched.join(", ")); });
+$("csvCampGo").onclick = guard(() => post("/api/scout/import", {csv: $("csvCamps").value}));
+$("scPlat").onchange = () => loadScout().catch(e => $("lerr").textContent = e.message);
+
+$("brief").addEventListener("change", showBrief);
+(async () => {
+  try {
+    checkLlm();
+    await loadBriefs();
+    await loadRuns();
+    const j = await api("/api/job");
+    showJob(j);
+    if (j.state === "running") startPoll();
+    else if (j.state === "ok" && j.run_id) await loadRuns(j.run_id);
+  } catch (e) { $("err").textContent = e.message; }
+})();
+</script>
+</body>
+</html>

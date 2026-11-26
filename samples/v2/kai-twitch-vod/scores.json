@@ -1,0 +1,2699 @@
+{
+  "title": "PLEASE DON’T WATCH THIS STREAM",
+  "source": "https://www.twitch.tv/videos/2918060463",
+  "webpage_url": "https://www.twitch.tv/videos/2918060463",
+  "campaign": "TEST long-VOD run (IShowSpeed-style rules)",
+  "brief_path": "/workspace/clipengine/briefs/test-long-vod-kai.yaml",
+  "brief": {
+    "campaign": {
+      "name": "TEST long-VOD run (IShowSpeed-style rules)",
+      "brand": "Expedia",
+      "cpm_usd": 1.0,
+      "min_payout_views": 10000,
+      "max_payout_usd": 500,
+      "platforms": [
+        "tiktok",
+        "instagram",
+        "youtube"
+      ],
+      "notes": "Footage only from the Nov 6 2026 stream, 2:46:29 to end. Under-competed: ~25 clippers on an $8k budget (Nov 21).",
+      "talent": [
+        "Kai Cenat",
+        "Kai"
+      ]
+    },
+    "clip": {
+      "count": 6,
+      "min_seconds": 15,
+      "max_seconds": 60,
+      "aspect": "9:16",
+      "min_height": 1920,
+      "fps_min": 30,
+      "captions_required": true,
+      "hook_overlay": true,
+      "hook_style": "yellow",
+      "hook_seconds": null,
+      "max_hook_words": 9,
+      "hook_position": "auto",
+      "face_or_action_first_seconds": 1.5,
+      "loudness_lufs": [
+        -18,
+        -8
+      ],
+      "layout": "auto"
+    },
+    "source": {
+      "allowed_ranges": [
+        "2:00:00-5:00:00"
+      ],
+      "max_clips_per_source": null
+    },
+    "post": {
+      "required_mentions": [
+        "@expedia"
+      ],
+      "required_hashtags": [
+        "#expedia",
+        "#kaicenat"
+      ],
+      "disclosure_any": [
+        "#ad",
+        "#sponsored",
+        "#expediapartner"
+      ],
+      "caption_template": "{title}\n\n{mentions} {hashtags}",
+      "max_caption_chars": 2200
+    },
+    "content": {
+      "banned_words": [
+        "booking.com",
+        "airbnb",
+        "hotels.com",
+        "kayak",
+        "trivago"
+      ],
+      "banned_topics": [
+        "gambling",
+        "drugs"
+      ],
+      "profanity": "warn",
+      "require_spoken_any": [],
+      "spoken_mention_severity": "warn"
+    },
+    "submission": {
+      "window_minutes": 30,
+      "one_campaign_per_post": true
+    },
+    "manual_checks": [
+      "Your TikTok/IG/YT account is linked and verified on Content Rewards before posting",
+      "Platform paid-partnership / branded-content toggle switched ON",
+      "Account audience: check the campaign's geo rule (many briefs want >=50% US viewers)",
+      "Keep analytics proof (screenshot of views + audience country) for payout review",
+      "Do not co-post as a Collab; post from your own account only"
+    ]
+  },
+  "created": "2026-11-22T00:18:26",
+  "src_width": 1920,
+  "src_height": 1080,
+  "source_id": "https://www.twitch.tv/videos/2918060463",
+  "hot_windows": {
+    "parts": [
+      {
+        "offset": 14260.0,
+        "duration": 280.015,
+        "reasons": [
+          "audio score 2.83",
+          "loud"
+        ]
+      },
+      {
+        "offset": 14980.0,
+        "duration": 280.015,
+        "reasons": [
+          "audio score 3.06",
+          "loud"
+        ]
+      },
+      {
+        "offset": 17640.0,
+        "duration": 360.004,
+        "reasons": [
+          "audio score 2.42",
+          "loud",
+          "audio score 1.96",
+          "clipped to allowed range"
+        ]
+      }
+    ],
+    "plan": {
+      "mode": "scan",
+      "signals": [
+        "audio-prescan",
+        "chapters"
+      ],
+      "prescan": {
+        "chunks": 6,
+        "ok": 6,
+        "buckets": 360
+      },
+      "dropped_outside_allowed": [
+        {
+          "start": 0.0,
+          "end": 340.0,
+          "score": 0.6,
+          "reasons": [
+            "chapter: Just Chatting"
+          ]
+        }
+      ]
+    }
+  },
+  "candidates": 273,
+  "shortlist": 16,
+  "rank_meta": {
+    "llm_used": true,
+    "llm_model": "clipengine-qwen2.5-3b",
+    "llm_seconds": 67.2,
+    "method": "swiss tournament x4, both orders, BT fit",
+    "llm_calls": 62,
+    "position_flips": 17,
+    "llm_errors": 0,
+    "seed": 42,
+    "temperature": 0,
+    "face_detector_frames": {
+      "frames": 806,
+      "blaze": 64,
+      "yunet": 732
+    },
+    "hook_model": "clipengine-qwen2.5-7b"
+  },
+  "timings": {
+    "stages": {
+      "ingest": 40.44,
+      "audio": 2.93,
+      "transcribe": 0.0,
+      "signals+candidates": 2.52,
+      "rank": 67.32,
+      "hooks": 257.92,
+      "reframe": 30.72,
+      "render": 36.23,
+      "compliance": 6.12
+    },
+    "total": 449.27,
+    "source_seconds": 19774.0,
+    "realtime_factor": 0.023
+  },
+  "clips": [
+    {
+      "rank": 1,
+      "path": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_01.mp4",
+      "thumb": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_01.jpg",
+      "title": "Kai and Ciao level 21",
+      "title_source": "llm",
+      "caption": "Kai and Ciao level 21\n\n@expedia #expedia #kaicenat #ad",
+      "score": 0.8388,
+      "heuristic": 0.3565,
+      "features": {
+        "hook": 0.6,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.0,
+        "dead_air": 1.0,
+        "energy": 0.859,
+        "heatmap": 0.0,
+        "chat": 0.0,
+        "reaction": 1.0,
+        "laughter": 0.0,
+        "crowd": 0.0,
+        "ad_read": 0.0,
+        "strong_density": 0.0,
+        "length": 0.946
+      },
+      "llm_detail": {
+        "wins": 3.0,
+        "games": 4,
+        "bt": 1.279,
+        "llm": 0.8545
+      },
+      "hook_options": [
+        {
+          "text": "Kai and Ciao level 21",
+          "source": "llm",
+          "pattern": 5.0
+        },
+        {
+          "text": "Kai opened it and found something",
+          "source": "llm",
+          "pattern": 2.5
+        }
+      ],
+      "why": "The clip showcases Kai and Ciao's interaction, highlighting their in-game actions and levels, which are explicitly mentioned in the transcript.",
+      "hook_rejected": [
+        {
+          "hook": "Kai opened it",
+          "problems": [
+            "too short",
+            "fragment (needs an act, not just a name and a number)"
+          ]
+        },
+        {
+          "hook": "Ciao searched for something",
+          "problems": [
+            "no overlap with transcript"
+          ]
+        },
+        {
+          "hook": "Why you level 21 together",
+          "problems": [
+            "number not in transcript: 21 together"
+          ]
+        }
+      ],
+      "text": "Fuck it. How do we do that? We both level 21. Oh, you open it. Hold on, I opened it. Let me see, let me see, let me see. Yeah. Haha. Ciao, where is that? What is here?",
+      "text_llm": "Fuck it. How do we do that? We both level 21. Oh, you open it. Hold on, I opened it. Let me see, let me see, let me see. Yeah. Haha. Ciao, where is that? What is here?",
+      "part": 1,
+      "part_path": "/workspace/clipengine/work/url-75fc4dacaf88/part_14980-15260.mp4",
+      "transcript_path": "/workspace/clipengine/work/url-75fc4dacaf88/transcript-1-small.en.json",
+      "start": 136.51,
+      "end": 176.67,
+      "duration": 40.16,
+      "source_start": 15116.51,
+      "source_end": 15156.67,
+      "source_ts": "4:11:56-4:12:36",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 3.506,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.07890625,
+            "cy": 0.4888888888888889,
+            "h": 0.07037037037037037
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              187,
+              117,
+              470,
+              575
+            ],
+            [
+              261,
+              101,
+              509,
+              487
+            ],
+            [
+              360,
+              92,
+              581,
+              425
+            ],
+            [
+              366,
+              92,
+              587,
+              446
+            ],
+            [
+              368,
+              85,
+              624,
+              481
+            ],
+            [
+              393,
+              79,
+              649,
+              475
+            ],
+            [
+              387,
+              85,
+              643,
+              481
+            ]
+          ]
+        },
+        {
+          "t0": 3.506,
+          "t1": 40.16,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.0734375,
+            "cy": 0.49166666666666664,
+            "h": 0.06481481481481481
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              413,
+              65,
+              681,
+              482
+            ],
+            [
+              432,
+              79,
+              710,
+              496
+            ],
+            [
+              368,
+              68,
+              617,
+              474
+            ],
+            [
+              354,
+              99,
+              603,
+              494
+            ],
+            [
+              444,
+              103,
+              731,
+              554
+            ],
+            [
+              369,
+              89,
+              608,
+              472
+            ],
+            [
+              386,
+              72,
+              653,
+              489
+            ],
+            [
+              100,
+              1064,
+              160,
+              1152
+            ]
+          ]
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 28.46,
+        "cut": false,
+        "layout": "facecam"
+      },
+      "face_frames": 1.0,
+      "ass": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_01.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_01.hook.png",
+        "w": 747,
+        "h": 139,
+        "y": 520,
+        "slot_costs": {
+          "top": 0.2674,
+          "high": 0.2774,
+          "upper-third": 0.0741,
+          "middle": 0.08,
+          "low": 0.12
+        },
+        "seconds": 40.16
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 1,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 15-60s",
+            "status": "PASS",
+            "detail": "40.2s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-17.3 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "34 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Kai and Ciao level 21\" (5 words, 0-40.16s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 28.5, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, drugs",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "WARN",
+            "detail": "fuck"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @expedia",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #expedia #kaicenat",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored or #expediapartner, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 2:00:00-5:00:00",
+            "status": "PASS",
+            "detail": "clip covers source 15116.5-15156.7s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_01.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Your TikTok/IG/YT account is linked and verified on Content Rewards before posting",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Platform paid-partnership / branded-content toggle switched ON",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account audience: check the campaign's geo rule (many briefs want >=50% US viewers)",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Keep analytics proof (screenshot of views + audience country) for payout review",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Do not co-post as a Collab; post from your own account only",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 40.17
+      }
+    },
+    {
+      "rank": 2,
+      "path": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_02.mp4",
+      "thumb": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_02.jpg",
+      "title": "Kai's team one-tapping them",
+      "title_source": "llm",
+      "caption": "Kai's team one-tapping them\n\n@expedia #expedia #kaicenat #ad",
+      "score": 0.7148,
+      "heuristic": 0.2788,
+      "features": {
+        "hook": 0.45,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.57,
+        "dead_air": 1.0,
+        "energy": 0.445,
+        "heatmap": 0.0,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "laughter": 0.012,
+        "crowd": 0.0,
+        "ad_read": 0.0,
+        "strong_density": 0.0,
+        "length": 0.591
+      },
+      "llm_detail": {
+        "wins": 3.5,
+        "games": 4,
+        "bt": 1.761,
+        "llm": 1.0
+      },
+      "hook_options": [
+        {
+          "text": "Kai's team one-tapping them",
+          "source": "llm",
+          "pattern": 3.0
+        },
+        {
+          "text": "Why you trying to get a gun",
+          "source": "llm",
+          "pattern": 1.5
+        },
+        {
+          "text": "Is that an assassin?",
+          "source": "template",
+          "pattern": 1.0
+        }
+      ],
+      "why": "The clip features Kai mentioning getting eight of something, and includes direct quotes like 'Why you trying to get a gun' and 'they one-tapping them', making the hooks concrete and relatable.",
+      "hook_rejected": [
+        {
+          "hook": "Kai got eight",
+          "problems": [
+            "too short",
+            "fragment (needs an act, not just a name and a number)"
+          ]
+        },
+        {
+          "hook": "They one-tapping them",
+          "problems": [
+            "too short"
+          ]
+        },
+        {
+          "hook": "Kai got eight",
+          "problems": [
+            "too short",
+            "fragment (needs an act, not just a name and a number)"
+          ]
+        }
+      ],
+      "text": "Is that an assassin? You will have to. Yo, why you trying to get a gun though? Bro, why are you out? Alright, we got eight. Oh, I'm still looking. This one's working for the Green Lanterns. Get them! Nine. But they one-tapping them, bro. Alright we should be good.",
+      "text_llm": "Is that an assassin? You will have to. Yo, why you trying to get a gun though? Bro, why are you out? Alright, we got eight. Oh, I'm still looking. This one's working for the Green Lanterns. Get them! Nine. But they one-tapping them, bro. Alright we should be good.",
+      "part": 0,
+      "part_path": "/workspace/clipengine/work/url-75fc4dacaf88/part_14260-14540.mp4",
+      "transcript_path": "/workspace/clipengine/work/url-75fc4dacaf88/transcript-0-small.en.json",
+      "start": 16.1,
+      "end": 37.76,
+      "duration": 21.66,
+      "source_start": 14276.1,
+      "source_end": 14297.76,
+      "source_ts": "3:57:56-3:58:17",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 21.659999999999997,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.078125,
+            "cy": 0.48703703703703705,
+            "h": 0.06481481481481481
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              391,
+              113,
+              621,
+              474
+            ],
+            [
+              381,
+              89,
+              630,
+              484
+            ],
+            [
+              442,
+              103,
+              700,
+              497
+            ],
+            [
+              379,
+              62,
+              647,
+              479
+            ],
+            [
+              387,
+              79,
+              645,
+              485
+            ],
+            [
+              395,
+              85,
+              644,
+              469
+            ],
+            [
+              388,
+              85,
+              637,
+              469
+            ]
+          ]
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 10.33,
+        "cut": false,
+        "layout": "facecam"
+      },
+      "face_frames": 1.0,
+      "ass": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_02.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_02.hook.png",
+        "w": 817,
+        "h": 221,
+        "y": 860,
+        "slot_costs": {
+          "top": 0.4947,
+          "high": 0.5047,
+          "upper-third": 0.1072,
+          "middle": 0.08,
+          "low": 0.12
+        },
+        "seconds": 21.66
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 0,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 15-60s",
+            "status": "PASS",
+            "detail": "21.7s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-14.4 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "48 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Kai's team one-tapping them\" (4 words, 0-21.66s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 10.3, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, drugs",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @expedia",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #expedia #kaicenat",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored or #expediapartner, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 2:00:00-5:00:00",
+            "status": "PASS",
+            "detail": "clip covers source 14276.1-14297.8s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_02.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Your TikTok/IG/YT account is linked and verified on Content Rewards before posting",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Platform paid-partnership / branded-content toggle switched ON",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account audience: check the campaign's geo rule (many briefs want >=50% US viewers)",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Keep analytics proof (screenshot of views + audience country) for payout review",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Do not co-post as a Collab; post from your own account only",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 21.67
+      }
+    },
+    {
+      "rank": 3,
+      "path": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_03.mp4",
+      "thumb": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_03.jpg",
+      "title": "Kai clears his inventory",
+      "title_source": "llm",
+      "caption": "Kai clears his inventory\n\n@expedia #expedia #kaicenat #ad",
+      "score": 0.6894,
+      "heuristic": 0.3528,
+      "features": {
+        "hook": 0.6,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.0,
+        "dead_air": 1.0,
+        "energy": 0.624,
+        "heatmap": 0.0,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "laughter": 0.006,
+        "crowd": 0.006,
+        "ad_read": 0.0,
+        "strong_density": 1.0,
+        "length": 0.553
+      },
+      "llm_detail": {
+        "wins": 2.5,
+        "games": 4,
+        "bt": 0.51,
+        "llm": 0.6225
+      },
+      "hook_options": [
+        {
+          "text": "Kai clears his inventory",
+          "source": "llm",
+          "pattern": 3.0
+        },
+        {
+          "text": "Kai says Jesus Christ",
+          "source": "llm",
+          "pattern": 3.0
+        },
+        {
+          "text": "Why you gotta hold on",
+          "source": "llm",
+          "pattern": 1.5
+        }
+      ],
+      "why": "The clip features Kai Cenat directly engaging with the audience and using specific phrases that are memorable and relatable.",
+      "hook_rejected": [],
+      "text": "Don't you die SUBSCRIBE AND SUBSCRIBE! You see that? Yeah, yeah, hold on, hold on, I gotta clear my inventory. Jesus Christ. Oh, love.",
+      "text_llm": "Don't you die SUBSCRIBE AND SUBSCRIBE! You see that? Yeah, yeah, hold on, hold on, I gotta clear my inventory. Jesus Christ. Oh, love.",
+      "part": 2,
+      "part_path": "/workspace/clipengine/work/url-75fc4dacaf88/part_17640-18000.mp4",
+      "transcript_path": "/workspace/clipengine/work/url-75fc4dacaf88/transcript-2-small.en.json",
+      "start": 27.14,
+      "end": 83.01,
+      "duration": 55.87,
+      "source_start": 17667.14,
+      "source_end": 17723.01,
+      "source_ts": "4:54:27-4:55:23",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 0.61,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.08151041666666667,
+            "cy": 0.48657407407407405,
+            "h": 0.06203703703703703
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              410,
+              82,
+              670,
+              483
+            ],
+            [
+              418,
+              86,
+              669,
+              475
+            ]
+          ]
+        },
+        {
+          "t0": 0.61,
+          "t1": 9.226,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.08046875,
+            "cy": 0.48518518518518516,
+            "h": 0.05925925925925926
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              0,
+              821,
+              256,
+              1375
+            ],
+            [
+              414,
+              86,
+              666,
+              482
+            ],
+            [
+              412,
+              86,
+              675,
+              482
+            ],
+            [
+              405,
+              82,
+              668,
+              491
+            ],
+            [
+              414,
+              86,
+              666,
+              482
+            ],
+            [
+              394,
+              82,
+              678,
+              516
+            ]
+          ]
+        },
+        {
+          "t0": 9.226,
+          "t1": 13.71,
+          "layout": "track",
+          "cx": 0.5276041666666667,
+          "src": "speaker",
+          "heads": [
+            [
+              171,
+              148,
+              903,
+              1010
+            ],
+            [
+              0,
+              300,
+              359,
+              1139
+            ],
+            [
+              174,
+              139,
+              911,
+              1007
+            ],
+            [
+              0,
+              297,
+              409,
+              1101
+            ],
+            [
+              174,
+              142,
+              911,
+              1010
+            ],
+            [
+              0,
+              302,
+              401,
+              1100
+            ],
+            [
+              174,
+              139,
+              911,
+              1007
+            ],
+            [
+              0,
+              308,
+              396,
+              1100
+            ],
+            [
+              170,
+              139,
+              907,
+              1007
+            ],
+            [
+              0,
+              304,
+              396,
+              1096
+            ],
+            [
+              170,
+              137,
+              911,
+              1011
+            ],
+            [
+              0,
+              297,
+              409,
+              1101
+            ]
+          ]
+        },
+        {
+          "t0": 13.71,
+          "t1": 47.16,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.08229166666666667,
+            "cy": 0.4888888888888889,
+            "h": 0.06481481481481481
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              468,
+              109,
+              640,
+              369
+            ],
+            [
+              396,
+              99,
+              636,
+              460
+            ],
+            [
+              963,
+              1094,
+              1006,
+              1164
+            ],
+            [
+              0,
+              1022,
+              793,
+              1920
+            ],
+            [
+              416,
+              82,
+              664,
+              477
+            ],
+            [
+              395,
+              99,
+              644,
+              483
+            ],
+            [
+              435,
+              89,
+              693,
+              461
+            ],
+            [
+              436,
+              89,
+              685,
+              484
+            ]
+          ]
+        },
+        {
+          "t0": 47.16,
+          "t1": 55.870000000000005,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.07916666666666666,
+            "cy": 0.487962962962963,
+            "h": 0.06481481481481481
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              416,
+              96,
+              664,
+              479
+            ],
+            [
+              386,
+              82,
+              653,
+              488
+            ],
+            [
+              394,
+              85,
+              652,
+              480
+            ],
+            [
+              401,
+              82,
+              659,
+              488
+            ],
+            [
+              403,
+              89,
+              643,
+              450
+            ],
+            [
+              567,
+              1061,
+              644,
+              1182
+            ],
+            [
+              684,
+              1098,
+              752,
+              1193
+            ],
+            [
+              381,
+              89,
+              630,
+              472
+            ],
+            [
+              105,
+              1068,
+              164,
+              1159
+            ],
+            [
+              387,
+              79,
+              645,
+              496
+            ]
+          ]
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 15.85,
+        "cut": true,
+        "layout": "facecam"
+      },
+      "face_frames": 0.955,
+      "ass": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_03.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_03.hook.png",
+        "w": 844,
+        "h": 153,
+        "y": 520,
+        "slot_costs": {
+          "top": 0.265,
+          "high": 0.273,
+          "upper-third": 0.0845,
+          "middle": 0.0955,
+          "low": 0.1329
+        },
+        "seconds": 55.87
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 0,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 15-60s",
+            "status": "PASS",
+            "detail": "55.9s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-13.4 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "23 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Kai clears his inventory\" (4 words, 0-55.87s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 15.8, cut=True"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, drugs",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @expedia",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #expedia #kaicenat",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored or #expediapartner, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 2:00:00-5:00:00",
+            "status": "PASS",
+            "detail": "clip covers source 17667.1-17723.0s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_03.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Your TikTok/IG/YT account is linked and verified on Content Rewards before posting",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Platform paid-partnership / branded-content toggle switched ON",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account audience: check the campaign's geo rule (many briefs want >=50% US viewers)",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Keep analytics proof (screenshot of views + audience country) for payout review",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Do not co-post as a Collab; post from your own account only",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 55.87
+      }
+    },
+    {
+      "rank": 4,
+      "path": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_04.mp4",
+      "thumb": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_04.jpg",
+      "title": "Kai mentions Fire or Battlefield",
+      "title_source": "llm",
+      "caption": "Kai mentions Fire or Battlefield\n\n@expedia #expedia #kaicenat #ad",
+      "score": 0.5738,
+      "heuristic": 0.3598,
+      "features": {
+        "hook": 0.65,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.0,
+        "dead_air": 1.0,
+        "energy": 0.548,
+        "heatmap": 0.0,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "laughter": 0.006,
+        "crowd": 0.0,
+        "ad_read": 0.0,
+        "strong_density": 1.0,
+        "length": 0.635
+      },
+      "llm_detail": {
+        "wins": 1.5,
+        "games": 4,
+        "bt": -0.234,
+        "llm": 0.398
+      },
+      "hook_options": [
+        {
+          "text": "Kai mentions Fire or Battlefield",
+          "source": "llm",
+          "pattern": 3.0
+        },
+        {
+          "text": "W 20! Are we out?",
+          "source": "template",
+          "pattern": 3.0
+        }
+      ],
+      "why": "The hooks focus on the specific phrases Kai uses in the clip, making them directly relevant and engaging.",
+      "hook_rejected": [
+        {
+          "hook": "Kai says W 20!",
+          "problems": [
+            "fragment (needs an act, not just a name and a number)"
+          ]
+        },
+        {
+          "hook": "Kai checks City Hall chat",
+          "problems": [
+            "no overlap with transcript"
+          ]
+        },
+        {
+          "hook": "Kai says W 20!",
+          "problems": [
+            "fragment (needs an act, not just a name and a number)"
+          ]
+        },
+        {
+          "hook": "Kai asks if they're out",
+          "problems": [
+            "no overlap with transcript"
+          ]
+        }
+      ],
+      "text": "Hey, I love level 20! Level 20 chat! W 20! Are we out? I don't know. Mine say Fire or Battlefield in this city hall.",
+      "text_llm": "Hey, I love level 20! Level 20 chat! W 20! Are we out? I don't know. Mine say Fire or Battlefield in this city hall.",
+      "part": 0,
+      "part_path": "/workspace/clipengine/work/url-75fc4dacaf88/part_14260-14540.mp4",
+      "transcript_path": "/workspace/clipengine/work/url-75fc4dacaf88/transcript-0-small.en.json",
+      "start": 37.59,
+      "end": 60.98,
+      "duration": 23.39,
+      "source_start": 14297.59,
+      "source_end": 14320.98,
+      "source_ts": "3:58:17-3:58:40",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 1.11,
+          "layout": "track",
+          "cx": 0.3104166666666667,
+          "src": "face",
+          "heads": [
+            [
+              197,
+              732,
+              834,
+              1483
+            ],
+            [
+              302,
+              836,
+              829,
+              1657
+            ]
+          ]
+        },
+        {
+          "t0": 1.11,
+          "t1": 1.86,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.07864583333333333,
+            "cy": 0.48703703703703705,
+            "h": 0.06666666666666667
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              377,
+              90,
+              629,
+              475
+            ],
+            [
+              377,
+              87,
+              629,
+              483
+            ],
+            [
+              377,
+              87,
+              629,
+              483
+            ]
+          ]
+        },
+        {
+          "t0": 1.86,
+          "t1": 3.043,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.07864583333333333,
+            "cy": 0.48703703703703705,
+            "h": 0.06666666666666667
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              384,
+              90,
+              636,
+              475
+            ],
+            [
+              377,
+              87,
+              629,
+              483
+            ],
+            [
+              377,
+              97,
+              629,
+              482
+            ],
+            [
+              369,
+              73,
+              631,
+              491
+            ],
+            [
+              363,
+              73,
+              624,
+              491
+            ]
+          ]
+        },
+        {
+          "t0": 3.043,
+          "t1": 18.276,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.0734375,
+            "cy": 0.49074074074074076,
+            "h": 0.06481481481481481
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              370,
+              48,
+              648,
+              488
+            ],
+            [
+              357,
+              79,
+              586,
+              440
+            ],
+            [
+              361,
+              82,
+              610,
+              477
+            ],
+            [
+              386,
+              82,
+              653,
+              499
+            ],
+            [
+              362,
+              92,
+              602,
+              476
+            ],
+            [
+              362,
+              103,
+              602,
+              475
+            ],
+            [
+              354,
+              96,
+              603,
+              490
+            ]
+          ]
+        },
+        {
+          "t0": 18.276,
+          "t1": 23.389999999999993,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.07395833333333333,
+            "cy": 0.4935185185185185,
+            "h": 0.06481481481481481
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              354,
+              82,
+              603,
+              465
+            ],
+            [
+              361,
+              85,
+              610,
+              480
+            ],
+            [
+              361,
+              85,
+              610,
+              480
+            ],
+            [
+              361,
+              85,
+              610,
+              480
+            ],
+            [
+              369,
+              85,
+              608,
+              480
+            ],
+            [
+              361,
+              79,
+              610,
+              473
+            ],
+            [
+              361,
+              75,
+              610,
+              481
+            ]
+          ]
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 29.25,
+        "cut": true,
+        "layout": "track"
+      },
+      "face_frames": 1.0,
+      "ass": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_04.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_04.hook.png",
+        "w": 745,
+        "h": 208,
+        "y": 860,
+        "slot_costs": {
+          "top": 0.437,
+          "high": 0.447,
+          "upper-third": 0.0966,
+          "middle": 0.0926,
+          "low": 0.1326
+        },
+        "seconds": 23.39
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 0,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 15-60s",
+            "status": "PASS",
+            "detail": "23.4s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-14.6 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "21 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Kai mentions Fire or Battlefield\" (5 words, 0-23.39s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 29.2, cut=True"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, drugs",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @expedia",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #expedia #kaicenat",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored or #expediapartner, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 2:00:00-5:00:00",
+            "status": "PASS",
+            "detail": "clip covers source 14297.6-14321.0s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_04.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Your TikTok/IG/YT account is linked and verified on Content Rewards before posting",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Platform paid-partnership / branded-content toggle switched ON",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account audience: check the campaign's geo rule (many briefs want >=50% US viewers)",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Keep analytics proof (screenshot of views + audience country) for payout review",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Do not co-post as a Collab; post from your own account only",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 23.4
+      }
+    },
+    {
+      "rank": 5,
+      "path": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_05.mp4",
+      "thumb": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_05.jpg",
+      "title": "Kai bets on four",
+      "title_source": "llm",
+      "caption": "Kai bets on four\n\n@expedia #expedia #kaicenat #ad",
+      "score": 0.5634,
+      "heuristic": 0.318,
+      "features": {
+        "hook": 0.5,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.093,
+        "dead_air": 0.96,
+        "energy": 0.333,
+        "heatmap": 0.0,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "laughter": 0.0,
+        "crowd": 0.0,
+        "ad_read": 0.0,
+        "strong_density": 1.0,
+        "length": 0.568
+      },
+      "llm_detail": {
+        "wins": 2.0,
+        "games": 4,
+        "bt": 0.337,
+        "llm": 0.5701
+      },
+      "hook_options": [
+        {
+          "text": "Kai bets on four",
+          "source": "llm",
+          "pattern": 3.0
+        },
+        {
+          "text": "Check out the real life",
+          "source": "llm",
+          "pattern": 1.0
+        },
+        {
+          "text": "Bet. Love you, huh?",
+          "source": "template",
+          "pattern": 1.0
+        }
+      ],
+      "why": "The clip features Kai making a bet and describing a personal moment, which is relatable and engaging.",
+      "hook_rejected": [
+        {
+          "hook": "Why you might have a big ass baseball man",
+          "problems": [
+            "profanity (brand-unsafe on screen)"
+          ]
+        },
+        {
+          "hook": "Kai bets four",
+          "problems": [
+            "too short",
+            "fragment (needs an act, not just a name and a number)"
+          ]
+        },
+        {
+          "hook": "Why you might have a big ass",
+          "problems": [
+            "profanity (brand-unsafe on screen)"
+          ]
+        },
+        {
+          "hook": "Kai checks out real life",
+          "problems": [
+            "no overlap with transcript"
+          ]
+        }
+      ],
+      "text": "I bet. It's four. Is it much hopeless? Bet. Love you, huh? Check out the real life. Oh damn, they doing it straight here. Yeah. Goodness. I might have a big ass baseball man.",
+      "text_llm": "I bet. It's four. Is it much hopeless? Bet. Love you, huh? Check out the real life. Oh damn, they doing it straight here. Yeah. Goodness. I might have a big ass baseball man. Wait,",
+      "part": 2,
+      "part_path": "/workspace/clipengine/work/url-75fc4dacaf88/part_17640-18000.mp4",
+      "transcript_path": "/workspace/clipengine/work/url-75fc4dacaf88/transcript-2-small.en.json",
+      "start": 230.77,
+      "end": 251.5,
+      "duration": 20.73,
+      "source_start": 17870.77,
+      "source_end": 17891.5,
+      "source_ts": "4:57:50-4:58:11",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 3.53,
+          "layout": "track",
+          "cx": 0.2786458333333333,
+          "src": "face",
+          "heads": [
+            [
+              111,
+              0,
+              942,
+              782
+            ],
+            [
+              118,
+              0,
+              970,
+              799
+            ],
+            [
+              118,
+              0,
+              974,
+              803
+            ],
+            [
+              121,
+              0,
+              957,
+              765
+            ],
+            [
+              125,
+              0,
+              956,
+              765
+            ],
+            [
+              120,
+              0,
+              961,
+              780
+            ],
+            [
+              121,
+              0,
+              957,
+              776
+            ]
+          ]
+        },
+        {
+          "t0": 3.53,
+          "t1": 20.72999999999999,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.084375,
+            "cy": 0.4787037037037037,
+            "h": 0.05740740740740741
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              469,
+              81,
+              696,
+              437
+            ],
+            [
+              364,
+              66,
+              623,
+              473
+            ],
+            [
+              401,
+              73,
+              671,
+              481
+            ],
+            [
+              410,
+              85,
+              670,
+              479
+            ],
+            [
+              412,
+              96,
+              660,
+              478
+            ],
+            [
+              181,
+              1228,
+              626,
+              1752
+            ],
+            [
+              420,
+              85,
+              668,
+              479
+            ]
+          ]
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 1.65,
+        "cut": false,
+        "layout": "track"
+      },
+      "face_frames": 1.0,
+      "ass": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_05.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_05.hook.png",
+        "w": 600,
+        "h": 139,
+        "y": 860,
+        "slot_costs": {
+          "top": 0.2438,
+          "high": 0.2538,
+          "upper-third": 0.0829,
+          "middle": 0.08,
+          "low": 0.1439
+        },
+        "seconds": 20.73
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 0,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 15-60s",
+            "status": "PASS",
+            "detail": "20.7s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-13.8 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "32 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Kai bets on four\" (4 words, 0-20.73s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 1.6, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, drugs",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @expedia",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #expedia #kaicenat",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored or #expediapartner, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 2:00:00-5:00:00",
+            "status": "PASS",
+            "detail": "clip covers source 17870.8-17891.5s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_05.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Your TikTok/IG/YT account is linked and verified on Content Rewards before posting",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Platform paid-partnership / branded-content toggle switched ON",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account audience: check the campaign's geo rule (many briefs want >=50% US viewers)",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Keep analytics proof (screenshot of views + audience country) for payout review",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Do not co-post as a Collab; post from your own account only",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 20.73
+      }
+    },
+    {
+      "rank": 6,
+      "path": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_06.mp4",
+      "thumb": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_06.jpg",
+      "title": "Kai likes the emote",
+      "title_source": "llm",
+      "caption": "Kai likes the emote\n\n@expedia #expedia #kaicenat #ad",
+      "score": 0.5547,
+      "heuristic": 0.3002,
+      "features": {
+        "hook": 0.45,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.0,
+        "dead_air": 1.0,
+        "energy": 0.893,
+        "heatmap": 0.0,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "laughter": 0.0,
+        "crowd": 0.0,
+        "ad_read": 0.0,
+        "strong_density": 0.0,
+        "length": 0.968
+      },
+      "llm_detail": {
+        "wins": 2.5,
+        "games": 4,
+        "bt": 0.556,
+        "llm": 0.6363
+      },
+      "hook_options": [
+        {
+          "text": "Kai likes the emote",
+          "source": "llm",
+          "pattern": 3.0
+        },
+        {
+          "text": "Kai says low out",
+          "source": "llm",
+          "pattern": 3.0
+        }
+      ],
+      "why": "The hooks are direct and use the exact phrases from the clip, making them relatable and engaging for viewers.",
+      "hook_rejected": [
+        {
+          "hook": "Kai is Gucci",
+          "problems": [
+            "too short",
+            "fragment (needs an act, not just a name and a number)"
+          ]
+        },
+        {
+          "hook": "Kai is Gucci",
+          "problems": [
+            "too short",
+            "fragment (needs an act, not just a name and a number)"
+          ]
+        }
+      ],
+      "text": "make sure you, uh, yeah, what's this shit called? Make sure you equip your better gear. Yeah, yeah, yeah. I just like the emote. Low out. I'm Gucci.",
+      "text_llm": "make sure you, uh, yeah, what's this shit called? Make sure you equip your better gear. Yeah, yeah, yeah. I just like the emote. Low out. I'm Gucci.",
+      "part": 2,
+      "part_path": "/workspace/clipengine/work/url-75fc4dacaf88/part_17640-18000.mp4",
+      "transcript_path": "/workspace/clipengine/work/url-75fc4dacaf88/transcript-2-small.en.json",
+      "start": 110.11,
+      "end": 149.39,
+      "duration": 39.28,
+      "source_start": 17750.11,
+      "source_end": 17789.39,
+      "source_ts": "4:55:50-4:56:29",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 37.106,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.07916666666666666,
+            "cy": 0.48703703703703705,
+            "h": 0.06296296296296296
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              401,
+              85,
+              658,
+              481
+            ],
+            [
+              431,
+              92,
+              678,
+              488
+            ],
+            [
+              102,
+              1066,
+              164,
+              1165
+            ],
+            [
+              408,
+              85,
+              665,
+              481
+            ],
+            [
+              408,
+              88,
+              665,
+              473
+            ],
+            [
+              416,
+              88,
+              664,
+              473
+            ],
+            [
+              435,
+              81,
+              702,
+              489
+            ],
+            [
+              394,
+              85,
+              651,
+              481
+            ]
+          ]
+        },
+        {
+          "t0": 37.106,
+          "t1": 39.27999999999999,
+          "layout": "facecam",
+          "cam": {
+            "cx": 0.07864583333333333,
+            "cy": 0.4861111111111111,
+            "h": 0.06111111111111111
+          },
+          "src": "facecam",
+          "heads": [
+            [
+              404,
+              88,
+              669,
+              485
+            ],
+            [
+              404,
+              88,
+              669,
+              485
+            ],
+            [
+              404,
+              88,
+              669,
+              485
+            ],
+            [
+              412,
+              88,
+              668,
+              485
+            ],
+            [
+              411,
+              95,
+              676,
+              492
+            ],
+            [
+              409,
+              77,
+              685,
+              510
+            ],
+            [
+              404,
+              91,
+              669,
+              501
+            ],
+            [
+              427,
+              80,
+              682,
+              478
+            ],
+            [
+              425,
+              80,
+              691,
+              502
+            ]
+          ]
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 4.73,
+        "cut": false,
+        "layout": "facecam"
+      },
+      "face_frames": 1.0,
+      "ass": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_06.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/please-don-t-watch-this-stream-20261122-001138/clips/clip_06.hook.png",
+        "w": 697,
+        "h": 139,
+        "y": 520,
+        "slot_costs": {
+          "top": 0.276,
+          "high": 0.286,
+          "upper-third": 0.0639,
+          "middle": 0.08,
+          "low": 0.12
+        },
+        "seconds": 39.28
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 1,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 15-60s",
+            "status": "PASS",
+            "detail": "39.3s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-17.9 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "28 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Kai likes the emote\" (4 words, 0-39.28s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 4.7, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, drugs",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "WARN",
+            "detail": "shit"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @expedia",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #expedia #kaicenat",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored or #expediapartner, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 2:00:00-5:00:00",
+            "status": "PASS",
+            "detail": "clip covers source 17750.1-17789.4s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_06.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Your TikTok/IG/YT account is linked and verified on Content Rewards before posting",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Platform paid-partnership / branded-content toggle switched ON",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account audience: check the campaign's geo rule (many briefs want >=50% US viewers)",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Keep analytics proof (screenshot of views + audience country) for payout review",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Do not co-post as a Collab; post from your own account only",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 39.28
+      }
+    }
+  ],
+  "runners_up": [
+    {
+      "part": 1,
+      "start": 246.65,
+      "end": 279.49,
+      "score": 0.4931,
+      "heuristic": 0.2955,
+      "title": null,
+      "text": "Wait, when year did DC come out? Like, 2011? Oh, DC Universe Online? Yeah, 2011. Yeah. Ciao, what's your favorite childhood game? Like, throwback memories, let me tell you how I hopped on. You think about it every day. Not every day, but like... Mmmmmm. Throwback. What game do you think you got the most hours put in, huh, Kai?"
+    },
+    {
+      "part": 2,
+      "start": 318.82,
+      "end": 351.96,
+      "score": 0.4901,
+      "heuristic": 0.2616,
+      "title": null,
+      "text": "Wait, what is he doing? Oh man You need to start I'm gonna make good progress though I'm gonna make good progress though Bitch I feel like it's not Yeah, yeah I'll grab one."
+    },
+    {
+      "part": 1,
+      "start": 12.38,
+      "end": 33.07,
+      "score": 0.4767,
+      "heuristic": 0.3837,
+      "title": null,
+      "text": "Top or bottom? I forgot what you told me to look out for, Duke. It was like, look out for, um... The attack? Uh... What you mean? Oh, oh, you either wanna be DPS or you wanna obtain. DPS for right now is the best option, cause it gives you more like, might and precision, it's it."
+    },
+    {
+      "part": 1,
+      "start": 101.25,
+      "end": 136.58,
+      "score": 0.4634,
+      "heuristic": 0.2759,
+      "title": null,
+      "text": "Baseball, I got you. Orum kills! Wait, y'all got any Ore? I thought I had some Ore, am I? KaiCenat, let's fight."
+    },
+    {
+      "part": 2,
+      "start": 204.21,
+      "end": 226.58,
+      "score": 0.4098,
+      "heuristic": 0.3627,
+      "title": null,
+      "text": "marching there, huh? I spoke to a man only recently He misses his wife, Queen Mira But he did not mention this war Now his mind blocks me And all the Atlanteans are shielding their thoughts As they spell out, ooh This is a booster gold exploration adventure series."
+    },
+    {
+      "part": 0,
+      "start": 139.88,
+      "end": 174.23,
+      "score": 0.3676,
+      "heuristic": 0.2904,
+      "title": null,
+      "text": "I can't believe you didn't kill anybody This is one of the most amazing games in the world."
+    },
+    {
+      "part": 2,
+      "start": 146.24,
+      "end": 190.54,
+      "score": 0.3643,
+      "heuristic": 0.2366,
+      "title": null,
+      "text": "Low out. I'm Gucci. The Atlanteans! The Atlanteans, they outside? Very cool. I'll talk to you later, let me see if I can work it Something fishy Something fishy?"
+    },
+    {
+      "part": 2,
+      "start": 79.16,
+      "end": 114.26,
+      "score": 0.2394,
+      "heuristic": 0.2831,
+      "title": null,
+      "text": "Jesus Christ. Oh, love. Damn, I forgot about the inventory shit. Instant Dory contemporary. And make sure you, uh, make sure you, uh, yeah, what's this shit called?"
+    },
+    {
+      "part": 1,
+      "start": 205.77,
+      "end": 228.97,
+      "score": 0.1289,
+      "heuristic": 0.284,
+      "title": null,
+      "text": "I bet we out. You got like, you're like one ahead of me. Your shit should be at the end, alright? Um, what you mean? Like, your purple bar at the bottom. Oh yeah, it's like, yeah, it's I'ma run you."
+    },
+    {
+      "part": 2,
+      "start": 0.0,
+      "end": 28.87,
+      "score": 0.0869,
+      "heuristic": 0.2378,
+      "title": null,
+      "text": "ler Don't you die"
+    }
+  ]
+}

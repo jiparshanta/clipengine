@@ -1,0 +1,1630 @@
+{
+  "title": "AI CEO: How to build a $1B Company in 2 days | Amjad Masad @replit",
+  "source": "https://www.youtube.com/watch?v=3FgPLbfs_oY",
+  "webpage_url": "https://www.youtube.com/watch?v=3FgPLbfs_oY",
+  "campaign": "DEMO Replit founder clips",
+  "brief_path": "/workspace/clipengine/briefs/demo-replit-podcast.yaml",
+  "brief": {
+    "campaign": {
+      "name": "DEMO Replit founder clips",
+      "brand": "Replit",
+      "cpm_usd": 2.5,
+      "min_payout_views": 5000,
+      "max_payout_usd": 750,
+      "platforms": [
+        "tiktok",
+        "instagram",
+        "youtube"
+      ],
+      "notes": ""
+    },
+    "clip": {
+      "count": 6,
+      "min_seconds": 20,
+      "max_seconds": 55,
+      "aspect": "9:16",
+      "min_height": 1920,
+      "fps_min": 30,
+      "captions_required": true,
+      "hook_overlay": true,
+      "hook_style": "pill",
+      "hook_seconds": null,
+      "max_hook_words": 9,
+      "face_or_action_first_seconds": 1.5,
+      "loudness_lufs": [
+        -18,
+        -8
+      ],
+      "layout": "auto"
+    },
+    "source": {
+      "allowed_ranges": [
+        "0:00:30-end"
+      ],
+      "max_clips_per_source": null
+    },
+    "post": {
+      "required_mentions": [
+        "@replit"
+      ],
+      "required_hashtags": [
+        "#replit",
+        "#ai",
+        "#startups"
+      ],
+      "disclosure_any": [
+        "#ad",
+        "#sponsored"
+      ],
+      "caption_template": "{title}\n\n{mentions} {hashtags}",
+      "max_caption_chars": 2200
+    },
+    "content": {
+      "banned_words": [
+        "guaranteed",
+        "get rich quick"
+      ],
+      "banned_topics": [
+        "gambling",
+        "politics"
+      ],
+      "profanity": "warn",
+      "require_spoken_any": [
+        "replit",
+        "agent",
+        "ai"
+      ],
+      "spoken_mention_severity": "warn"
+    },
+    "submission": {
+      "window_minutes": 30,
+      "one_campaign_per_post": true
+    },
+    "manual_checks": [
+      "Account linked and verified",
+      "Paid-partnership toggle ON"
+    ]
+  },
+  "created": "2026-11-21T22:40:37",
+  "candidates": 1385,
+  "shortlist": 16,
+  "rank_meta": {
+    "llm_used": true,
+    "llm_model": "clipengine-qwen2.5-3b",
+    "llm_seconds": 51.4,
+    "llm_failures": 0
+  },
+  "timings": {
+    "stages": {
+      "ingest": 0.07,
+      "audio": 1.78,
+      "transcribe": 0.01,
+      "signals+candidates": 0.29,
+      "rank": 51.98,
+      "hooks": 19.68,
+      "reframe": 16.3,
+      "render": 34.49,
+      "compliance": 5.93
+    },
+    "total": 135.47,
+    "source_seconds": 2279.0,
+    "realtime_factor": 0.059
+  },
+  "clips": [
+    {
+      "rank": 1,
+      "path": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_01.mp4",
+      "thumb": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_01.jpg",
+      "title": "This CEO says 50 million is a B2C company",
+      "title_source": "llm",
+      "caption": "This CEO says 50 million is a B2C company\n\n@replit #replit #ai #startups #ad",
+      "score": 0.703,
+      "heuristic": 0.703,
+      "features": {
+        "hook": 0.8,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.974,
+        "dead_air": 0.2,
+        "energy": 0.383,
+        "heatmap": 0.815,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "strong_density": 1.0,
+        "length": 0.996
+      },
+      "llm_detail": {
+        "standalone": 3,
+        "hook": 2,
+        "payoff": 3,
+        "virality": 4,
+        "reason": "Hook and payoff are strong, standalone is moderate, virality is moderate due to specific niche focus.",
+        "llm_seconds": 3.18,
+        "llm": 0.46
+      },
+      "hook_rejected": [],
+      "text": "Is it a billion dollar in revenue or is it a billion dollar valuation? It's a valuation. Valuation. So let's say... So it's a hundred million in revenue. Let's say... It's a 10X. Yeah, let's say 20X, so maybe a 50 million in revenue. I don't think it's that far. Like if someone like John Cheney was able to build a two million, two, three million an hour revenue. It's very niche B2B, high check. I feel like a 50 million company is a B2C company, which requires data basis. Well, I know. He has these enterprise seats, he goes into his companies, he has a platform with a lot of content that he's selling.",
+      "part": 0,
+      "start": 2224.11,
+      "end": 2261.96,
+      "duration": 37.85,
+      "source_start": 2224.11,
+      "source_end": 2261.96,
+      "source_ts": "37:04-37:41",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 2.823042,
+          "layout": "track",
+          "cx": 0.5916666666666667,
+          "src": "face"
+        },
+        {
+          "t0": 2.823042,
+          "t1": 13.87575,
+          "layout": "split",
+          "faces": [
+            {
+              "cx": 0.30416666666666664,
+              "cy": 0.284537037037037,
+              "h": 0.20879629629629629
+            },
+            {
+              "cx": 0.7385416666666667,
+              "cy": 0.20814814814814814,
+              "h": 0.22962962962962963
+            }
+          ],
+          "src": "person"
+        },
+        {
+          "t0": 13.87575,
+          "t1": 34.6465,
+          "layout": "fit",
+          "src": "none"
+        },
+        {
+          "t0": 34.6465,
+          "t1": 37.84999999999991,
+          "layout": "track",
+          "cx": 0.5869791666666666,
+          "src": "face"
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 2.79,
+        "cut": false,
+        "layout": "track"
+      },
+      "face_frames": 0.329,
+      "ass": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_01.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_01.hook.png",
+        "w": 819,
+        "h": 418,
+        "y": 210,
+        "seconds": 37.85
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 1,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 20-55s",
+            "status": "PASS",
+            "detail": "37.9s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-14.3 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "108 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"This CEO says 50 million is a B2C company\" (9 words, 0-37.85s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 2.8, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, politics",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "brand_mention",
+            "label": "Brand/topic mentioned in clip: replit / agent / ai",
+            "status": "WARN",
+            "detail": "not mentioned in audio or hook"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @replit",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #replit #ai #startups",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 0:00:30-end",
+            "status": "PASS",
+            "detail": "clip covers source 2224.1-2262.0s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_01.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account linked and verified",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Paid-partnership toggle ON",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 37.85
+      }
+    },
+    {
+      "rank": 2,
+      "path": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_02.mp4",
+      "thumb": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_02.jpg",
+      "title": "50,000 people coding on Replit",
+      "title_source": "llm",
+      "caption": "50,000 people coding on Replit\n\n@replit #replit #ai #startups #ad",
+      "score": 0.6087,
+      "heuristic": 0.5792,
+      "features": {
+        "hook": 0.7,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.637,
+        "dead_air": 0.093,
+        "energy": 0.366,
+        "heatmap": 0.454,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "strong_density": 0.562,
+        "length": 0.956
+      },
+      "llm_detail": {
+        "standalone": 3,
+        "hook": 4,
+        "payoff": 5,
+        "virality": 7,
+        "reason": "Hook and payoff strong, standalone context needed.",
+        "llm_seconds": 3.24,
+        "llm": 0.745
+      },
+      "hook_rejected": [
+        {
+          "hook": "He just reached $160M ARR",
+          "problems": [
+            "number not in transcript: $160M",
+            "no overlap with transcript"
+          ]
+        },
+        {
+          "hook": "This CEO has 50,000 coders",
+          "problems": [
+            "number not in transcript: 50000 coders",
+            "no overlap with transcript"
+          ]
+        },
+        {
+          "hook": "Replit builds over 100,000 apps daily",
+          "problems": [
+            "number not in transcript: 100000 apps"
+          ]
+        },
+        {
+          "hook": "This CEO's team grew 160%",
+          "problems": [
+            "number not in transcript: 160%",
+            "no overlap with transcript"
+          ]
+        }
+      ],
+      "text": "Can you share your recent ARR? Yeah. Yeah? 160. 160. Yeah. That's amazing. They've been growing like crazy. Like your graph is dream Y Combinator hockey stick. But especially if you plot it from like 10 years. and it does that. And also it's so encouraging for entrepreneurs who don't see progress right away. That's right. How many people are coding right now? Is there about 50,000 people? 50,000 people. Right here, yeah. Do you know how many apps built on Replit are actually active and running?",
+      "part": 0,
+      "start": 213.18,
+      "end": 249.43,
+      "duration": 36.25,
+      "source_start": 213.18,
+      "source_end": 249.43,
+      "source_ts": "3:33-4:09",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 19.260542,
+          "layout": "track",
+          "cx": 0.628125,
+          "src": "person"
+        },
+        {
+          "t0": 19.260542,
+          "t1": 23.30625,
+          "layout": "track",
+          "cx": 0.5416666666666666,
+          "src": "person"
+        },
+        {
+          "t0": 23.30625,
+          "t1": 24.515792,
+          "layout": "track",
+          "cx": 0.3375,
+          "src": "speaker"
+        },
+        {
+          "t0": 24.515792,
+          "t1": 27.226833,
+          "layout": "track",
+          "cx": 0.22291666666666668,
+          "src": "person"
+        },
+        {
+          "t0": 27.226833,
+          "t1": 34.81775,
+          "layout": "fit",
+          "src": "none"
+        },
+        {
+          "t0": 34.81775,
+          "t1": 36.25,
+          "layout": "track",
+          "cx": 0.24479166666666669,
+          "src": "face"
+        }
+      ],
+      "first": {
+        "face": 0.0,
+        "motion": 19.32,
+        "cut": false,
+        "layout": "track"
+      },
+      "face_frames": 0.131,
+      "ass": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_02.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_02.hook.png",
+        "w": 807,
+        "h": 292,
+        "y": 210,
+        "seconds": 36.25
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 0,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 20-55s",
+            "status": "PASS",
+            "detail": "36.2s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-14.3 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "86 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"50,000 people coding on Replit\" (5 words, 0-36.25s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 0% of frames, motion 19.3, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, politics",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "brand_mention",
+            "label": "Brand/topic mentioned in clip: replit / agent / ai",
+            "status": "PASS",
+            "detail": "replit"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @replit",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #replit #ai #startups",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 0:00:30-end",
+            "status": "PASS",
+            "detail": "clip covers source 213.2-249.4s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_02.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account linked and verified",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Paid-partnership toggle ON",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 36.25
+      }
+    },
+    {
+      "rank": 3,
+      "path": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_03.mp4",
+      "thumb": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_03.jpg",
+      "title": "Replit adds Stripe integration",
+      "title_source": "llm",
+      "caption": "Replit adds Stripe integration\n\n@replit #replit #ai #startups #ad",
+      "score": 0.6023,
+      "heuristic": 0.5367,
+      "features": {
+        "hook": 0.75,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.872,
+        "dead_air": 0.293,
+        "energy": 0.353,
+        "heatmap": 0.196,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "strong_density": 0.5,
+        "length": 0.94
+      },
+      "llm_detail": {
+        "standalone": 5,
+        "hook": 5,
+        "payoff": 5,
+        "virality": 8,
+        "reason": "Engaging hook, clear payoff, and impressive data-driven content likely to go viral",
+        "llm_seconds": 3.48,
+        "llm": 0.89
+      },
+      "hook_rejected": [
+        {
+          "hook": "This CEO doubles app growth",
+          "problems": [
+            "no overlap with transcript"
+          ]
+        }
+      ],
+      "text": "Do you know how many apps built on Replit are actually active and running? About 350,000 paid online apps. That's growing fast. That's growing 25% month over month. Do you know how many of them actually generate revenue? We don't. I think those are more anecdotal, the stories that we hear. Pretty soon we're going to be helping you integrate with Stripe and monetize, so we'll be able to track that. I think I already added my Stripe token. Yeah, the agent knows how to do it, but we're going to make it even more effortless, like one click.",
+      "part": 0,
+      "start": 244.44,
+      "end": 280.05,
+      "duration": 35.61,
+      "source_start": 244.44,
+      "source_end": 280.05,
+      "source_ts": "4:04-4:40",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 3.55775,
+          "layout": "fit",
+          "src": "none"
+        },
+        {
+          "t0": 3.55775,
+          "t1": 11.570812500000004,
+          "layout": "track",
+          "cx": 0.7471354166666666,
+          "src": "speaker"
+        },
+        {
+          "t0": 11.570812500000004,
+          "t1": 28.59857031250001,
+          "layout": "track",
+          "cx": 0.2796875,
+          "src": "speaker"
+        },
+        {
+          "t0": 28.59857031250001,
+          "t1": 32.60510156250001,
+          "layout": "track",
+          "cx": 0.7471354166666666,
+          "src": "speaker"
+        },
+        {
+          "t0": 32.60510156250001,
+          "t1": 35.610000000000014,
+          "layout": "track",
+          "cx": 0.2796875,
+          "src": "speaker"
+        }
+      ],
+      "first": {
+        "face": 0.0,
+        "motion": 9.44,
+        "cut": false,
+        "layout": "fit"
+      },
+      "face_frames": 0.769,
+      "ass": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_03.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_03.hook.png",
+        "w": 864,
+        "h": 292,
+        "y": 210,
+        "seconds": 35.61
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 0,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 20-55s",
+            "status": "PASS",
+            "detail": "35.6s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-14.5 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "99 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Replit adds Stripe integration\" (4 words, 0-35.61s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 0% of frames, motion 9.4, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, politics",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "brand_mention",
+            "label": "Brand/topic mentioned in clip: replit / agent / ai",
+            "status": "PASS",
+            "detail": "replit, agent"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @replit",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #replit #ai #startups",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 0:00:30-end",
+            "status": "PASS",
+            "detail": "clip covers source 244.4-280.1s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_03.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account linked and verified",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Paid-partnership toggle ON",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 35.61
+      }
+    },
+    {
+      "rank": 4,
+      "path": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_04.mp4",
+      "thumb": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_04.jpg",
+      "title": "Why you should persist and succeed",
+      "title_source": "llm",
+      "caption": "Why you should persist and succeed\n\n@replit #replit #ai #startups #ad",
+      "score": 0.5417,
+      "heuristic": 0.5299,
+      "features": {
+        "hook": 0.45,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.981,
+        "dead_air": 0.0,
+        "energy": 0.345,
+        "heatmap": 0.152,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "strong_density": 1.0,
+        "length": 0.866
+      },
+      "llm_detail": {
+        "standalone": 5,
+        "hook": 4,
+        "payoff": 5,
+        "virality": 7,
+        "reason": "Hook is strong, payoff is clear, standalone is perfect, high virality potential",
+        "llm_seconds": 2.97,
+        "llm": 0.805
+      },
+      "hook_rejected": [
+        {
+          "hook": "This CEO almost quit",
+          "problems": [
+            "no overlap with transcript"
+          ]
+        },
+        {
+          "hook": "Replit's founder struggled",
+          "problems": [
+            "no overlap with transcript"
+          ]
+        }
+      ],
+      "text": "If you talk to a lot of entrepreneurs and you say, what is meaningful about your life? And they say the money is cool. Money does change your life and it allows you more time to and more and other resources to build and do more things. But the things that a lot of entrepreneurs kind of come back to is who they were, what they were before they created this thing. They keep remembering it was like the struggle. Everyone doubted me, but I persisted and I succeeded. And that's the best feeling in the world.",
+      "part": 0,
+      "start": 1961.45,
+      "end": 1994.1,
+      "duration": 32.65,
+      "source_start": 1961.45,
+      "source_end": 1994.1,
+      "source_ts": "32:41-33:14",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 32.083208,
+          "layout": "track",
+          "cx": 0.5838541666666667,
+          "src": "face"
+        },
+        {
+          "t0": 32.083208,
+          "t1": 32.649999999999864,
+          "layout": "track",
+          "cx": 0.3260416666666667,
+          "src": "face"
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 5.93,
+        "cut": false,
+        "layout": "track"
+      },
+      "face_frames": 1.0,
+      "ass": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_04.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_04.hook.png",
+        "w": 956,
+        "h": 292,
+        "y": 210,
+        "seconds": 32.65
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 1,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 20-55s",
+            "status": "PASS",
+            "detail": "32.7s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-15.7 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "95 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Why you should persist and succeed\" (6 words, 0-32.65s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 5.9, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, politics",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "brand_mention",
+            "label": "Brand/topic mentioned in clip: replit / agent / ai",
+            "status": "WARN",
+            "detail": "not mentioned in audio or hook"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @replit",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #replit #ai #startups",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 0:00:30-end",
+            "status": "PASS",
+            "detail": "clip covers source 1961.5-1994.1s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_04.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account linked and verified",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Paid-partnership toggle ON",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 32.67
+      }
+    },
+    {
+      "rank": 5,
+      "path": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_05.mp4",
+      "thumb": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_05.jpg",
+      "title": "Why you should listen to Replit founder",
+      "title_source": "llm",
+      "caption": "Why you should listen to Replit founder\n\n@replit #replit #ai #startups #ad",
+      "score": 0.5015,
+      "heuristic": 0.5182,
+      "features": {
+        "hook": 0.45,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.92,
+        "dead_air": 0.0,
+        "energy": 0.343,
+        "heatmap": 0.114,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "strong_density": 0.962,
+        "length": 0.883
+      },
+      "llm_detail": {
+        "standalone": 5,
+        "hook": 5,
+        "payoff": 3,
+        "virality": 7,
+        "reason": "Highly understandable hook and payoff, strong virality potential",
+        "llm_seconds": 2.65,
+        "llm": 0.775
+      },
+      "hook_rejected": [
+        {
+          "hook": "This CEO says ideas are everywhere",
+          "problems": [
+            "no overlap with transcript"
+          ]
+        }
+      ],
+      "text": "I wanted to start with this question where you said, You're going to empower a billion software engineers or programmers in the next couple of years But at the same time, I saw you say that in a couple of years companies wouldn't need software engineers Can you explain that? Yeah, I'm mostly talking about entrepreneurs like us I think that bigger companies will always need software engineers But people who have an idea, everyone has an idea Like, you know, one experiment to do is just go on the street and stop people Do you have a business idea? Everyone has an idea.",
+      "part": 0,
+      "start": 54.82,
+      "end": 88.15,
+      "duration": 33.33,
+      "source_start": 54.82,
+      "source_end": 88.15,
+      "source_ts": "0:54-1:28",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 15.541958,
+          "layout": "track",
+          "cx": 0.25130208333333337,
+          "src": "speaker"
+        },
+        {
+          "t0": 15.541958,
+          "t1": 33.330000000000005,
+          "layout": "track",
+          "cx": 0.5635416666666667,
+          "src": "face"
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 4.75,
+        "cut": false,
+        "layout": "track"
+      },
+      "face_frames": 1.0,
+      "ass": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_05.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_05.hook.png",
+        "w": 798,
+        "h": 418,
+        "y": 210,
+        "seconds": 33.33
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 0,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 20-55s",
+            "status": "PASS",
+            "detail": "33.3s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-15.2 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "102 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"Why you should listen to Replit founder\" (7 words, 0-33.33s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 4.8, cut=False"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, politics",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "brand_mention",
+            "label": "Brand/topic mentioned in clip: replit / agent / ai",
+            "status": "PASS",
+            "detail": "replit"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @replit",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #replit #ai #startups",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 0:00:30-end",
+            "status": "PASS",
+            "detail": "clip covers source 54.8-88.2s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_05.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account linked and verified",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Paid-partnership toggle ON",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 33.33
+      }
+    },
+    {
+      "rank": 6,
+      "path": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_06.mp4",
+      "thumb": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_06.jpg",
+      "title": "This CEO proves doubters wrong quickly",
+      "title_source": "llm",
+      "caption": "This CEO proves doubters wrong quickly\n\n@replit #replit #ai #startups #ad",
+      "score": 0.4932,
+      "heuristic": 0.506,
+      "features": {
+        "hook": 0.55,
+        "standalone": 1.0,
+        "ending": 1.0,
+        "pace": 0.52,
+        "dead_air": 0.12,
+        "energy": 0.473,
+        "heatmap": 0.013,
+        "chat": 0.0,
+        "reaction": 0.0,
+        "strong_density": 1.0,
+        "length": 0.927
+      },
+      "llm_detail": {
+        "standalone": 5,
+        "hook": 5,
+        "payoff": 4,
+        "virality": 7,
+        "reason": "Hook and payoff strong, standalone perfect, virality high due to impactful message.",
+        "llm_seconds": 2.81,
+        "llm": 0.805
+      },
+      "hook_rejected": [],
+      "text": "I've become one where I'm actually more motivated to prove doubters wrong. Haters, doubters, whatever. They transform that energy into changing the world. It's like there's nothing better than having a lot of doubters and people, naysayers, and actually proving them wrong. It's a great feeling. and I recommend it to everyone. I wish for all the entrepreneurs, I wish that you're going to have a lot of doubters because then when you succeed, that's when the feeling comes in.",
+      "part": 0,
+      "start": 1926.35,
+      "end": 1961.44,
+      "duration": 35.09,
+      "source_start": 1926.35,
+      "source_end": 1961.44,
+      "source_ts": "32:06-32:41",
+      "layout": [
+        {
+          "t0": 0.0,
+          "t1": 0.741833,
+          "layout": "track",
+          "cx": 0.3697916666666667,
+          "src": "face"
+        },
+        {
+          "t0": 0.741833,
+          "t1": 9.292042,
+          "layout": "track",
+          "cx": 0.590625,
+          "src": "face"
+        },
+        {
+          "t0": 9.292042,
+          "t1": 22.805542,
+          "layout": "split",
+          "faces": [
+            {
+              "cx": 0.3078125,
+              "cy": 0.3390740740740741,
+              "h": 0.12685185185185185
+            },
+            {
+              "cx": 0.6994791666666667,
+              "cy": 0.3616666666666667,
+              "h": 0.1675925925925926
+            }
+          ],
+          "src": "person"
+        },
+        {
+          "t0": 22.805542,
+          "t1": 35.090000000000146,
+          "layout": "track",
+          "cx": 0.565625,
+          "src": "face"
+        }
+      ],
+      "first": {
+        "face": 1.0,
+        "motion": 13.64,
+        "cut": true,
+        "layout": "track"
+      },
+      "face_frames": 0.617,
+      "ass": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_06.ass",
+      "hook": {
+        "png": "/workspace/clipengine/out/ai-ceo-how-to-build-a-1b-company-in-2-da-20261121-223822/clips/clip_06.hook.png",
+        "w": 793,
+        "h": 418,
+        "y": 210,
+        "seconds": 35.09
+      },
+      "compliance": {
+        "status": "PASS",
+        "fails": 0,
+        "warns": 1,
+        "checks": [
+          {
+            "id": "length",
+            "label": "Length 20-55s",
+            "status": "PASS",
+            "detail": "35.1s"
+          },
+          {
+            "id": "aspect",
+            "label": "Aspect 9:16",
+            "status": "PASS",
+            "detail": "1080x1920"
+          },
+          {
+            "id": "resolution",
+            "label": "Height >= 1920px",
+            "status": "PASS",
+            "detail": "1920px"
+          },
+          {
+            "id": "fps",
+            "label": "Frame rate >= 30",
+            "status": "PASS",
+            "detail": "30.00 fps"
+          },
+          {
+            "id": "loudness",
+            "label": "Loudness -18..-8 LUFS",
+            "status": "PASS",
+            "detail": "-14.8 LUFS"
+          },
+          {
+            "id": "captions",
+            "label": "Burned-in captions from the first 2s",
+            "status": "PASS",
+            "detail": "78 caption events, first at 0.12s"
+          },
+          {
+            "id": "hook",
+            "label": "Hook text on screen in first 3s",
+            "status": "PASS",
+            "detail": "\"This CEO proves doubters wrong quickly\" (6 words, 0-35.09s)"
+          },
+          {
+            "id": "first_seconds",
+            "label": "Face or action in first 1.5s",
+            "status": "PASS",
+            "detail": "face in 100% of frames, motion 13.6, cut=True"
+          },
+          {
+            "id": "banned_words",
+            "label": "No banned words (audio, hook, caption)",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "banned_topics",
+            "label": "No banned topics: gambling, politics",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "profanity",
+            "label": "Profanity",
+            "status": "PASS",
+            "detail": "none found"
+          },
+          {
+            "id": "brand_mention",
+            "label": "Brand/topic mentioned in clip: replit / agent / ai",
+            "status": "WARN",
+            "detail": "not mentioned in audio or hook"
+          },
+          {
+            "id": "mentions",
+            "label": "Caption tags: @replit",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "hashtags",
+            "label": "Caption hashtags: #replit #ai #startups",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": "disclosure",
+            "label": "FTC disclosure (#ad or #sponsored, plus platform paid-partnership toggle)",
+            "status": "PASS",
+            "detail": "#ad"
+          },
+          {
+            "id": "source_range",
+            "label": "Footage inside allowed range(s): 0:00:30-end",
+            "status": "PASS",
+            "detail": "clip covers source 1926.3-1961.4s"
+          },
+          {
+            "id": "unique_edit",
+            "label": "Edit not reused in another campaign",
+            "status": "PASS",
+            "detail": "no match in local ledger"
+          },
+          {
+            "id": "platforms",
+            "label": "Post only on: tiktok, instagram, youtube",
+            "status": "MANUAL",
+            "detail": "views on other platforms are not paid; X/Twitter NOT counted"
+          },
+          {
+            "id": "submit_window",
+            "label": "Submit within 30 min of publishing",
+            "status": "MANUAL",
+            "detail": "run `clipengine posted clip_06.mp4 --run <dir>` right after publishing to log the deadline"
+          },
+          {
+            "id": "one_campaign",
+            "label": "Submit this post to one campaign only",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Account linked and verified",
+            "status": "MANUAL",
+            "detail": ""
+          },
+          {
+            "id": "manual",
+            "label": "Paid-partnership toggle ON",
+            "status": "MANUAL",
+            "detail": ""
+          }
+        ],
+        "duration": 35.09
+      }
+    }
+  ],
+  "runners_up": [
+    {
+      "part": 0,
+      "start": 297.22,
+      "end": 336.21,
+      "score": 0.4574,
+      "heuristic": 0.4883,
+      "title": null,
+      "text": "If Amjad's story with Replit fired you up and you're tired of just watching people talk about AI instead of building something real, this is your chance. HubSpot just dropped something called the 10.0 to ship Vibe Code prompts. It's a pick of 10 proven frameworks to will help you turn a business idea into a working lead gen web app, no coding experience required. You'll get tools like Viral Hook Generator, Lead Quality Optimizer, Multi-platform Deployment Assistant, and my favorite, the Replit Build Promptor, which acts like your own AI product manager. These prompts will help you define your perfect customer, build your prototype in Replit, generate viral hooks, names, and launch content."
+    },
+    {
+      "part": 0,
+      "start": 1988.71,
+      "end": 2024.34,
+      "score": 0.4428,
+      "heuristic": 0.4811,
+      "title": null,
+      "text": "Everyone doubted me, but I persisted and I succeeded. And that's the best feeling in the world. Let's talk about the future. I have two small kids. And yesterday I unlocked another AI fear for me because I stumbled upon an article that said that and then you have recent graduates, just graduated from college. They're struggling to find their first jobs because there are 15% less jobs, entry-level jobs, but 30% more applications. I'm like, oh my goodness, so I'm worrying about myself and I also have to worry about my kids. What do you think about your kids' future? What are you teaching them? Look, I think there's deep question about where we're headed as society."
+    },
+    {
+      "part": 0,
+      "start": 1385.53,
+      "end": 1429.8,
+      "score": 0.4259,
+      "heuristic": 0.5582,
+      "title": null,
+      "text": "Have you seen any big mistakes that people make when building something with Replit? Because I know a lot of entrepreneurs are looking and they're probably like, okay, Build-in app, but what's next? Any tips for marketing or any lessons that you've seen along the way? First of all, what we talked about with prompting, over-communicate. Over-communicate, be a resource or replit environment, gives you a lot of tools like the logs and things like that. Try to over-communicate with the agent. I think that's the first tip that I would give. Even if you don't want to learn prompt engineering, just be over-communicative. and then on marketing, I think that's the next big bottleneck for entrepreneurs. Let's say building a product becomes easier and easier and easier."
+    },
+    {
+      "part": 0,
+      "start": 1486.53,
+      "end": 1511.36,
+      "score": 0.4197,
+      "heuristic": 0.5172,
+      "title": null,
+      "text": "Right now, we're like a $3 billion company, which is still huge. It's amazing. Congratulations. Thank you. But it's just not quitting. I think a big part of it, I mean, people talk about it all the time. Just show up every day. Yeah. It's just showing up as a big differentiator. Most people don't. Things are hard and life is full of easy things."
+    },
+    {
+      "part": 0,
+      "start": 493.11,
+      "end": 525.68,
+      "score": 0.3879,
+      "heuristic": 0.5395,
+      "title": null,
+      "text": "$10,000, $15,000? Yeah, something like that. It will cost you something like that. But I would, I would spend two, three days on it. I think you'd be able to get it. How can I learn to be better at prompting? We have a YouTube channel, we have a great developer relations person who creates a lot of content, his name is Matt. And so we try to train people on prompting and the underlying systems. So replit has a DNA set of education. So when we were talking about a billion developers, these billion developers."
+    },
+    {
+      "part": 0,
+      "start": 979.95,
+      "end": 1019.8,
+      "score": 0.3872,
+      "heuristic": 0.5093,
+      "title": null,
+      "text": "I'd be curious, a fixed session desalazation problem? Well, it's deploying. You said a gap between a replit user and a senior Google engineer will disappear into years. Should people still learn how to code or what's going to happen to the engineering job? I think the engineering job will continue to exist especially in very domain specific areas is basically what we're talking about. There are a lot of things that are not very well represented in the data. If you're a platform engineer at Google dealing with a billion users, there are knowledge and things that you understand and have learned on the job that LLMs do not know because no one's in them anywhere."
+    },
+    {
+      "part": 0,
+      "start": 1280.71,
+      "end": 1325.42,
+      "score": 0.3499,
+      "heuristic": 0.4909,
+      "title": null,
+      "text": "How do you see yourself being different and how do you survive mentally as an entrepreneur? So we're going to be the first to do what I just talked about. And it's launching in September. And last year we're the first agent on the market. And so we're always 3, 6... I think this feature that we're building is probably going to be a year ahead of anyone else. And that's because it's built on 10 years of innovation, infrastructure innovation. and so on. Like, every app that we're building, every workspace is backed by a cloud virtual machine built on a file system that we innovated. We even patched the Linux kernel to make things work for Replit. And so, all that infrastructure allows us to always be ahead."
+    },
+    {
+      "part": 0,
+      "start": 855.75,
+      "end": 884.14,
+      "score": 0.2924,
+      "heuristic": 0.4856,
+      "title": null,
+      "text": "I love your answer, but so the fear inside me was to push back by saying that, you know, all the ideas already exist in the world. Like when we're talking about new movies or new books. They take a pre-existing idea, but like changing characters, changing circumstances. There's always a novel idea, so think about Bitcoin. Bitcoin, are you like in crypto or Bitcoin? A little bit. Yeah, so Bitcoin, it was based on a history of 20 years people trying to build digital cash."
+    },
+    {
+      "part": 0,
+      "start": 349.6,
+      "end": 373.45,
+      "score": 0.29,
+      "heuristic": 0.5075,
+      "title": null,
+      "text": "If you're ready to launch, download the 10.0 to ship vibe code prompts for free. Link in the description. Big thanks to HubSpot for sponsoring this video. So actually, I'm trying to build something with Replit right now. And the thing is, it's something that I'm encountering. So yes, it's building like a beautiful layout, but then... sometimes, but see, service unavailable, that's the recent bug I got."
+    },
+    {
+      "part": 0,
+      "start": 1202.51,
+      "end": 1238.52,
+      "score": 0.2637,
+      "heuristic": 0.4945,
+      "title": null,
+      "text": "Do you think it works? Honestly? Or do you feel like you're missing out on your kids? I don't feel like I'm missing out. Like honestly, I don't feel like I'm missing out. You know, just having a bit of freedom in your schedule. So I spend like mornings with them, like I wake up at seven, eight and I get to the office by 10, right? But I, you know, stay late here. We have dinners here, but I have these two hours in the morning at least. Sometimes I'm there for dinner as well and on the weekend. I'll work a little, Sunday afternoon. I'm always on my phone working obviously and responding and phone calls and things like that, but I feel like I'm present."
+    }
+  ]
+}

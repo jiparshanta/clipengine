@@ -1,0 +1,51 @@
+# Demo brief used for the end-to-end test on the public Silicon Valley Girl x Amjad Masad
+# (Replit) interview. Not a real campaign: it exercises every check with values a
+# founder/AI campaign would plausibly use.
+campaign:
+  name: "DEMO Replit founder clips"
+  brand: "Replit"
+  talent: ["Amjad Masad", "Replit"]   # names hooks may use
+  cpm_usd: 2.50
+  min_payout_views: 5000
+  max_payout_usd: 750
+  platforms: [tiktok, instagram, youtube]
+
+clip:
+  count: 6
+  min_seconds: 20
+  max_seconds: 55
+  aspect: "9:16"
+  min_height: 1920
+  fps_min: 30
+  captions_required: true
+  hook_overlay: true
+  hook_style: pill
+  max_hook_words: 9
+  hook_position: auto        # auto (keeps the hook off heads) | top | high | upper-third | middle | low | <pixels>
+  face_or_action_first_seconds: 1.5
+  loudness_lufs: [-18, -8]
+  layout: auto
+
+source:
+  allowed_ranges: ["0:00:30-end"]     # skip the intro/sponsor read
+
+post:
+  required_mentions: ["@replit"]
+  required_hashtags: ["#replit", "#ai", "#startups"]
+  disclosure_any: ["#ad", "#sponsored"]
+  caption_template: "{title}\n\n{mentions} {hashtags}"
+
+content:
+  banned_words: ["guaranteed", "get rich quick"]
+  banned_topics: [gambling, politics]
+  profanity: warn
+  require_spoken_any: ["replit", "agent", "ai"]
+  spoken_mention_severity: warn
+
+submission:
+  window_minutes: 30
+  one_campaign_per_post: true
+
+manual_checks:
+  - "Account linked and verified"
+  - "Paid-partnership toggle ON"
