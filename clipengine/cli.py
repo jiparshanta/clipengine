@@ -111,14 +111,36 @@ def cmd_run(a) -> int:
     (run_dir / "clips").mkdir(parents=True, exist_ok=True)
 
     src_id = src.webpage_url or src.ref
+    from . import yt_captions as YT
+    yt_words, yt_meta = None, {}
+    if YT.enabled():
+        info = {}
+        info_path = wd / "info.json"
+        if info_path.exists():
+            try:
+                info = json.loads(info_path.read_text())
+            except Exception:
+                info = {}
+        if info:
+            yt_words, yt_meta = YT.load(info, wd / "youtube-captions.json")
+            if yt_words:
+                log(f"youtube captions: {yt_meta.get('kind') or 'track'} "
+                    f"({yt_meta.get('language') or '?'}, {len(yt_words)} words)")
     words_by, sents_by, sig_by, cands = {}, {}, {}, []
     allowed = K.ranges(brief)
     for pi, part in enumerate(src.parts):
         with T.stage("audio"):
             audio = load_audio(part.path)
         with T.stage("transcribe"):
-            vocab = _vocab(src.title, brief["campaign"].get("brand", ""), src.uploader)
-            tr = transcribe(part.path, wd / f"transcript-{pi}-{a.whisper}.json", a.whisper, audio=audio, vocab=vocab)
+            tr = None
+            if yt_words:
+                tr = YT.part_transcript(yt_words, part.offset, part.duration, yt_meta)
+                if tr:
+                    write_json(wd / f"transcript-{pi}-youtube-json3.json", tr)
+                    log(f"  part {pi}: youtube captions ({len(tr['segments'])} cues), skipped whisper")
+            if tr is None:
+                vocab = _vocab(src.title, brief["campaign"].get("brand", ""), src.uploader)
+                tr = transcribe(part.path, wd / f"transcript-{pi}-{a.whisper}.json", a.whisper, audio=audio, vocab=vocab)
         words = flat_words(tr)
         with T.stage("signals+candidates"):
             sig = build_signals(audio, words, part.duration, part.offset, src.heatmap, src.chat)
@@ -143,7 +165,22 @@ def cmd_run(a) -> int:
     with T.stage("rank"):
         ranked, meta = R.score_all(cands, sents_by, sig_by, words_by, src.title, shortlist=max(a.shortlist, n),
                                    use_llm=not a.no_llm, model=a.llm, hm_max=hm_max, rounds=a.rounds)
-    picks = ranked[:n]
+    from . import frozen as FZ
+    picks = []
+    if FZ.enabled():
+        for c in ranked:
+            part = src.parts[c["part"]]
+            if FZ.is_frozen(part.path, c["start"], c["end"]):
+                log(f"skip frozen window {fmt_t(part.offset + c['start'])}-{fmt_t(part.offset + c['end'])}")
+                continue
+            picks.append(c)
+            if len(picks) >= n:
+                break
+        if not picks and ranked:
+            log("all top-ranked windows looked like a frozen screen; keeping the first anyway")
+            picks = ranked[:n]
+    else:
+        picks = ranked[:n]
     with T.stage("hooks"):
         names = _names(src.title, *(brief["campaign"].get("talent") or []))
         R.write_hooks(picks, sents_by, src.title, not a.no_llm, a.hook_llm or a.llm, cl.get("max_hook_words", 9), names)

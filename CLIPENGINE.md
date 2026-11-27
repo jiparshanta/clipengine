@@ -36,7 +36,7 @@ Gemini, and still reference the removed modules.
    sections download as stream copies (YouTube: yt-dlp, offset corrected for the keyframe lead; Twitch: parallel HLS
    segments with the exact segment start). Parts are cached by window range; `CLIPENGINE_MAX_WINDOWS=N` keeps the top N. Chat replay via chat-downloader for Twitch / past YouTube lives. A local file picks up a sibling
    `<name>.info.json` if you saved one with `yt-dlp --write-info-json`.
-2. **transcribe** (`transcribe.py`): faster-whisper `small.en`, CPU int8, word timestamps, VAD; cached per source.
+2. **transcribe** (`transcribe.py`): faster-whisper `small.en`, CPU int8, word timestamps, VAD; cached per source. On a YouTube link, official or auto-generated json3 captions are used first when they exist (`yt_captions.py`), so Whisper is skipped; off with `CLIPENGINE_YT_CAPTIONS=0`.
 3. **signals** (`signals.py`): per-second loudness z-score, YouTube "most replayed" heatmap, chat-rate z-score,
    laughter/reaction cues.
 4. **candidates** (`candidates.py`): every window that starts on a sentence start and ends on a sentence end, at
@@ -47,7 +47,7 @@ Gemini, and still reference the removed modules.
    pairing asked in both A/B orders (a split decision is a tie, which cancels position bias), then a Bradley-Terry fit.
    The LLM sees `[laughs]` / `[crowd cheers]` tags where YAMNet heard them. final = 0.6·tournament + 0.4·heuristic.
    **Deterministic**: temperature 0, top_k 1, seed 42 (and a fixed CTranslate2 seed for whisper's fallback sampling).
-   No Ollama → heuristic-only (`--no-llm` to force).
+   No Ollama → heuristic-only (`--no-llm` to force). After ranking, windows that look like a frozen ad slate or BRB card are skipped (`frozen.py`, fail-open; off with `CLIPENGINE_FROZEN_CHECK=0`).
 6. **hooks**: the LLM (optionally a bigger one: `--hook-llm clipengine-qwen2.5-7b`) writes 3 hooks per pick, steered to
    the playbook pattern **named person + concrete act or number** (names come from `campaign.talent` and the title).
    Each option must pass the guard: numbers must appear in the clip with the same unit or noun (`$3B` needs
@@ -200,7 +200,7 @@ WSL2 memory: the default cap is 50% of RAM (8 GB on a 16 GB laptop), which is en
 ~2.5 GB). If you also run Chrome + OBS, add `C:\Users\<you>\.wslconfig` with `[wsl2]` `memory=10GB`.
 
 Useful flags: `--hook-llm MODEL`, `--rounds 4` (tournament rounds), `--whisper base.en` (≈30% faster, a bit less accurate), `--no-llm`, `-n 10`, `--shortlist 24`,
-`--no-chat`, `--out DIR`. Env: `CLIPENGINE_WORK`, `CLIPENGINE_OUT`, `OLLAMA_HOST`, `CLIPENGINE_LLM`, `WHISPER_THREADS`.
+`--no-chat`, `--out DIR`. Env: `CLIPENGINE_WORK`, `CLIPENGINE_OUT`, `OLLAMA_HOST`, `CLIPENGINE_LLM`, `WHISPER_THREADS`, `CLIPENGINE_YT_CAPTIONS`, `CLIPENGINE_FROZEN_CHECK`.
 
 ## Using the app
 
@@ -230,6 +230,7 @@ bin/clipengine run "VIDEO_LINK" --brief briefs/founder-podcast-b2b.yaml
 
 ## Licences and rules
 
+- Ideas from other local clippers are reimplemented here in original code; AGPL-3.0 projects (including NeonClipping) are not copied in.
 - No Ultralytics / YOLO (AGPL-3.0); faces and people via mediapipe (Apache-2.0) and OpenCV YuNet (MIT); laughter via
   YAMNet (Apache-2.0). faster-whisper MIT, Qwen2.5-3B
   Qwen Research licence (fine for personal use; check before commercial redistribution), yt-dlp Unlicense.

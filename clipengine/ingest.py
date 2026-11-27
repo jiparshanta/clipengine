@@ -107,6 +107,8 @@ def _ingest_file(path: str) -> Source:
                  uploader=info.get("uploader") or info.get("channel") or "",
                  webpage_url=info.get("webpage_url") or "")
     write_json(wd / "source.json", src.to_json())
+    if info:
+        write_json(wd / "info.json", info)
     return src
 
 
