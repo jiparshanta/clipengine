@@ -1,6 +1,6 @@
 """Results ledger (SQLite): every clip we render, its features, where it was posted, and its stats over time.
 
-The learning loop reads this: bandit.py turns results into beliefs about which hook style, length,
+The learning loop reads this: bandit.py turns results into beliefs about which hook style, hook format, length,
 caption style and context card win. Local file only (work/learning.db, or CLIPENGINE_LEDGER_DB).
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .util import WORK
 
-FEATURES = ("hook_style", "start_mode", "length_mode", "caption_style", "context_card")
+FEATURES = ("hook_style", "hook_format", "start_mode", "length_mode", "caption_style", "context_card")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS clips (
@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS clips (
   duration REAL,
   hook_text TEXT,
   hook_style TEXT,             -- name+number | question | contrarian | statement | cold-open ...
+  hook_format TEXT,            -- Volume format id (pov_you, how_to, ...) or 'none'
   length_bucket TEXT,          -- short (<=30s) | mid (30-50s) | long (>50s)
   caption_style TEXT,          -- caption preset id
   context_card TEXT,           -- 'none' | 'series'
@@ -64,6 +65,10 @@ def connect(path: str | Path | None = None) -> sqlite3.Connection:
     con = sqlite3.connect(str(p))
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    cols = {r[1] for r in con.execute("PRAGMA table_info(clips)")}
+    if "hook_format" not in cols:
+        con.execute("ALTER TABLE clips ADD COLUMN hook_format TEXT")
+        con.commit()
     return con
 
 
@@ -89,7 +94,7 @@ def add_clip(con, **f) -> str:
 
 
 _CLIP_COLS = {"path", "run_dir", "source", "moment_id", "start_s", "end_s", "duration", "hook_text", "hook_style",
-              "length_bucket", "caption_style", "context_card", "start_mode", "length_mode", "variant_id", "campaign", "platform", "url",
+              "hook_format", "length_bucket", "caption_style", "context_card", "start_mode", "length_mode", "variant_id", "campaign", "platform", "url",
               "posted_at", "created_at"}
 
 

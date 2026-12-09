@@ -50,6 +50,9 @@ Gemini, and still reference the removed modules.
    No Ollama → heuristic-only (`--no-llm` to force). After ranking, windows that look like a frozen ad slate or BRB card are skipped (`frozen.py`, fail-open; off with `CLIPENGINE_FROZEN_CHECK=0`).
 6. **hooks**: the LLM (optionally a bigger one: `--hook-llm clipengine-qwen2.5-7b`) writes 3 hooks per pick, steered to
    the playbook pattern **named person + concrete act or number** (names come from `campaign.talent` and the title).
+   A library of 10 public hook formats (`hook_formats.json`, from @usevolume's Dec 2026 post) is also given as
+   few-shot examples; moments whose opening lines match a format get a small heuristic bonus, and the matched
+   format is stored on the clip so the bandit can learn which ones pay off. Off with `CLIPENGINE_HOOK_PATTERNS=0`.
    Each option must pass the guard: numbers must appear in the clip with the same unit or noun (`$3B` needs
    "3 billion"); **time words** (days, years, overnight…) and **claim words** (fired, quit, sold, million, first,
    never, doubled…) must be said in the clip; no fragments ("Amjad Masad 160"), no "…", no invented quotes. Options are
@@ -200,7 +203,7 @@ WSL2 memory: the default cap is 50% of RAM (8 GB on a 16 GB laptop), which is en
 ~2.5 GB). If you also run Chrome + OBS, add `C:\Users\<you>\.wslconfig` with `[wsl2]` `memory=10GB`.
 
 Useful flags: `--hook-llm MODEL`, `--rounds 4` (tournament rounds), `--whisper base.en` (≈30% faster, a bit less accurate), `--no-llm`, `-n 10`, `--shortlist 24`,
-`--no-chat`, `--out DIR`. Env: `CLIPENGINE_WORK`, `CLIPENGINE_OUT`, `OLLAMA_HOST`, `CLIPENGINE_LLM`, `WHISPER_THREADS`, `CLIPENGINE_YT_CAPTIONS`, `CLIPENGINE_FROZEN_CHECK`.
+`--no-chat`, `--out DIR`. Env: `CLIPENGINE_WORK`, `CLIPENGINE_OUT`, `OLLAMA_HOST`, `CLIPENGINE_LLM`, `WHISPER_THREADS`, `CLIPENGINE_YT_CAPTIONS`, `CLIPENGINE_FROZEN_CHECK`, `CLIPENGINE_HOOK_PATTERNS`, `CLIPENGINE_HOOK_FORMAT_BONUS`.
 
 ## Using the app
 

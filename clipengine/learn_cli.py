@@ -97,10 +97,12 @@ def demo(db: str, rounds: int = 12, per_round: int = 6, seed: int = 3, quiet: bo
     records them, and the next round uses the updated beliefs."""
     rng = random.Random(seed)
     con = L.connect(db)
-    truth = {"hook_style": {"name+number": 1.0, "question": 1.6, "contrarian": 1.1, "statement": 0.8},
-             "start_mode": {"picked": 1.0, "late": 1.05}, "length_mode": {"full": 1.0, "trim": 1.35},
-             "caption_style": {"default": 1.0, "hormozi": 1.1, "pill": 1.0, "oneword": 0.9},
-             "context_card": {"none": 1.0, "series": 1.25}}
+    truth = {dim: {a: 1.0 for a in arms} for dim, arms in B.ARMS.items()}
+    truth["hook_style"].update({"name+number": 1.0, "question": 1.6, "contrarian": 1.1, "statement": 0.8})
+    truth["start_mode"].update({"picked": 1.0, "late": 1.05})
+    truth["length_mode"].update({"full": 1.0, "trim": 1.35})
+    truth["caption_style"].update({"default": 1.0, "hormozi": 1.1, "pill": 1.0, "oneword": 0.9})
+    truth["context_card"].update({"none": 1.0, "series": 1.25})
     history = []
     for rd in range(rounds):
         share = {"question": 0, "trim": 0, "series": 0, "n": 0}

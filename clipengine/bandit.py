@@ -15,7 +15,7 @@ from __future__ import annotations
 import random
 from statistics import median
 
-from . import ledger as L
+from . import hook_formats as HF, ledger as L
 
 ARMS = {
     "hook_style": ["name+number", "question", "contrarian", "statement"],
@@ -23,8 +23,10 @@ ARMS = {
     "length_mode": ["full", "trim"],
     "caption_style": ["default", "hormozi", "pill", "oneword"],
     "context_card": ["none", "series"],
+    # last: many arms, so it does not monopolize the B-flip while the smaller dims are still unknown
+    "hook_format": HF.ids(),
 }
-DEFAULT = {"hook_style": "name+number", "start_mode": "picked", "length_mode": "full",
+DEFAULT = {"hook_style": "name+number", "hook_format": HF.NONE, "start_mode": "picked", "length_mode": "full",
            "caption_style": "default", "context_card": "none"}
 
 
@@ -117,8 +119,14 @@ def suggest(con=None, rows: list[dict] | None = None, seed: int | None = None, a
     bl = beliefs(rows=rows)["dims"]
 
     def unsure(dim):
-        ps = [x["p_best"] for x in bl[dim] if x["arm"] in (allowed.get(dim) or ARMS[dim])]
-        return 1 - max(ps) if ps else 0
+        # Scale by the uniform-prior ceiling (1 - 1/n) so an 11-arm dim with no
+        # leader is not treated as more unknown than a 2-arm dim at 50/50.
+        arms = allowed.get(dim) or ARMS[dim]
+        ps = [x["p_best"] for x in bl[dim] if x["arm"] in arms]
+        if not ps:
+            return 0.0
+        prior = 1.0 / len(ps)
+        return (1 - max(ps)) / (1 - prior) if prior < 1 else 0.0
     dims = [d for d in ARMS if second[d] != a[d]]
     flip = max(dims, key=unsure) if dims else None
     b = dict(a)

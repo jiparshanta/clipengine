@@ -201,20 +201,24 @@ def cmd_run(a) -> int:
         outp = run_dir / "clips" / f"{name}.mp4"
         moment_id = f"{src_id}@{part.offset + c['start']:.1f}"
         c = dict(c)
-        feats = {"hook_style": VR.hook_style(c["title"]), "start_mode": "picked", "length_mode": "full",
+        from . import hook_formats as HF
+        feats = {"hook_style": VR.hook_style(c["title"]), "hook_format": HF.format_id(c["title"]) or c.get("opening_format") or HF.NONE,
+                 "start_mode": "picked", "length_mode": "full",
                  "caption_style": "default", "context_card": "none", "variant_id": "A"}
         cap_over = VR.caption_overrides(a.caption_preset) if a.caption_preset else None
         if a.caption_preset:
             feats["caption_style"] = a.caption_preset
         if spec:
             st, en, sm, lm = VR.window(c, sents_by[c["part"]], spec, cl["min_seconds"])
-            title, hs = VR.pick_hook(c.get("hook_options"), c["title"], spec["hook_style"])
+            title, hs = VR.pick_hook(c.get("hook_options"), c["title"], spec["hook_style"],
+                                     spec.get("hook_format"))
             c.update(start=st, end=en, title=title)
-            feats = {"hook_style": hs, "start_mode": sm, "length_mode": lm, "caption_style": spec["caption_style"],
+            feats = {"hook_style": hs, "hook_format": HF.format_id(title) or HF.NONE,
+                     "start_mode": sm, "length_mode": lm, "caption_style": spec["caption_style"],
                      "context_card": spec["context_card"], "variant_id": spec["variant_id"]}
             cap_over = VR.caption_overrides(spec["caption_style"])
         log(f"clip {name}: {fmt_t(part.offset + c['start'])} +{c['end']-c['start']:.0f}s  score {c['score']:.2f}  {c['title']}"
-            + (f"  [{feats['hook_style']}/{feats['start_mode']}/{feats['length_mode']}/{feats['caption_style']}/card={feats['context_card']}]" if spec else ""))
+            + (f"  [{feats['hook_style']}/{feats.get('hook_format')}/{feats['start_mode']}/{feats['length_mode']}/{feats['caption_style']}/card={feats['context_card']}]" if spec else ""))
         with T.stage("reframe"):
             pl = F.plan(part.path, c["start"], c["end"], src.width, src.height, cl.get("layout", "auto"))
         with T.stage("render"):

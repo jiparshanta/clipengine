@@ -87,8 +87,14 @@ def heuristic(c: dict, sents: list, sig: dict, words_in: list, hm_max: float) ->
     w = {"hook": 0.20, "standalone": 0.14, "ending": 0.06, "pace": 0.05, "dead_air": -0.10, "energy": 0.08,
          "heatmap": 0.15, "chat": 0.13, "reaction": 0.03, "laughter": 0.09, "crowd": 0.04, "ad_read": -0.35, "strong_density": 0.06,
          "length": 0.04}
-    score = sum(w[k] * f[k] for k in w)
-    return {"heuristic": round(score, 4), "features": {k: round(v, 3) for k, v in f.items()}, "text": text}
+    from . import hook_formats as HF
+    fmt_bonus, fmt_id = HF.bonus(HF.opening_text(first, opening))
+    f["format_hit"] = 1.0 if fmt_id else 0.0
+    score = sum(w[k] * f[k] for k in w) + fmt_bonus
+    out = {"heuristic": round(score, 4), "features": {k: round(v, 3) for k, v in f.items()}, "text": text}
+    if fmt_id:
+        out["opening_format"] = fmt_id
+    return out
 
 
 AD_RE = re.compile(r"\b(sponsor(?:ed)?|brought to you by|link (?:is )?in (?:the )?(?:description|bio)|promo code|use code|"
@@ -149,6 +155,7 @@ Best pattern: a NAMED PERSON + a CONCRETE ACT or NUMBER that is said in the clip
 Rules: every act, time span and number must be said in this transcript (never invent, round or combine numbers);
 no time words like days or years unless the clip says them; no hashtags, emojis, quotes, "..." or vague words like
 reveals, shares, secret, insights, journey, success, unique.
+{formats}
 Return JSON: {{"hooks": [str, str, str], "why": "one sentence: why this clip works"}}"""
 
 
@@ -425,7 +432,8 @@ def canon_names(h: str, names: list[str]) -> str:
 def llm_hooks(c: dict, title: str, names: list[str], model: str) -> dict:
     """Up to 3 grounded hook options, best first (pattern score)."""
     who = ", ".join(names) or re.sub(r"\$?\d[\d,.]*\w*", "", title)[:120]
-    prompt = HOOK_PROMPT.format(names=who, text=c["text"][:1600])
+    from . import hook_formats as HF
+    prompt = HOOK_PROMPT.format(names=who, text=c["text"][:1600], formats=HF.fewshot_block())
     rejected, ok, why = [], [], ""
     for temp, seed in ((0.0, SEED), (0.7, SEED + 1)):
         try:
@@ -445,7 +453,9 @@ def llm_hooks(c: dict, title: str, names: list[str], model: str) -> dict:
                 if probs:
                     rejected.append({"hook": h, "problems": probs})
                 else:
-                    ok.append({"text": h, "source": "llm", "pattern": hook_pattern_score(h, names, c["text"])})
+                    opt = {"text": h, "source": "llm", "pattern": hook_pattern_score(h, names, c["text"])}
+                    opt["hook_format"] = HF.format_id(h)
+                    ok.append(opt)
         except Exception as e:
             rejected.append({"error": f"{type(e).__name__}: {e}"[:160]})
         if len(ok) >= 3:
@@ -582,7 +592,9 @@ def write_hooks(picks: list, sents_by_part: dict, title: str, use_llm: bool, mod
         opts = h["options"]
         tmpl = template_title(sents_by_part[c["part"]], c)
         if (len(opts) < 3 and (not opts or not profane(tmpl))) and tmpl.lower() not in {o["text"].lower() for o in opts}:
-            opts.append({"text": tmpl, "source": "template", "pattern": hook_pattern_score(tmpl, names, c["text"])})
+            from . import hook_formats as HF
+            opts.append({"text": tmpl, "source": "template", "pattern": hook_pattern_score(tmpl, names, c["text"]),
+                         "hook_format": HF.format_id(tmpl)})
         if os.environ.get("CLIPENGINE_HOOK_RUBRIC", "1") != "0":
             rubric_score(c, opts, model if ok else None)
         c["hook_options"] = opts

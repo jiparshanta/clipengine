@@ -1,0 +1,120 @@
+{
+  "source": {
+    "name": "Volume hook formats",
+    "url": "https://x.com/usevolume/status/2128536227683119473",
+    "as_of": "2026-12-03",
+    "note": "Public formats and example hooks from @usevolume's December 2026 post (Volume Library, TikTok and Instagram). reach_x is Volume's reported median vs the account's usual reach. This file is a data list of formats, not Volume software."
+  },
+  "patterns": [
+    {
+      "id": "pov_you",
+      "template": "POV: You [Relatable Situation]",
+      "reach_x": 11.0,
+      "triggers": ["(?i)(?:^|[.!?\\n]\\s*)pov\\b"],
+      "examples": [
+        "POV: Seeing if an unlimited car wash membership is really unlimited",
+        "POV: you tell Liz there's a real baby and she gets a bit too excited",
+        "POV: Just rented my first NYC apartment without even seeing it first"
+      ]
+    },
+    {
+      "id": "before_after",
+      "template": "[Thing] Before and After [Change]",
+      "reach_x": 11.0,
+      "triggers": ["(?i)\\bbefore\\s*(?:and|&)\\s*after\\b"],
+      "examples": [
+        "our home before & after moving in",
+        "before and after a £10 blowout in Vietnam",
+        "Germans before & after you say hello"
+      ]
+    },
+    {
+      "id": "day_n",
+      "template": "Day [N] of [Chasing a Goal]",
+      "reach_x": 9.7,
+      "triggers": ["(?i)(?:^|[.!?\\n]\\s*)day\\s+\\d+\\s+of\\b"],
+      "examples": [
+        "Day 1 of doing Helomelo's Workout",
+        "Day 16 of trading $100 with Claude to buy a pink Porsche",
+        "day 9 of 30 answering the questions that your accountant won't"
+      ]
+    },
+    {
+      "id": "if_you",
+      "template": "If You [Situation], Know This",
+      "reach_x": 9.6,
+      "triggers": ["(?i)(?:^|[.!?\\n]\\s*)if\\s+you(?:['’]re| are| ever)?\\b"],
+      "examples": [
+        "If you're afraid to have a baby listen up!!",
+        "you don't realise how tan blind you are until you see this",
+        "Your iPhone Is Always Listening To You"
+      ]
+    },
+    {
+      "id": "ranking",
+      "template": "Ranking Every [Choice] by [Tier]",
+      "reach_x": 9.5,
+      "triggers": ["(?i)(?:^|[.!?\\n]\\s*)(?:ranking\\b|every\\b.{0,40}\\branked\\b)|\\btier list\\b"],
+      "examples": [
+        "Ranking Sleep Positions Tier List",
+        "Every Deadlock hero ranked by pick rate",
+        "Ranking every country I went to in Asia"
+      ]
+    },
+    {
+      "id": "i_did_this",
+      "template": "I [Did This] and [What Happened]",
+      "reach_x": 8.9,
+      "triggers": ["(?i)(?:^|[.!?\\n]\\s*)i(?:['’]m)?\\s+(?:tried|did|made|built|bought|tested|started|quit|left|ran|used)\\b[\\s\\S]{0,60}\\band\\b"],
+      "examples": [
+        "My hairdresser taught me this",
+        "I'm about to eat this entire bowlful",
+        "My first ten years"
+      ]
+    },
+    {
+      "id": "why_do_people",
+      "template": "Why Do People [Common Habit]?",
+      "reach_x": 8.8,
+      "triggers": ["(?i)(?:^|[.!?\\n]\\s*)why\\s+do\\s+(?:people|we|you)\\b|(?:^|[.!?\\n]\\s*)why\\s+(?:are|is)\\s+(?:we|people|everyone)\\b"],
+      "examples": [
+        "how often do you wash your hair?",
+        "Why are we spraying mud on the Mercedes?",
+        "How do you say \"come in\" in Spanish?"
+      ]
+    },
+    {
+      "id": "nobody_tells_you",
+      "template": "Nobody Tells You [Hidden Fact]",
+      "reach_x": 8.7,
+      "triggers": ["(?i)\\b(?:nobody|no one)\\s+(?:tells you|talks about)\\b|(?:^|[.!?\\n]\\s*)did you know\\b|\\bi wish i knew\\b|\\bwhat they don['’]?t tell you\\b"],
+      "examples": [
+        "Things I wish I knew as a first time mom",
+        "did you know you can just...",
+        "Car buying hack No one talks about"
+      ]
+    },
+    {
+      "id": "how_to",
+      "template": "How To [Get the Result]",
+      "reach_x": 8.5,
+      "triggers": ["(?i)(?:^|[.!?\\n]\\s*)how\\s+to\\b"],
+      "examples": [
+        "How to make a VIDEO with one photo!!!",
+        "How to Flirt with her On Tuesday",
+        "How To Play Speed"
+      ]
+    },
+    {
+      "id": "for_under",
+      "template": "[Item] for Under $[Price]",
+      "reach_x": 8.4,
+      "triggers": ["(?i)\\b(?:for\\s+)?under\\s*[$£€]\\s*\\d"],
+      "examples": [
+        "Cheap dinner under $5 as a mom on a budget",
+        "OLD NAVY $25 quarter zips",
+        "Gift Ideas For Her Under $200,000"
+      ]
+    }
+  ]
+}

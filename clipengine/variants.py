@@ -24,8 +24,13 @@ def hook_style(text: str) -> str:
     return "statement"
 
 
-def pick_hook(options: list[dict], fallback: str, want: str) -> tuple[str, str]:
-    """(hook text, its actual style). Prefer an option in the wanted style; else the top option."""
+def pick_hook(options: list[dict], fallback: str, want: str, want_format: str | None = None) -> tuple[str, str]:
+    """(hook text, its actual style). Prefer a wanted hook format, then a wanted style; else the top option."""
+    from . import hook_formats as HF
+    if want_format and want_format != HF.NONE:
+        hit = HF.pick_option(options, fallback, want_format)
+        if hit:
+            return hit, hook_style(hit)
     for o in options or []:
         if hook_style(o["text"]) == want:
             return o["text"], want
