@@ -127,6 +127,7 @@ def cmd_run(a) -> int:
                 log(f"youtube captions: {yt_meta.get('kind') or 'track'} "
                     f"({yt_meta.get('language') or '?'}, {len(yt_words)} words)")
     words_by, sents_by, sig_by, cands = {}, {}, {}, []
+    tpath_by = {}  # part -> the transcript file actually used (YouTube json3 or whisper), for re-renders
     allowed = K.ranges(brief)
     for pi, part in enumerate(src.parts):
         with T.stage("audio"):
@@ -136,11 +137,13 @@ def cmd_run(a) -> int:
             if yt_words:
                 tr = YT.part_transcript(yt_words, part.offset, part.duration, yt_meta)
                 if tr:
-                    write_json(wd / f"transcript-{pi}-youtube-json3.json", tr)
+                    tpath_by[pi] = wd / f"transcript-{pi}-youtube-json3.json"
+                    write_json(tpath_by[pi], tr)
                     log(f"  part {pi}: youtube captions ({len(tr['segments'])} cues), skipped whisper")
             if tr is None:
                 vocab = _vocab(src.title, brief["campaign"].get("brand", ""), src.uploader)
-                tr = transcribe(part.path, wd / f"transcript-{pi}-{a.whisper}.json", a.whisper, audio=audio, vocab=vocab)
+                tpath_by[pi] = wd / f"transcript-{pi}-{a.whisper}.json"
+                tr = transcribe(part.path, tpath_by[pi], a.whisper, language="en", audio=audio, vocab=vocab)
         words = flat_words(tr)
         with T.stage("signals+candidates"):
             sig = build_signals(audio, words, part.duration, part.offset, src.heatmap, src.chat)
@@ -244,7 +247,7 @@ def cmd_run(a) -> int:
                "caption": caption, "score": c["score"], "heuristic": c["heuristic"], "features": c["features"],
                "llm_detail": c.get("llm_detail"), "hook_options": c.get("hook_options"), "why": c.get("why", ""),
                "hook_rejected": c.get("hook_rejected"), "text": c["text"], "text_llm": c.get("text_llm"), "part": c["part"],
-               "part_path": part.path, "transcript_path": str(wd / f"transcript-{c['part']}-{a.whisper}.json"),
+               "part_path": part.path, "transcript_path": str(tpath_by[c["part"]]),
                "start": c["start"], "end": c["end"], "duration": round(c["end"] - c["start"], 2),
                "source_start": round(part.offset + c["start"], 2), "source_end": round(part.offset + c["end"], 2),
                "source_ts": f"{fmt_t(part.offset + c['start'])}-{fmt_t(part.offset + c['end'])}",
