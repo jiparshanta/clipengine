@@ -416,3 +416,23 @@ pytest>=8                     # tests
 6. **Gemini model names**: as you specified, both exist; they are config values with the fallback chain in §4.5.
 7. **Licences**: v2 adds only permissive deps (librosa ISC, streamlink BSD-2, webrtcvad-wheels MIT, curl_cffi MIT,
    google-genai Apache-2.0). Nothing AGPL, consistent with v1's rule.
+
+---
+
+## 10. As built: where the code differs from this plan
+
+Phases 2–4 follow the plan above. These points changed during the build; the code and `README_V2.md` are the reference.
+
+* **Fonts:** cards and headlines use Anton, Archivo Black and Montserrat ExtraBold from v1 `fonts/`. Inter was not added, and captions use v1's own caption style rather than a new "v2-clean" preset.
+* **Kick links:** `kick.com/video/<uuid>` (no channel) is rewritten to `kick.com/vod/videos/<uuid>`, the form yt-dlp expects; a refusal after impersonation stops the run with a 403 message.
+* **Output layout:** each run writes to `output/<run_id>/` (stage files at the top, variants under `clips/`).
+* **Proof cards** sit at y=230 on the 1080x1920 frame, clear of the headline band and the captions.
+* **Variant A** is capped at the brief's `max_clip_seconds`, counting the 2.5 s preview and the rewind.
+* **Variant C compliance:** v1's hook check expects a headline card, which C leaves out by design, so for C that check reads MANUAL ("check the first 3 s by eye") instead of FAIL.
+* **Speaker switches:** a peak in the MFCC distance between consecutive 1 s blocks of speech (Euclidean), not diarization.
+* **Loudness:** single-pass `loudnorm` landed short clips near −11.5 LUFS, so each render is measured and, when more than 1 LU off −14, corrected by a linear second pass with the video stream copied.
+* **Queue:** file-backed jobs ordered by a `seq` field (nanosecond time), since several submissions can share a second.
+* **Dashboard:** localhost only; requests that change data need an `X-V2: 1` header (a simple CSRF guard), and media paths are checked against traversal.
+* **Feedback report:** uses medians rather than means, so one viral post doesn't skew a group; variants with fewer than `--min-posts` (3) posts are left out of comparisons.
+* **Not built yet:** `--sync-ledger` (writing v2 posts into v1's `work/learning.db`) and Google Drive share links. A synced Drive folder works through `--folder`.
+* **System packages:** mediapipe needs `libegl1` and `libgles2` on Linux.

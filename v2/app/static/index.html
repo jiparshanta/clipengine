@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipEngine v2</title>
+<style>
+  :root { --bg:#0e0f12; --panel:#17191e; --line:#2a2d34; --text:#e8e8ea; --muted:#9a9ca3; --accent:#ffc400;
+          --good:#3ecf8e; --warn:#f5a524; --bad:#f25f5c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+  header { display:flex; gap:24px; align-items:center; padding:14px 24px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:5; }
+  header h1 { font-size:16px; margin:0; letter-spacing:.3px; } header h1 b { color:var(--accent); }
+  nav button { background:none; border:0; color:var(--muted); font-size:14px; padding:6px 10px; cursor:pointer; border-radius:6px; }
+  nav button.on { color:var(--text); background:var(--panel); }
+  main { padding:20px 24px; max-width:1500px; margin:auto; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  h2 { font-size:15px; margin:0 0 12px; } h3 { font-size:14px; margin:0; }
+  textarea, input, select { background:#0b0c0f; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 9px; font:inherit; }
+  textarea { width:100%; min-height:70px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  button.btn { background:var(--accent); color:#111; border:0; border-radius:6px; padding:8px 14px; font-weight:600; cursor:pointer; }
+  button.ghost { background:none; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; border:1px solid var(--line); }
+  .s-done,.PASS { color:var(--good); border-color:var(--good); } .s-running,.WARN,.MANUAL { color:var(--warn); border-color:var(--warn); }
+  .s-failed,.FAIL { color:var(--bad); border-color:var(--bad); } .s-queued { color:var(--muted); }
+  .score { font-size:28px; font-weight:700; color:var(--accent); line-height:1; }
+  .clip { display:grid; grid-template-columns:260px 1fr; gap:18px; }
+  .meta dt { color:var(--muted); font-size:12px; margin-top:8px; } .meta dd { margin:0; }
+  .variants { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+  .variant video { width:100%; aspect-ratio:9/16; background:#000; border-radius:8px; }
+  .variant h4 { margin:6px 0 2px; font-size:13px; }
+  .posts { font-size:12px; margin-top:6px; } .posts form { display:flex; gap:4px; flex-wrap:wrap; margin-top:4px; }
+  .posts input { width:72px; padding:4px 6px; font-size:12px; } .posts input.wide { width:140px; }
+  pre { white-space:pre-wrap; background:#0b0c0f; border:1px solid var(--line); border-radius:8px; padding:12px; max-height:520px; overflow:auto; }
+  .hidden { display:none; } .err { color:var(--bad); }
+  @media (max-width: 1000px) { .clip { grid-template-columns:1fr; } .variants { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>ClipEngine <b>v2</b></h1>
+  <nav>
+    <button data-tab="queue" class="on">Queue</button>
+    <button data-tab="clips">Clips</button>
+    <button data-tab="metrics">Metrics &amp; feedback</button>
+  </nav>
+  <span id="toast" class="muted small"></span>
+</header>
+<main>
+  <!-- QUEUE -->
+  <section id="tab-queue">
+    <div class="panel">
+      <h2>New job</h2>
+      <textarea id="refs" placeholder="One per line: YouTube / Twitch / Kick / X URL, or a local file path"></textarea>
+      <div class="row">
+        <input id="campaign" placeholder="campaign id" size="14">
+        <input id="niche" placeholder="niche (tech_ai, gaming...)" size="18">
+        <input id="watermark" placeholder="watermark text" size="14">
+        <input id="start" placeholder="start (H:MM:SS)" size="12">
+        <input id="end" placeholder="end" size="10">
+        <input id="chat" placeholder="chat log path or auto" size="16">
+        <input id="maxRender" placeholder="max clips" size="7">
+        <label class="small"><input type="checkbox" id="mock"> mock Gemini</label>
+      </div>
+      <details class="small" style="margin-top:8px"><summary class="muted">campaign_brief.json (optional, pasted)</summary>
+        <textarea id="brief" placeholder='{"campaign_id":"whop_01","min_clip_seconds":20,"max_clip_seconds":60,"banned_words":[]}'></textarea>
+      </details>
+      <div class="row"><button class="btn" id="submit">Add to queue</button><span id="submitMsg" class="small"></span></div>
+    </div>
+    <div class="panel"><h2>Jobs</h2>
+      <table><thead><tr><th>Job</th><th>Source</th><th>Status</th><th>Stage</th><th>Result</th><th></th></tr></thead><tbody id="jobs"></tbody></table>
+    </div>
+    <div class="panel"><h2>Live chunks</h2>
+      <table><thead><tr><th>Chunk</th><th>Size</th><th>Run</th></tr></thead><tbody id="live"></tbody></table>
+      <p class="muted small">Start live mode from a terminal: <code>python -m v2.run --live --url https://www.twitch.tv/&lt;channel&gt;</code></p>
+    </div>
+  </section>
+
+  <!-- CLIPS -->
+  <section id="tab-clips" class="hidden">
+    <div class="panel row" style="margin-top:0">
+      <select id="runSel" style="min-width:420px"></select>
+      <button class="ghost" id="reloadRuns">Reload</button>
+      <span id="runInfo" class="muted small"></span>
+    </div>
+    <div id="clips"></div>
+    <div class="panel"><h2>All scored windows</h2>
+      <table><thead><tr><th>Window</th><th>Scout</th><th>Tension</th><th>Kept</th><th>Headline</th><th>Model</th></tr></thead><tbody id="scores"></tbody></table>
+    </div>
+  </section>
+
+  <!-- METRICS -->
+  <section id="tab-metrics" class="hidden">
+    <div class="panel"><h2>Posts and latest metrics</h2>
+      <table><thead><tr><th>Post</th><th>Variant</th><th>Platform</th><th>Views</th><th>3 s hold</th><th>% viewed</th><th>Payout</th><th>Log new numbers</th></tr></thead><tbody id="posts"></tbody></table>
+    </div>
+    <div class="panel"><h2>Feedback Export</h2>
+      <p class="muted small">Writes <code>retention_report.md</code>. Its "Scorer guidance" section goes into the next Gemini scoring prompt.</p>
+      <div class="row"><input id="fbCampaign" placeholder="campaign id (blank = all)"><button class="btn" id="export">Feedback Export</button></div>
+      <pre id="report" class="hidden"></pre>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hms = t => { if (t == null) return "?"; t = Math.max(0, +t); const h = Math.floor(t/3600), m = Math.floor(t%3600/60), s = (t%60).toFixed(1).padStart(4, "0");
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + s; };
+const KIND = {A_result_first:"A · result first", B_headline:"B · headline", C_cold_open:"C · cold open"};
+function toast(msg, bad) { const t = $("#toast"); t.textContent = msg; t.className = "small " + (bad ? "err" : "muted"); setTimeout(() => t.textContent = "", 4000); }
+async function api(path, body) {
+  const opt = body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json", "X-V2":"1"}, body:JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  if (!r.ok) { let d = r.statusText; try { d = (await r.json()).detail || d; } catch {} throw new Error(d); }
+  return r.json();
+}
+
+// tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  ["queue","clips","metrics"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  if (b.dataset.tab === "clips") loadRuns(); if (b.dataset.tab === "metrics") loadPosts();
+});
+
+// queue
+$("#submit").onclick = async () => {
+  const body = {refs:$("#refs").value, campaign_id:$("#campaign").value, niche:$("#niche").value, watermark_text:$("#watermark").value,
+    start:$("#start").value, end:$("#end").value, chat:$("#chat").value, max_render:$("#maxRender").value, mock:$("#mock").checked, brief:$("#brief").value};
+  try { const j = await api("/api/jobs", body); $("#submitMsg").textContent = `queued ${j.length}`; $("#refs").value = ""; loadJobs(); }
+  catch (e) { $("#submitMsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+async function loadJobs() {
+  const jobs = await api("/api/jobs");
+  $("#jobs").innerHTML = jobs.map(j => {
+    const s = j.summary || {};
+    const res = j.status === "done" ? `${s.kept ?? 0} kept, ${s.rendered ?? 0} rendered` : esc(j.error || "");
+    const open = j.run_id ? `<button class="ghost" data-run="${esc(j.run_id)}">Open</button>` : "";
+    const cancel = j.status === "queued" ? `<button class="ghost" data-cancel="${esc(j.id)}">Cancel</button>` : "";
+    return `<tr><td class="small">${esc(j.id)}<br><span class="muted">${esc(j.brief?.campaign_id)}</span></td><td class="small">${esc(j.ref)}</td>
+      <td><span class="pill s-${esc(j.status)}">${esc(j.status)}</span></td><td class="small">${esc(j.stage)}</td><td class="small">${res}</td><td>${open}${cancel}</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">No jobs yet.</td></tr>`;
+  document.querySelectorAll("[data-run]").forEach(b => b.onclick = () => { document.querySelector('nav [data-tab=clips]').click(); openRun(b.dataset.run); });
+  document.querySelectorAll("[data-cancel]").forEach(b => b.onclick = async () => { await api(`/api/jobs/${b.dataset.cancel}/cancel`, {}); loadJobs(); });
+  const live = await api("/api/live");
+  $("#live").innerHTML = live.map(c => `<tr><td class="small">${esc(c.name)}</td><td class="small">${c.mb} MB</td><td>${c.run_id ? `<button class="ghost" data-run="${esc(c.run_id)}">Open</button>` : '<span class="muted small">pending</span>'}</td></tr>`).join("")
+    || `<tr><td colspan="3" class="muted">No live chunks.</td></tr>`;
+  document.querySelectorAll("#live [data-run]").forEach(b => b.onclick = () => { document.querySelector('nav [data-tab=clips]').click(); openRun(b.dataset.run); });
+}
+
+// clips
+let pendingRun = null;
+async function loadRuns() {
+  const runs = await api("/api/runs");
+  const sel = $("#runSel");
+  const cur = pendingRun || sel.value;
+  sel.innerHTML = runs.map(r => `<option value="${esc(r.run_id)}">${esc(r.run_id)} · ${esc((r.title || "").slice(0, 50))} · ${r.rendered}/${r.kept} rendered</option>`).join("")
+    || `<option value="">No runs yet</option>`;
+  if (cur && runs.some(r => r.run_id === cur)) sel.value = cur;
+  pendingRun = null;
+  if (sel.value) openRun(sel.value);
+}
+$("#runSel").onchange = e => openRun(e.target.value);
+$("#reloadRuns").onclick = loadRuns;
+async function openRun(id) {
+  if ($("#runSel").value !== id) { pendingRun = id; return loadRuns(); }
+  const m = await api(`/api/runs/${encodeURIComponent(id)}`);
+  const src = m.source || {};
+  $("#runInfo").textContent = `${src.title || src.ref || ""} · ${m.candidates} windows · ${m.kept} kept · ${Math.round(m.seconds || 0)} s` + ((m.errors || []).length ? ` · ${m.errors.length} errors` : "");
+  $("#clips").innerHTML = (m.clips || []).map(clipCard).join("") || `<div class="panel muted">No clip scored ${"≥"} the keep threshold in this run.</div>`;
+  bindClips();
+  $("#scores").innerHTML = (m.scores || []).map(s => {
+    const c = s.candidate || {}, sc = s.score || {};
+    return `<tr><td class="small">${esc(c.id)} ${hms(c.start)}–${hms(c.end)}</td><td class="small">${(+c.scout_score || 0).toFixed(2)}</td>
+      <td>${sc.tension_score ?? "—"}</td><td>${s.kept ? "yes" : "no"}</td><td class="small">${esc(sc.hook_headline || s.error || "")}</td><td class="small muted">${esc(s.model)}</td></tr>`;
+  }).join("");
+}
+function clipCard(c) {
+  const cues = (c.visual_proof_cues || []).map(q => `<li class="small">${hms(q.timestamp)} · ${esc(q.overlay_type)} · ${esc(q.query)}</li>`).join("");
+  const vars = (c.variants || []).map(v => {
+    const comp = v.compliance || {};
+    const fails = (comp.checks || []).filter(x => x.status && !["PASS", "SKIP", "N/A"].includes(x.status))
+      .map(x => esc(`${x.id} ${x.status}${x.detail ? ": " + x.detail : ""}`)).join("; ");
+    const posts = (v.posts || []).map(p => `<div>#${p.post_id} ${esc(p.platform)} ${p.views != null ? `· ${p.views} views · hold ${p.hold_3s_pct ?? "?"}% · viewed ${p.avg_pct_viewed ?? "?"}%` : ""}</div>`).join("");
+    return `<div class="variant">
+      ${v.url ? `<video src="${esc(v.url)}" ${v.thumb ? `poster="${esc(v.thumb)}"` : ""} controls preload="metadata" playsinline></video>` : `<div class="muted">no file</div>`}
+      <h4>${esc(KIND[v.kind] || v.kind)} <span class="muted small">${(+v.duration || 0).toFixed(1)} s</span>
+        ${comp.status ? `<span class="pill ${esc(comp.status)}" title="${fails}">${esc(comp.status)}</span>` : ""}
+        ${v.ffmpeg_ok ? "" : `<span class="pill FAIL">ffmpeg</span>`}</h4>
+      ${fails ? `<div class="small muted">${fails}</div>` : ""}
+      <div class="posts">${posts}
+        <form data-post="${esc(v.variant_id)}"><select name="platform"><option>tiktok</option><option>instagram</option><option>youtube</option><option>x</option></select>
+          <input name="url" class="wide" placeholder="post URL"><button class="ghost">Log post</button></form></div></div>`;
+  }).join("");
+  return `<div class="panel clip">
+    <div class="meta"><div class="score">${(+c.tension_score).toFixed(1)}</div><div class="muted small">tension score</div>
+      <h3 style="margin-top:10px">${esc(c.hook_headline)}</h3>
+      <dl><dt>Setup / climax / payoff</dt><dd>${hms(c.setup_start)} · ${hms(c.climax_start)} · ${hms(c.payoff_end)}</dd>
+      <dt>Scout window</dt><dd class="small">${hms(c.scout?.start)}–${hms(c.scout?.end)} · ${esc((c.scout?.reasons || []).join("; "))}</dd>
+      ${c.loop_bridge_note ? `<dt>Loop</dt><dd class="small">${c.loop_possible ? "yes" : "no"} · ${esc(c.loop_bridge_note)}</dd>` : ""}
+      ${c.reasoning ? `<dt>Why</dt><dd class="small">${esc(c.reasoning)}</dd>` : ""}
+      ${cues ? `<dt>Proof cues</dt><dd><ul style="margin:0;padding-left:16px">${cues}</ul></dd>` : ""}</dl>
+      ${c.variants?.length ? `<button class="ghost" data-sync>Play A/B/C together</button>` : `<p class="muted small">Kept (score ${"<"} render threshold): not rendered.</p>`}
+    </div>
+    <div class="variants">${vars}</div></div>`;
+}
+function bindClips() {
+  document.querySelectorAll("[data-sync]").forEach(b => b.onclick = () => {
+    const vids = b.closest(".clip").querySelectorAll("video");
+    const play = [...vids].some(v => v.paused);
+    vids.forEach(v => { if (play) { v.currentTime = 0; v.play(); } else v.pause(); });
+  });
+  document.querySelectorAll("form[data-post]").forEach(f => f.onsubmit = async e => {
+    e.preventDefault();
+    try { const r = await api("/api/posts", {variant_id:f.dataset.post, platform:f.platform.value, url:f.url.value});
+          toast(`post #${r.post_id} logged; add its numbers under Metrics`); openRun($("#runSel").value); }
+    catch (err) { toast(err.message, true); }
+  });
+}
+
+// metrics
+async function loadPosts() {
+  const posts = await api("/api/posts");
+  $("#posts").innerHTML = posts.map(p => `<tr><td>#${p.post_id}${p.url ? ` <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" class="small">open</a>` : ""}</td>
+    <td class="small">${esc(p.variant_id)}</td><td>${esc(p.platform)}</td><td>${p.views ?? "—"}</td><td>${p.hold_3s_pct ?? "—"}</td><td>${p.avg_pct_viewed ?? "—"}</td><td>${p.payout_usd ?? "—"}</td>
+    <td><form class="posts" data-metric="${p.post_id}" style="margin:0"><input name="views" placeholder="views"><input name="hold_3s_pct" placeholder="hold %"><input name="avg_pct_viewed" placeholder="viewed %"><input name="payout_usd" placeholder="payout $"><button class="ghost">Save</button></form></td></tr>`).join("")
+    || `<tr><td colspan="8" class="muted">No posts yet. Log one from a variant in Clips.</td></tr>`;
+  document.querySelectorAll("form[data-metric]").forEach(f => f.onsubmit = async e => {
+    e.preventDefault();
+    const n = k => f[k].value.trim() === "" ? null : +f[k].value;
+    try { await api("/api/metrics", {post_id:+f.dataset.metric, views:n("views"), hold_3s_pct:n("hold_3s_pct"), avg_pct_viewed:n("avg_pct_viewed"), payout_usd:n("payout_usd")});
+          toast("saved"); loadPosts(); } catch (err) { toast(err.message, true); }
+  });
+}
+$("#export").onclick = async () => {
+  try { const r = await api("/api/feedback/export", {campaign_id:$("#fbCampaign").value});
+        $("#report").textContent = r.markdown; $("#report").classList.remove("hidden"); toast("wrote " + r.path); }
+  catch (e) { toast(e.message, true); }
+};
+
+loadJobs(); setInterval(() => { if (!$("#tab-queue").classList.contains("hidden")) loadJobs(); }, 3000);
+</script>
+</body>
+</html>
