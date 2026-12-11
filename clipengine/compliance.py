@@ -22,7 +22,7 @@ from .util import WORK, ffprobe, log, write_json
 
 DEFAULTS = {
     "campaign": {"name": "Untitled campaign", "brand": "", "cpm_usd": None, "min_payout_views": None,
-                 "max_payout_usd": None, "platforms": ["tiktok", "instagram", "youtube"], "notes": ""},
+                 "max_payout_usd": None, "clippers": None, "platforms": ["tiktok", "instagram", "youtube"], "notes": ""},
     "clip": {"count": 5, "min_seconds": 15, "max_seconds": 60, "aspect": "9:16", "min_height": 1920, "fps_min": 24,
              "captions_required": True, "hook_overlay": True, "hook_style": "pill", "hook_seconds": None,
              "max_hook_words": 10, "hook_position": "auto", "face_or_action_first_seconds": 1.5, "loudness_lufs": [-18, -8],

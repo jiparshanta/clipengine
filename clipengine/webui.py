@@ -21,6 +21,7 @@ HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 STATIC = Path(__file__).resolve().parent / "webui_static"
 MAX_POST = 1_000_000
+MAX_TAKE_POST = 8_000_000  # a recorded voice take (base64 audio) is bigger than other requests
 CAPTION_PRESETS = ("hormozi", "default", "pill", "lime", "oneword", "cine", "clean")
 RUN_FLAGS = {"hook_overlay": "--hook-overlay", "punch_ins": "--punch-ins", "silence_cut": "--silence-cut",
              "variants": "--variants"}
@@ -357,7 +358,7 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                 length = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 length = 0
-            if length > MAX_POST:
+            if length > (MAX_TAKE_POST if path == "/api/clip/take" else MAX_POST):
                 return self._err(413, "body too large")
             raw = self.rfile.read(length) if length else b"{}"
             try:
@@ -418,6 +419,45 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                     res["url"] = f"/runs/{run.name}/clips/{Path(res['path']).name}"
                     res.pop("path")
                 return self._json(200, res)
+
+            if path == "/api/clip/take":
+                import base64
+                import re as _re
+                from . import take as TK
+                run = _safe_run(str(body.get("run") or ""), out) or _run_from_referer(self.headers.get("Referer"), out)
+                if not run:
+                    return self._err(400, "open a run first")
+                clip = str(body.get("clip") or "")
+                mode = str(body.get("mode") or "pre")
+                if not _re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", clip) or mode not in TK.MODES:
+                    return self._err(400, "bad clip or mode")
+                ext = str(body.get("ext") or "webm").lower()
+                if ext not in ("webm", "ogg", "wav", "m4a", "mp3", "mp4"):
+                    return self._err(400, "unsupported audio type")
+                try:
+                    audio = base64.b64decode(str(body.get("audio") or ""), validate=True)
+                except Exception:
+                    return self._err(400, "audio must be base64")
+                if len(audio) < 1000:
+                    return self._err(400, "the recording is empty; try again")
+                tdir = run / "takes"
+                tdir.mkdir(exist_ok=True)
+                src = tdir / f"upload_{clip}.{ext}"
+                src.write_bytes(audio)
+                text = str(body.get("text") or "").strip()[:200] or None
+                try:
+                    info = TK.apply_to_run(run, clip, src, mode, text)
+                    from . import clipedit as CE
+                    vs = CE.versions(run, clip)
+                except (KeyError, ValueError) as e:
+                    return self._json(200, {"ok": False, "reply": str(e).strip("'\"")})
+                except Exception as e:
+                    return self._json(500, {"ok": False, "reply": f"mixing failed: {type(e).__name__}: {e}"[:300]})
+                reply = f"Added your {info['take_seconds']:.0f}s take ({mode})."
+                if info.get("warning"):
+                    reply += " " + info["warning"]
+                return self._json(200, {"ok": True, "reply": reply, "versions": vs["versions"],
+                                        "url": f"/runs/{run.name}/clips/{Path(info['path']).name}"})
 
             if path.startswith("/api/ledger/") or path == "/api/scout/import":
                 from . import ledger as L, scout as S
