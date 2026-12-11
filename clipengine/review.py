@@ -124,6 +124,9 @@ def build(run_dir: Path) -> Path:
             extras.append(f"crowd {f['crowd']:.2f}")
         if extras:
             llm += " · " + ", ".join(extras)
+        vj = c.get("vision") or {}
+        if vj:
+            llm += f" · looks {vj.get('visual', 0):.0f}/10, muted hook {vj.get('mute_hook', 0):.0f}/10 ({vj.get('why', '')})"
         cw = c.get("crowd") or {}
         lane_badge = (f"<span class='badge {_e(cw['lane'])}' title='{_e(CR.describe(cw))}'>"
                       f"{'SPRINT' if cw['lane'] == 'sprint' else 'DEEP CUT'}</span>"

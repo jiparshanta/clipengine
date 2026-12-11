@@ -53,7 +53,23 @@ def cmd_originality(a) -> int:
     return 0
 
 
+def cmd_budget(a) -> int:
+    from . import llm as L
+    s = L.summary()
+    if s["cap_usd"] <= 0:
+        print("Paid models are off (CLIPENGINE_BUDGET_USD is not set). Everything runs on free local models.")
+    else:
+        print(f"Cap ${s['cap_usd']:.2f} total · spent ${s['spent_usd']:.4f} · left ${s['remaining_usd']:.4f}")
+    m = s["this_month"]
+    print(f"This month: {m['calls']} paid call(s), ${m['usd']:.4f} at list price (free-tier calls cost nothing).")
+    for c in s["recent"]:
+        print(f"  {c['at']}  {c['model']:<24} {c['in']:>6} in {c['out']:>5} out  ${c['usd']:.5f}  {c.get('purpose', '')}")
+    return 0
+
+
 def add_parsers(sp) -> None:
+    b = sp.add_parser("budget", help="show paid-model spend against the hard cap (CLIPENGINE_BUDGET_USD)")
+    b.set_defaults(f=cmd_budget)
     t = sp.add_parser("take", help="add your own recorded voice take to a clip (the strongest originality signal)")
     t.add_argument("run_dir")
     t.add_argument("clip", help="clip name, e.g. clip_01")

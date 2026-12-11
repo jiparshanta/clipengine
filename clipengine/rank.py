@@ -168,8 +168,18 @@ def ollama_ok(model: str) -> bool:
         return False
 
 
-RANK_PREFS = ["clipengine-qwen2.5-3b", "qwen2.5:3b", "clipengine-qwen2.5-7b", "qwen2.5:7b", "llama3.2:3b"]
-HOOK_PREFS = ["clipengine-qwen2.5-7b", "qwen2.5:7b", "clipengine-qwen2.5-3b", "qwen2.5:3b", "llama3.2:3b"]
+# Newer small models first (used only once you `ollama pull` them), then the 2025 Qwen 2.5 builds.
+# qwen3:4b ranks as well as 8B models on CPU; gemma4:e4b and qwen3:8b write better hooks (see docs/PLAN_V3.md).
+RANK_PREFS = ["qwen3:4b", "gemma4:e4b", "clipengine-qwen2.5-3b", "qwen2.5:3b", "clipengine-qwen2.5-7b", "qwen2.5:7b",
+              "llama3.2:3b"]
+HOOK_PREFS = ["qwen3:8b", "gemma4:e4b", "clipengine-qwen2.5-7b", "qwen2.5:7b", "qwen3:4b", "clipengine-qwen2.5-3b",
+              "qwen2.5:3b", "llama3.2:3b"]
+
+
+def no_think(model: str) -> dict:
+    """Qwen3 models 'think' before answering by default: slow on CPU and it eats num_predict. Turn it off for them
+    only (older Ollama builds and other models never see the field)."""
+    return {"think": False} if (model or "").lower().startswith(("qwen3", "clipengine-qwen3")) else {}
 
 
 def ollama_models() -> list[str] | None:
@@ -193,14 +203,14 @@ def resolve_model(wanted: str | None, prefs: list[str], models: list[str] | None
             return m, None
     if not models:
         return None, (f"Ollama at {OLLAMA} has no models: hooks and ranking used simple rules. "
-                      f"Run: ollama pull qwen2.5:3b && ollama pull qwen2.5:7b")
+                      f"Run: ollama pull qwen3:4b && ollama pull qwen3:8b")
     return models[0], None
 
 
 def _chat(model: str, prompt: str, temperature: float = 0.0, timeout: float = 180, num_predict: int = 160,
           seed: int = SEED) -> dict:
     r = httpx.post(f"{OLLAMA}/api/chat", timeout=timeout, json={
-        "model": model, "stream": False, "format": "json",
+        "model": model, "stream": False, "format": "json", **no_think(model),
         "options": {"temperature": temperature, "seed": seed, "top_k": 1 if temperature == 0 else 40,
                     "num_predict": num_predict, "num_ctx": 4096},
         "messages": [{"role": "user", "content": prompt}]})
@@ -576,7 +586,7 @@ def rubric_score(c: dict, opts: list, model: str | None) -> None:
         try:
             hooks = "\n".join(f"{i}. {o['text']}" for i, o in enumerate(opts, 1))
             r = httpx.post(f"{OLLAMA}/api/chat", timeout=120, json={
-                "model": model, "stream": False, "format": "json",
+                "model": model, "stream": False, "format": "json", **no_think(model),
                 "options": {"temperature": 0, "seed": SEED, "top_k": 1, "num_predict": 80 + 110 * len(opts), "num_ctx": 4096},
                 "messages": [{"role": "user", "content": RUBRIC_PROMPT.format(text=c["text"][:1500], hooks=hooks)}]})
             r.raise_for_status()

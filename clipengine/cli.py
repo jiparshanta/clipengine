@@ -177,6 +177,15 @@ def cmd_run(a) -> int:
         ranked = CR.portfolio(ranked, n, clippers=brief["campaign"].get("clippers"))
         log(f"crowd avoidance: lambda {meta['crowd']['lambda']}, signal coverage {meta['crowd']['coverage']}, "
             f"{meta['crowd']['deep_slots_added']} deep-cut slot(s) added to the shortlist")
+    from . import vision as VI
+    if not a.no_llm and not a.no_vision and VI.mode() != "off":
+        with T.stage("vision"):
+            vmeta = VI.rerank(ranked, {i: p.path for i, p in enumerate(src.parts)}, k=n + 3, resort="crowd" not in meta)
+        meta["vision"] = vmeta
+        if vmeta.get("used"):
+            log(f"vision check ({vmeta['provider']}) on {vmeta['clips']} pick(s)")
+            if "crowd" in meta:
+                ranked = CR.portfolio(ranked, n, clippers=brief["campaign"].get("clippers"))
     picks = []
     if FZ.enabled():
         for c in ranked:
@@ -262,6 +271,7 @@ def cmd_run(a) -> int:
                "layout": pl["segments"], "first": pl["first"], "face_frames": pl.get("face_frames"),
                "ass": rr["ass"], "hook": rr["hook"], "silence_cut": cutinfo,
                "punch_ins": rr.get("punch_ins"), "card": str(card) if card else None, "caption_overrides": cap_over,
+               "vision": c.get("vision"),
                "crowd": {k: c.get(k) for k in ("lane", "crowd_p", "herd", "craft", "blue_score", "deep_slot")}
                if "crowd_p" in c else None}
         with T.stage("compliance"):
@@ -413,6 +423,8 @@ def main(argv=None) -> int:
     r.add_argument("--variants", action="store_true",
                    help="render 2 bandit-chosen variants (A/B) per moment for the learning loop")
     r.add_argument("--no-ledger", action="store_true", help="don't record clips in the cross-campaign reuse ledger")
+    r.add_argument("--no-vision", action="store_true",
+                   help="skip the vision check on the top picks (local vision model, or Gemini under CLIPENGINE_BUDGET_USD)")
     r.set_defaults(f=cmd_run)
     l = sp.add_parser("lint", help="check any clip against a brief")
     l.add_argument("clip")

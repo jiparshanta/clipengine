@@ -144,11 +144,11 @@ def parse(msg: str, dur: float = 60.0, words: list | None = None, model: str | N
         return e, "rules"
     if model:
         try:
-            from .rank import OLLAMA
+            from .rank import OLLAMA, no_think
             import httpx
             ws = " ".join(f"[{w['t']:.1f}]{w['word']}" for w in (words or [])[:220])
             r = httpx.post(f"{OLLAMA}/api/chat", timeout=90, json={
-                "model": model, "stream": False, "format": "json",
+                "model": model, "stream": False, "format": "json", **no_think(model),
                 "options": {"temperature": 0, "seed": 42, "top_k": 1, "num_predict": 200, "num_ctx": 4096},
                 "messages": [{"role": "user", "content": LLM_PROMPT.format(dur=dur, words=ws, msg=msg[:300])}]})
             r.raise_for_status()
