@@ -61,3 +61,17 @@ osrender/target/
 /samples/*.mp4
 /.venv-ce/
 __pycache__/
+
+# ClipEngine v2 runtime data (never committed)
+/v2/queue/
+/v2/.env
+/analytics.db
+/analytics.db-*
+/assets/proof/
+retention_report.md
+*.wav
+*.m4a
+*.part
+# v2 addendum: local watchlist and pitch packs (client-facing files, never committed)
+/sources.yaml
+/pitch_packs/

@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipEngine v2</title>
+<style>
+  :root { --bg:#0e0f12; --panel:#17191e; --line:#2a2d34; --text:#e8e8ea; --muted:#9a9ca3; --accent:#ffc400;
+          --good:#3ecf8e; --warn:#f5a524; --bad:#f25f5c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+  header { display:flex; gap:24px; align-items:center; padding:14px 24px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:5; }
+  header h1 { font-size:16px; margin:0; letter-spacing:.3px; } header h1 b { color:var(--accent); }
+  nav button { background:none; border:0; color:var(--muted); font-size:14px; padding:6px 10px; cursor:pointer; border-radius:6px; }
+  nav button.on { color:var(--text); background:var(--panel); }
+  main { padding:20px 24px; max-width:1500px; margin:auto; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  h2 { font-size:15px; margin:0 0 12px; } h3 { font-size:14px; margin:0; }
+  textarea, input, select { background:#0b0c0f; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 9px; font:inherit; }
+  textarea { width:100%; min-height:70px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  button.btn { background:var(--accent); color:#111; border:0; border-radius:6px; padding:8px 14px; font-weight:600; cursor:pointer; }
+  button.ghost { background:none; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; border:1px solid var(--line); }
+  .s-done,.PASS { color:var(--good); border-color:var(--good); } .s-running,.WARN,.MANUAL { color:var(--warn); border-color:var(--warn); }
+  .s-failed,.FAIL { color:var(--bad); border-color:var(--bad); } .s-queued { color:var(--muted); }
+  .score { font-size:28px; font-weight:700; color:var(--accent); line-height:1; }
+  .clip { display:grid; grid-template-columns:260px 1fr; gap:18px; }
+  .meta dt { color:var(--muted); font-size:12px; margin-top:8px; } .meta dd { margin:0; }
+  .variants { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+  .variant video { width:100%; aspect-ratio:9/16; background:#000; border-radius:8px; }
+  .variant h4 { margin:6px 0 2px; font-size:13px; }
+  .posts { font-size:12px; margin-top:6px; } .posts form { display:flex; gap:4px; flex-wrap:wrap; margin-top:4px; }
+  .posts input { width:72px; padding:4px 6px; font-size:12px; } .posts input.wide { width:140px; }
+  pre { white-space:pre-wrap; background:#0b0c0f; border:1px solid var(--line); border-radius:8px; padding:12px; max-height:520px; overflow:auto; }
+  .hidden { display:none; } .err { color:var(--bad); }
+  .beats td { font-size:12px; } .copy dt { color:var(--muted); font-size:12px; margin-top:6px; } .copy dd { margin:0; white-space:pre-wrap; }
+  .srcrow { display:grid; grid-template-columns:60px 1fr 110px 110px 1fr 30px; gap:6px; margin-top:6px; }
+  .recrow { display:grid; grid-template-columns:1fr 120px 160px 30px; gap:6px; margin-top:6px; }
+  .note { border-left:3px solid var(--accent); padding:6px 10px; background:#0b0c0f; border-radius:4px; }
+  .packclips { display:grid; grid-template-columns:repeat(3, minmax(0, 220px)); gap:12px; }
+  .packclips video, .franken video { width:100%; aspect-ratio:9/16; background:#000; border-radius:8px; }
+  .franken { display:grid; grid-template-columns:240px 1fr; gap:18px; }
+  @media (max-width: 1000px) { .clip { grid-template-columns:1fr; } .variants { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>ClipEngine <b>v2</b></h1>
+  <nav>
+    <button data-tab="queue" class="on">Queue</button>
+    <button data-tab="clips">Clips</button>
+    <button data-tab="franken">Franken-Clip</button>
+    <button data-tab="pitch">Pitch packs</button>
+    <button data-tab="metrics">Metrics &amp; feedback</button>
+  </nav>
+  <span id="toast" class="muted small"></span>
+</header>
+<main>
+  <!-- QUEUE -->
+  <section id="tab-queue">
+    <div class="panel">
+      <h2>New job</h2>
+      <textarea id="refs" placeholder="One per line: YouTube / Twitch / Kick / X URL, or a local file path"></textarea>
+      <div class="row">
+        <input id="campaign" placeholder="campaign id" size="14">
+        <input id="niche" placeholder="niche (tech_ai, gaming...)" size="18">
+        <input id="watermark" placeholder="watermark text" size="14">
+        <input id="start" placeholder="start (H:MM:SS)" size="12">
+        <input id="end" placeholder="end" size="10">
+        <input id="chat" placeholder="chat log path or auto" size="16">
+        <input id="maxRender" placeholder="max clips" size="7">
+        <label class="small"><input type="checkbox" id="mock"> mock Gemini</label>
+      </div>
+      <div class="row">
+        <label class="small muted">Brand profile <select id="brand" class="brandSel"><option value="">none</option></select></label>
+        <input id="translateTo" placeholder="translate to (en, es, hi...)" size="18">
+        <input id="sourceLang" placeholder="spoken language (auto)" size="16">
+        <span id="brandInfo" class="muted small"></span>
+      </div>
+      <details class="small" style="margin-top:8px"><summary class="muted">campaign_brief.json (optional, pasted)</summary>
+        <textarea id="brief" placeholder='{"campaign_id":"whop_01","min_clip_seconds":20,"max_clip_seconds":60,"banned_words":[]}'></textarea>
+      </details>
+      <div class="row"><button class="btn" id="submit">Add to queue</button><span id="submitMsg" class="small"></span></div>
+    </div>
+    <div class="panel"><h2>Jobs</h2>
+      <table><thead><tr><th>Job</th><th>Source</th><th>Status</th><th>Stage</th><th>Result</th><th></th></tr></thead><tbody id="jobs"></tbody></table>
+    </div>
+    <div class="panel"><h2>Live chunks</h2>
+      <table><thead><tr><th>Chunk</th><th>Size</th><th>Run</th></tr></thead><tbody id="live"></tbody></table>
+      <p class="muted small">Start live mode from a terminal: <code>python -m v2.run --live --url https://www.twitch.tv/&lt;channel&gt;</code></p>
+    </div>
+  </section>
+
+  <!-- CLIPS -->
+  <section id="tab-clips" class="hidden">
+    <div class="panel row" style="margin-top:0">
+      <select id="runSel" style="min-width:420px"></select>
+      <button class="ghost" id="reloadRuns">Reload</button>
+      <button class="ghost" id="pitchThis" title="Prefill a pitch pack for this run's source">Pitch pack from this source</button>
+      <span id="runInfo" class="muted small"></span>
+    </div>
+    <div id="clips"></div>
+    <div class="panel"><h2>All scored windows</h2>
+      <table><thead><tr><th>Window</th><th>Scout</th><th>Tension</th><th>Kept</th><th>Headline</th><th>Model</th></tr></thead><tbody id="scores"></tbody></table>
+    </div>
+  </section>
+
+  <!-- FRANKEN -->
+  <section id="tab-franken" class="hidden">
+    <div class="panel">
+      <h2>Franken-Clip storyboard builder</h2>
+      <p class="muted small">2 to 4 sources and up to 3 receipts. Gemini picks the setup, the receipt and the payoff and writes a 40-55 s storyboard; the beats are stitched with matched loudness (-14 LUFS).</p>
+      <textarea id="fkTopic" placeholder="Topic brief, e.g. He predicted the exchange collapse in 2022; in 2025 it happened; here is why"></textarea>
+      <h3 style="margin-top:12px">Sources</h3>
+      <div class="srcrow muted small"><span>id</span><span>URL or file</span><span>start</span><span>end</span><span>label</span><span></span></div>
+      <div id="fkSources"></div>
+      <div class="row"><button class="ghost" id="fkAddSrc">+ source</button></div>
+      <h3 style="margin-top:12px">Receipts (dated proof shown between clips)</h3>
+      <div class="recrow muted small"><span>headline or quote</span><span>date</span><span>outlet</span><span></span></div>
+      <div id="fkReceipts"></div>
+      <div class="row"><button class="ghost" id="fkAddRec">+ receipt</button></div>
+      <div class="row">
+        <label class="small muted">Brand <select id="fkBrand" class="brandSel"><option value="">none</option></select></label>
+        <label class="small muted">Transition <select id="fkTransition"><option value="">storyboard decides</option><option>cut</option><option>whoosh</option></select></label>
+        <input id="fkMin" placeholder="min s (40)" size="8"><input id="fkMax" placeholder="max s (55)" size="8">
+        <input id="fkWatermark" placeholder="watermark (brand default)" size="18">
+        <label class="small"><input type="checkbox" id="fkMock"> mock Gemini</label>
+      </div>
+      <div class="row"><button class="btn" id="fkSubmit">Build storyboard and render</button><span id="fkMsg" class="small"></span></div>
+    </div>
+    <div id="fkList"></div>
+  </section>
+
+  <!-- PITCH -->
+  <section id="tab-pitch" class="hidden">
+    <div class="panel">
+      <h2>Trojan Horse pitch pack</h2>
+      <p class="note small">Clips the target's latest episode (top 3, no watermark) and writes <code>pitch_dm.txt</code> next to them in <code>pitch_packs/</code>. Nothing is sent to anyone: you read it and send it yourself.</p>
+      <div class="row">
+        <input id="ptUrl" placeholder="episode, channel or RSS feed URL" size="46">
+        <input id="ptTarget" placeholder="target name (host or show)" size="22">
+        <input id="ptSender" placeholder="your name for the sign-off" size="20">
+        <select id="ptVariant"><option value="B_headline">B · headline</option><option value="A_result_first">A · result first</option><option value="C_cold_open">C · cold open</option></select>
+        <label class="small"><input type="checkbox" id="ptMock"> mock Gemini</label>
+      </div>
+      <div class="row"><button class="btn" id="ptSubmit">Generate Trojan Horse Pitch Pack</button><span id="ptMsg" class="small"></span></div>
+    </div>
+    <div id="ptList"></div>
+  </section>
+
+  <!-- METRICS -->
+  <section id="tab-metrics" class="hidden">
+    <div class="panel"><h2>Posts and latest metrics</h2>
+      <table><thead><tr><th>Post</th><th>Variant</th><th>Platform</th><th>Views</th><th>3 s hold</th><th>% viewed</th><th>Payout</th><th>Log new numbers</th></tr></thead><tbody id="posts"></tbody></table>
+    </div>
+    <div class="panel"><h2>Feedback Export</h2>
+      <p class="muted small">Writes <code>retention_report.md</code>. Its "Scorer guidance" section goes into the next Gemini scoring prompt.</p>
+      <div class="row"><input id="fbCampaign" placeholder="campaign id (blank = all)"><button class="btn" id="export">Feedback Export</button></div>
+      <pre id="report" class="hidden"></pre>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hms = t => { if (t == null) return "?"; t = Math.max(0, +t); const h = Math.floor(t/3600), m = Math.floor(t%3600/60), s = (t%60).toFixed(1).padStart(4, "0");
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + s; };
+const KIND = {A_result_first:"A · result first", B_headline:"B · headline", C_cold_open:"C · cold open"};
+function toast(msg, bad) { const t = $("#toast"); t.textContent = msg; t.className = "small " + (bad ? "err" : "muted"); setTimeout(() => t.textContent = "", 4000); }
+async function api(path, body) {
+  const opt = body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json", "X-V2":"1"}, body:JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  if (!r.ok) { let d = r.statusText; try { d = (await r.json()).detail || d; } catch {} throw new Error(d); }
+  return r.json();
+}
+
+// tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  ["queue","clips","franken","pitch","metrics"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  if (b.dataset.tab === "clips") loadRuns(); if (b.dataset.tab === "metrics") loadPosts();
+  if (b.dataset.tab === "franken") loadFranken(); if (b.dataset.tab === "pitch") loadPacks();
+});
+
+// queue
+$("#submit").onclick = async () => {
+  const body = {refs:$("#refs").value, campaign_id:$("#campaign").value, niche:$("#niche").value, watermark_text:$("#watermark").value,
+    start:$("#start").value, end:$("#end").value, chat:$("#chat").value, max_render:$("#maxRender").value, mock:$("#mock").checked, brief:$("#brief").value,
+    brand:$("#brand").value, translate_to:$("#translateTo").value.trim(), source_lang:$("#sourceLang").value.trim()};
+  try { const j = await api("/api/jobs", body); $("#submitMsg").textContent = `queued ${j.length}`; $("#refs").value = ""; loadJobs(); }
+  catch (e) { $("#submitMsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+async function loadJobs() {
+  const jobs = await api("/api/jobs");
+  $("#jobs").innerHTML = jobs.map(j => {
+    const s = j.summary || {}, kind = j.kind || "run";
+    const done = kind === "franken" ? `${(+s.seconds || 0).toFixed(1)} s clip` : kind === "pitch" ? `${s.clips ?? 0} clips in the pack`
+      : `${s.kept ?? 0} kept, ${s.rendered ?? 0} rendered`;
+    const res = j.status === "done" ? done : esc(j.error || "");
+    const tab = kind === "franken" ? "franken" : kind === "pitch" ? "pitch" : null;
+    const open = tab && j.status === "done" ? `<button class="ghost" data-tabgo="${tab}">Open</button>`
+      : (j.run_id && kind === "run") ? `<button class="ghost" data-run="${esc(j.run_id)}">Open</button>` : "";
+    const opt = j.options || {}, tags = [kind !== "run" ? kind : "", opt.brand, opt.translate_to ? "→ " + opt.translate_to : "", opt.target_name].filter(Boolean).join(" · ");
+    const cancel = j.status === "queued" ? `<button class="ghost" data-cancel="${esc(j.id)}">Cancel</button>` : "";
+    return `<tr><td class="small">${esc(j.id)}<br><span class="muted">${esc(j.brief?.campaign_id)}</span></td><td class="small">${esc(j.ref)}${tags ? `<br><span class="muted">${esc(tags)}</span>` : ""}</td>
+      <td><span class="pill s-${esc(j.status)}">${esc(j.status)}</span></td><td class="small">${esc(j.stage)}</td><td class="small">${res}</td><td>${open}${cancel}</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">No jobs yet.</td></tr>`;
+  document.querySelectorAll("[data-run]").forEach(b => b.onclick = () => { document.querySelector('nav [data-tab=clips]').click(); openRun(b.dataset.run); });
+  document.querySelectorAll("[data-tabgo]").forEach(b => b.onclick = () => document.querySelector(`nav [data-tab=${b.dataset.tabgo}]`).click());
+  document.querySelectorAll("[data-cancel]").forEach(b => b.onclick = async () => { await api(`/api/jobs/${b.dataset.cancel}/cancel`, {}); loadJobs(); });
+  const live = await api("/api/live");
+  $("#live").innerHTML = live.map(c => `<tr><td class="small">${esc(c.name)}</td><td class="small">${c.mb} MB</td><td>${c.run_id ? `<button class="ghost" data-run="${esc(c.run_id)}">Open</button>` : '<span class="muted small">pending</span>'}</td></tr>`).join("")
+    || `<tr><td colspan="3" class="muted">No live chunks.</td></tr>`;
+  document.querySelectorAll("#live [data-run]").forEach(b => b.onclick = () => { document.querySelector('nav [data-tab=clips]').click(); openRun(b.dataset.run); });
+}
+
+// clips
+let pendingRun = null;
+async function loadRuns() {
+  const runs = await api("/api/runs");
+  const sel = $("#runSel");
+  const cur = pendingRun || sel.value;
+  sel.innerHTML = runs.map(r => `<option value="${esc(r.run_id)}">${esc(r.run_id)} · ${esc((r.title || "").slice(0, 50))} · ${r.rendered}/${r.kept} rendered</option>`).join("")
+    || `<option value="">No runs yet</option>`;
+  if (cur && runs.some(r => r.run_id === cur)) sel.value = cur;
+  pendingRun = null;
+  if (sel.value) openRun(sel.value);
+}
+$("#runSel").onchange = e => openRun(e.target.value);
+$("#reloadRuns").onclick = loadRuns;
+async function openRun(id) {
+  if ($("#runSel").value !== id) { pendingRun = id; return loadRuns(); }
+  const m = await api(`/api/runs/${encodeURIComponent(id)}`);
+  const src = m.source || {};
+  $("#pitchThis").onclick = () => { $("#ptUrl").value = src.ref || ""; $("#ptTarget").value = src.uploader || "";
+    document.querySelector("nav [data-tab=pitch]").click(); $("#ptTarget").focus(); };
+  $("#runInfo").textContent = `${src.title || src.ref || ""} · ${m.candidates} windows · ${m.kept} kept · ${Math.round(m.seconds || 0)} s` + ((m.errors || []).length ? ` · ${m.errors.length} errors` : "");
+  $("#clips").innerHTML = (m.clips || []).map(clipCard).join("") || `<div class="panel muted">No clip scored ${"≥"} the keep threshold in this run.</div>`;
+  bindClips();
+  $("#scores").innerHTML = (m.scores || []).map(s => {
+    const c = s.candidate || {}, sc = s.score || {};
+    return `<tr><td class="small">${esc(c.id)} ${hms(c.start)}–${hms(c.end)}</td><td class="small">${(+c.scout_score || 0).toFixed(2)}</td>
+      <td>${sc.tension_score ?? "—"}</td><td>${s.kept ? "yes" : "no"}</td><td class="small">${esc(sc.hook_headline || s.error || "")}</td><td class="small muted">${esc(s.model)}</td></tr>`;
+  }).join("");
+}
+function clipCard(c) {
+  const cues = (c.visual_proof_cues || []).map(q => `<li class="small">${hms(q.timestamp)} · ${esc(q.overlay_type)} · ${esc(q.query)}</li>`).join("");
+  const vars = (c.variants || []).map(v => {
+    const comp = v.compliance || {};
+    const fails = (comp.checks || []).filter(x => x.status && !["PASS", "SKIP", "N/A"].includes(x.status))
+      .map(x => esc(`${x.id} ${x.status}${x.detail ? ": " + x.detail : ""}`)).join("; ");
+    const posts = (v.posts || []).map(p => `<div>#${p.post_id} ${esc(p.platform)} ${p.views != null ? `· ${p.views} views · hold ${p.hold_3s_pct ?? "?"}% · viewed ${p.avg_pct_viewed ?? "?"}%` : ""}</div>`).join("");
+    return `<div class="variant">
+      ${v.url ? `<video src="${esc(v.url)}" ${v.thumb ? `poster="${esc(v.thumb)}"` : ""} controls preload="metadata" playsinline></video>` : `<div class="muted">no file</div>`}
+      <h4>${esc(KIND[v.kind] || v.kind)} <span class="muted small">${(+v.duration || 0).toFixed(1)} s</span>
+        ${comp.status ? `<span class="pill ${esc(comp.status)}" title="${fails}">${esc(comp.status)}</span>` : ""}
+        ${v.ffmpeg_ok ? "" : `<span class="pill FAIL">ffmpeg</span>`}</h4>
+      <div class="small">${v.post_kit_url ? `<a href="${esc(v.post_kit_url)}" target="_blank">post_kit.json</a>` : ""}
+        ${Object.entries(v.subtitle_urls || {}).map(([k, u]) => ` · <a href="${esc(u)}" target="_blank">${esc(k)}</a>`).join("")}</div>
+      ${fails ? `<div class="small muted">${fails}</div>` : ""}
+      <div class="posts">${posts}
+        <form data-post="${esc(v.variant_id)}"><select name="platform"><option>tiktok</option><option>instagram</option><option>youtube</option><option>x</option></select>
+          <input name="url" class="wide" placeholder="post URL"><button class="ghost">Log post</button></form></div></div>`;
+  }).join("");
+  return `<div class="panel clip">
+    <div class="meta"><div class="score">${(+c.tension_score).toFixed(1)}</div><div class="muted small">tension score</div>
+      <h3 style="margin-top:10px">${esc(c.hook_headline)}</h3>
+      <dl><dt>Setup / climax / payoff</dt><dd>${hms(c.setup_start)} · ${hms(c.climax_start)} · ${hms(c.payoff_end)}</dd>
+      <dt>Scout window</dt><dd class="small">${hms(c.scout?.start)}–${hms(c.scout?.end)} · ${esc((c.scout?.reasons || []).join("; "))}</dd>
+      ${c.loop_bridge_note ? `<dt>Loop</dt><dd class="small">${c.loop_possible ? "yes" : "no"} · ${esc(c.loop_bridge_note)}</dd>` : ""}
+      ${c.reasoning ? `<dt>Why</dt><dd class="small">${esc(c.reasoning)}</dd>` : ""}
+      ${cues ? `<dt>Proof cues</dt><dd><ul style="margin:0;padding-left:16px">${cues}</ul></dd>` : ""}
+      ${c.pinned_comment_bait ? `<dt>Pinned comment</dt><dd class="small">${esc(c.pinned_comment_bait)}</dd>` : ""}
+      ${c.brand_profile ? `<dt>Brand</dt><dd class="small">${esc(c.brand_profile)}</dd>` : ""}</dl>
+      ${captionsBlock(c.caption_copy, c.copy_problems)}
+      ${c.variants?.length ? `<button class="ghost" data-sync>Play A/B/C together</button>` : `<p class="muted small">Kept (score ${"<"} render threshold): not rendered.</p>`}
+    </div>
+    <div class="variants">${vars}</div></div>`;
+}
+function captionsBlock(cc, problems) {
+  if (!cc || !Object.values(cc).some(Boolean)) return "";
+  const rows = ["tiktok","reels","shorts","x"].filter(k => cc[k]).map(k => `<dt>${k}</dt><dd>${esc(cc[k])}</dd>`).join("");
+  const pr = (problems || []).length ? `<p class="small err">${esc(problems.join("; "))}</p>` : "";
+  return `<details class="small copy" style="margin-top:8px"><summary class="muted">Captions</summary><dl>${rows}</dl>${pr}</details>`;
+}
+function bindClips() {
+  document.querySelectorAll("[data-sync]").forEach(b => b.onclick = () => {
+    const vids = b.closest(".clip").querySelectorAll("video");
+    const play = [...vids].some(v => v.paused);
+    vids.forEach(v => { if (play) { v.currentTime = 0; v.play(); } else v.pause(); });
+  });
+  document.querySelectorAll("form[data-post]").forEach(f => f.onsubmit = async e => {
+    e.preventDefault();
+    try { const r = await api("/api/posts", {variant_id:f.dataset.post, platform:f.platform.value, url:f.url.value});
+          toast(`post #${r.post_id} logged; add its numbers under Metrics`); openRun($("#runSel").value); }
+    catch (err) { toast(err.message, true); }
+  });
+}
+
+// metrics
+async function loadPosts() {
+  const posts = await api("/api/posts");
+  $("#posts").innerHTML = posts.map(p => `<tr><td>#${p.post_id}${p.url ? ` <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" class="small">open</a>` : ""}</td>
+    <td class="small">${esc(p.variant_id)}</td><td>${esc(p.platform)}</td><td>${p.views ?? "—"}</td><td>${p.hold_3s_pct ?? "—"}</td><td>${p.avg_pct_viewed ?? "—"}</td><td>${p.payout_usd ?? "—"}</td>
+    <td><form class="posts" data-metric="${p.post_id}" style="margin:0"><input name="views" placeholder="views"><input name="hold_3s_pct" placeholder="hold %"><input name="avg_pct_viewed" placeholder="viewed %"><input name="payout_usd" placeholder="payout $"><button class="ghost">Save</button></form></td></tr>`).join("")
+    || `<tr><td colspan="8" class="muted">No posts yet. Log one from a variant in Clips.</td></tr>`;
+  document.querySelectorAll("form[data-metric]").forEach(f => f.onsubmit = async e => {
+    e.preventDefault();
+    const n = k => f[k].value.trim() === "" ? null : +f[k].value;
+    try { await api("/api/metrics", {post_id:+f.dataset.metric, views:n("views"), hold_3s_pct:n("hold_3s_pct"), avg_pct_viewed:n("avg_pct_viewed"), payout_usd:n("payout_usd")});
+          toast("saved"); loadPosts(); } catch (err) { toast(err.message, true); }
+  });
+}
+$("#export").onclick = async () => {
+  try { const r = await api("/api/feedback/export", {campaign_id:$("#fbCampaign").value});
+        $("#report").textContent = r.markdown; $("#report").classList.remove("hidden"); toast("wrote " + r.path); }
+  catch (e) { toast(e.message, true); }
+};
+
+// brands
+let BRANDS = [];
+async function loadBrands() {
+  try { BRANDS = await api("/api/brands"); } catch { BRANDS = []; }
+  document.querySelectorAll(".brandSel").forEach(sel => {
+    sel.innerHTML = `<option value="">none</option>` + BRANDS.map(b => `<option value="${esc(b.name)}">${esc(b.name)}</option>`).join("");
+  });
+}
+$("#brand").onchange = () => {
+  const b = BRANDS.find(x => x.name === $("#brand").value);
+  $("#brandInfo").innerHTML = b ? `<span style="color:${esc(b.accent)}">■</span> ${esc(b.description || "")} · ${esc(b.font)} · watermark ${esc(b.watermark_text || "none")} (${esc(b.watermark_position)}) · captions ${esc(b.caption_preset)}`
+    + (b.missing_fonts.length ? ` <span class="err">missing fonts: ${esc(b.missing_fonts.join(", "))}</span>` : "") : "";
+};
+
+// franken
+const FK_IDS = ["a","b","c","d"];
+function srcRow(id) {
+  const d = document.createElement("div"); d.className = "srcrow";
+  d.innerHTML = `<input value="${id}" data-k="id"><input data-k="ref" placeholder="https://... or /path/video.mp4"><input data-k="start" placeholder="12:30"><input data-k="end" placeholder="15:00"><input data-k="label" placeholder="2022 bold prediction"><button class="ghost" title="remove">×</button>`;
+  d.querySelector("button").onclick = () => { if ($("#fkSources").children.length > 2) d.remove(); };
+  $("#fkSources").appendChild(d);
+}
+function recRow() {
+  const d = document.createElement("div"); d.className = "recrow";
+  d.innerHTML = `<input data-k="text" placeholder="Exchange halts withdrawals"><input data-k="date" placeholder="2025-03-02"><input data-k="source_name" placeholder="outlet"><button class="ghost" title="remove">×</button>`;
+  d.querySelector("button").onclick = () => d.remove();
+  $("#fkReceipts").appendChild(d);
+}
+srcRow("a"); srcRow("b"); recRow();
+$("#fkAddSrc").onclick = () => { const n = $("#fkSources").children.length; if (n < 4) srcRow(FK_IDS[n]); };
+$("#fkAddRec").onclick = () => { if ($("#fkReceipts").children.length < 3) recRow(); };
+const rowVals = el => Object.fromEntries([...el.querySelectorAll("input")].map(i => [i.dataset.k, i.value.trim()]));
+$("#fkSubmit").onclick = async () => {
+  const sources = [...$("#fkSources").children].map(rowVals).filter(s => s.ref).map(s => ({...s, start: s.start || null, end: s.end || null}));
+  const receipts = [...$("#fkReceipts").children].map(rowVals).filter(r => r.text).map((r, i) => ({...r, id: "r" + (i + 1)}));
+  const body = {topic:$("#fkTopic").value.trim(), sources, receipts, mock:$("#fkMock").checked};
+  if ($("#fkBrand").value) body.brand = $("#fkBrand").value;
+  if ($("#fkTransition").value) body.transition = $("#fkTransition").value;
+  if ($("#fkMin").value) body.min_seconds = +$("#fkMin").value;
+  if ($("#fkMax").value) body.max_seconds = +$("#fkMax").value;
+  if ($("#fkWatermark").value.trim()) body.watermark = $("#fkWatermark").value.trim();
+  try { const j = await api("/api/franken", body); $("#fkMsg").textContent = `queued ${j.id}; it shows below when done`; loadJobs(); }
+  catch (e) { $("#fkMsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+async function loadFranken() {
+  const list = await api("/api/franken");
+  $("#fkList").innerHTML = list.map(f => {
+    const sb = f.storyboard || {}, kit = f.post_kit || {};
+    const beats = (kit.beats || []).map(b => b.beat === "receipt"
+      ? `<tr><td>receipt</td><td colspan="2">${esc(b.receipt)} <span class="muted">${esc(b.outlet || "")} ${esc(b.date || "")}</span></td><td>${b.seconds} s</td></tr>`
+      : `<tr><td>${esc(b.beat)}</td><td>${esc(b.source_id)}</td><td>${esc(b.start_hms)}–${esc(b.end_hms)} <span class="muted">${esc((b.title || "").slice(0, 40))}</span></td><td>${(b.end - b.start).toFixed(1)} s</td></tr>`).join("");
+    return `<div class="panel franken">
+      <div>${f.video_url ? `<video src="${esc(f.video_url)}" ${f.thumb ? `poster="${esc(f.thumb)}"` : ""} controls preload="metadata" playsinline></video>` : `<div class="err small">${esc((f.errors || []).join("; "))}</div>`}</div>
+      <div><h3>${esc(sb.hook_headline || f.topic || f.run_id)}</h3>
+        <p class="muted small">${esc(f.run_id)} · ${(+f.duration || 0).toFixed(1)} s · ${f.loudness ?? "?"} LUFS · ${esc(sb.transition_type || "")} · ${esc(sb.model || "")}</p>
+        <table class="beats"><thead><tr><th>Beat</th><th>Source</th><th>Range</th><th>Length</th></tr></thead><tbody>${beats}</tbody></table>
+        ${kit.pinned_comment_bait ? `<p class="small"><b>Pinned comment:</b> ${esc(kit.pinned_comment_bait)}</p>` : ""}
+        ${captionsBlock(kit.captions, kit.problems)}
+        ${sb.reasoning ? `<p class="small muted">${esc(sb.reasoning)}</p>` : ""}</div></div>`;
+  }).join("") || `<div class="panel muted">No Franken-Clips yet.</div>`;
+}
+
+// pitch packs
+$("#ptSubmit").onclick = async () => {
+  const body = {url:$("#ptUrl").value.trim(), target_name:$("#ptTarget").value.trim(), sender:$("#ptSender").value.trim(),
+    variant:$("#ptVariant").value, mock:$("#ptMock").checked};
+  try { const j = await api("/api/pitch", body); $("#ptMsg").textContent = `queued ${j.id}; the pack shows below when done. Nothing will be sent.`; loadJobs(); }
+  catch (e) { $("#ptMsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+async function loadPacks() {
+  const packs = await api("/api/pitch");
+  $("#ptList").innerHTML = packs.map(p => `<div class="panel">
+    <h3>${esc(p.target)} <span class="muted small">· ${esc(p.episode_title || p.episode_url)} · pitch_packs/${esc(p.dir)}/ · copy: ${esc(p.copy_model)}</span></h3>
+    <div class="packclips" style="margin-top:10px">${(p.clips || []).map(c => `<div><video src="${esc(c.url)}" ${c.thumb ? `poster="${esc(c.thumb)}"` : ""} controls preload="metadata" playsinline></video>
+      <div class="small">${esc(c.file)} · ${hms(c.setup_start)}–${hms(c.payoff_end)} · ${(+c.tension_score).toFixed(1)}</div></div>`).join("")}</div>
+    ${(p.copy_problems || []).length ? `<p class="small muted">${esc(p.copy_problems.join("; "))}</p>` : ""}
+    <pre>${esc(p.pitch_dm)}</pre></div>`).join("") || `<div class="panel muted">No pitch packs yet.</div>`;
+}
+
+loadBrands();
+loadJobs(); setInterval(() => { if (!$("#tab-queue").classList.contains("hidden")) loadJobs(); }, 3000);
+</script>
+</body>
+</html>

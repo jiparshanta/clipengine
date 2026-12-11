@@ -5,6 +5,10 @@ A json3 track already carries word (or cue) times, so a long YouTube podcast
 can skip a CPU Whisper pass. Missing tracks, a failed fetch, or a part with
 almost no overlapping words fall back to Whisper. Off with CLIPENGINE_YT_CAPTIONS=0.
 
+English only: only English tracks are ever picked (human en*, then en-orig, then the
+plain English auto track of an English video). No English track means Whisper, which is
+forced to English. A cached track in any other language is ignored and refetched.
+
 This is original ClipEngine code. It uses the public json3 event/seg layout
 that yt-dlp already exposes; no third-party caption module is copied in.
 """
@@ -44,39 +48,59 @@ def _json3_url(formats) -> str | None:
     return None
 
 
-def pick_track(info: dict) -> dict | None:
-    """Prefer a human track in the spoken language, then the auto original, then any human, then any auto.
+def is_english(code: str) -> bool:
+    """True for en, en-US, en-GB, en-orig, en-US-orig, eng. False for anything else, including empty."""
+    return _base_lang(code) in {"en", "eng"}
 
-    Machine-translated auto tracks (everything in automatic_captions except the
-    `-orig` / source-language entry) are skipped: they are not a transcript.
+
+def looks_english(words: list[dict], sample: int = 400) -> bool:
+    """Cheap script check on caption words: reject text that is mostly non-Latin letters (Arabic, Devanagari, CJK...).
+
+    Catches a mislabeled track or an old cache that lacks a language field. It cannot tell
+    English from Spanish; the track language check does that.
+    """
+    letters = latin = 0
+    for w in (words or [])[:sample]:
+        for ch in str(w.get("word", "")):
+            if ch.isalpha():
+                letters += 1
+                if ord(ch) < 0x250:  # Basic Latin through Latin Extended-B
+                    latin += 1
+    return letters == 0 or latin / letters >= 0.9
+
+
+def pick_track(info: dict) -> dict | None:
+    """English captions only. Never returns a non-English track, even when it is the only one.
+
+    Order: human English subtitles (the video's own English variant first, then en, then other
+    regional English), then the English auto original (`en-orig`), then, only when the video's
+    spoken language is English, the plain/regional English auto key. Machine-translated auto
+    tracks into English from another language are skipped: they are not a transcript.
+    Returns None when there is no English track, so the caller falls back to Whisper.
     """
     manual = {k: v for k, v in (info.get("subtitles") or {}).items() if k != "live_chat" and v}
     auto = info.get("automatic_captions") or {}
     video_lang = info.get("language") or ""
-    orig = [k for k in auto if k.endswith("-orig")]
-    if not orig and video_lang and video_lang in auto:
-        orig = [video_lang]
 
-    def first_url(pool, keys, kind, lang_of):
+    def ranked(keys):
+        # video's own variant first, then plain "en", then the rest (sorted, so the pick is stable)
+        return sorted(keys, key=lambda k: (k != video_lang, k.removesuffix("-orig") != "en", k))
+
+    def first_url(pool, keys, kind):
         for k in keys:
             url = _json3_url(pool.get(k))
             if url:
-                return {"kind": kind, "key": k, "url": url, "language": lang_of(k)}
+                return {"kind": kind, "key": k, "url": url, "language": "en"}
         return None
 
-    video_base = _base_lang(video_lang)
-    if video_lang:
-        hit = first_url(manual, [k for k in manual if k == video_lang or _base_lang(k) == video_base],
-                        "manual", lambda k: _base_lang(k) or video_base)
-        if hit:
-            return hit
-    if orig:
-        hit = first_url(auto, orig, "auto", lambda k: k[:-5] if k.endswith("-orig") else k)
-        if hit:
-            return hit
-    if manual:
-        keys = [k for k in manual if _base_lang(k) == "en"] + [k for k in manual if _base_lang(k) != "en"]
-        hit = first_url(manual, keys, "manual", lambda k: _base_lang(k) or "en")
+    hit = first_url(manual, ranked([k for k in manual if is_english(k)]), "manual")
+    if hit:
+        return hit
+    hit = first_url(auto, ranked([k for k in auto if k.endswith("-orig") and is_english(k)]), "auto")
+    if hit:
+        return hit
+    if is_english(video_lang):
+        hit = first_url(auto, ranked([k for k in auto if not k.endswith("-orig") and is_english(k)]), "auto")
         if hit:
             return hit
     return None
@@ -156,8 +180,14 @@ def load(info: dict, cache: Path) -> tuple[list[dict] | None, dict]:
     if cache.exists():
         try:
             d = json.loads(cache.read_text())
-            if d.get("words") and d.get("kind") in {"manual", "auto"}:
-                return d["words"], {"kind": d["kind"], "language": d.get("language") or "en", "key": d.get("key")}
+            lang = d.get("language") or ""
+            key = d.get("key") or ""
+            # English only: a cache with a non-English (or missing) language, a non-English
+            # track key, or non-Latin text is ignored and refetched.
+            if (d.get("words") and d.get("kind") in {"manual", "auto"} and is_english(lang)
+                    and (not key or is_english(key)) and looks_english(d["words"])):
+                return d["words"], {"kind": d["kind"], "language": "en", "key": d.get("key")}
+            log(f"youtube captions: ignoring cached {lang or '?'} captions ({key or 'no key'}), English only")
         except Exception:
             pass
     track = pick_track(info)
@@ -169,6 +199,9 @@ def load(info: dict, cache: Path) -> tuple[list[dict] | None, dict]:
     words = parse_words(data)
     if not words:
         return None, track
+    if not looks_english(words):
+        log(f"youtube captions: track {track['key']} is not English text, ignored")
+        return None, {"kind": "", "language": ""}
     write_json(cache, {"kind": track["kind"], "language": track["language"], "key": track["key"], "words": words})
     return words, track
 
@@ -177,6 +210,8 @@ def part_transcript(words: list[dict], offset: float, duration: float, meta: dic
                     min_words: int = 3) -> dict | None:
     """Whisper-shaped transcript for one part; times are local to the part file. None if too thin."""
     meta = meta or {}
+    if not is_english(meta.get("language") or ""):
+        return None  # English only: never turn a non-English (or unlabeled) track into captions
     lo, hi = offset - 0.05, offset + duration
     local = []
     for w in words:
@@ -197,7 +232,7 @@ def part_transcript(words: list[dict], offset: float, duration: float, meta: dic
     if cur:
         segs.append(cur)
     kind = meta.get("kind") or "auto"
-    lang = meta.get("language") or "en"
+    lang = "en"
     model = f"youtube-json3-{kind}"
     segments = []
     for s in segs:

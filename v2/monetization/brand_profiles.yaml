@@ -1,0 +1,50 @@
+# Channel presets: one engine feeding several niche accounts, each with its own look.
+# Pick one with `--brand <name>`, the dashboard's Brand Profile selector, or "brand_profile" in a campaign brief.
+#
+# font / body_font:   files in fonts/ (Anton-Regular.ttf, ArchivoBlack-Regular.ttf, Montserrat-ExtraBold.ttf,
+#                     NotoSerif-Bold.ttf) or an absolute path. `font` draws headlines and big numbers.
+# accent:             hex colour for highlight bars, numbers and the active caption word.
+# card_bg / text:     card background (with card_opacity 0-255) and text colours.
+# watermark_position: top_left | top_right | top_center | bottom_left | bottom_right | bottom_center
+# caption_preset:     default | hormozi | pill | lime | oneword | cine | clean (v1 caption looks)
+# caption_overrides:  any v1 caption field, e.g. font_size, uppercase, max_chars, highlight_color
+
+founder_war_stories:
+  description: Founder podcasts and startup war stories. Serious, warm, gold accent.
+  niche: founders
+  font: ArchivoBlack-Regular.ttf
+  body_font: Montserrat-ExtraBold.ttf
+  accent: "#F5B700"
+  card_bg: "#111214"
+  card_opacity: 238
+  text: "#F4F1EA"
+  watermark_text: "@founderwarstories"
+  watermark_position: bottom_left
+  caption_preset: hormozi
+  caption_overrides: {highlight_color: "#F5B700"}
+
+ai_cyber_alpha:
+  description: AI and cybersecurity talks. Terminal green, condensed headlines.
+  niche: ai_cyber
+  font: Anton-Regular.ttf
+  body_font: Montserrat-ExtraBold.ttf
+  accent: "#39FF88"
+  card_bg: "#05080A"
+  card_opacity: 240
+  text: "#E8FFF2"
+  watermark_text: "@aicyberalpha"
+  watermark_position: top_right
+  caption_preset: lime
+  caption_overrides: {highlight_color: "#39FF88"}
+
+campaign_burner_1:
+  description: Plain look for campaign work, so the creator's brand stays in front.
+  niche: general
+  font: Anton-Regular.ttf
+  body_font: Montserrat-ExtraBold.ttf
+  accent: "#FFFFFF"
+  card_bg: "#0E0F12"
+  card_opacity: 225
+  text: "#FFFFFF"
+  watermark_position: bottom_right
+  caption_preset: clean
