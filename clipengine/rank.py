@@ -466,14 +466,34 @@ def llm_hooks(c: dict, title: str, names: list[str], model: str) -> dict:
 
 def score_all(cands: list, sents_by_part: dict, sig_by_part: dict, words_by_part: dict, title: str,
               shortlist: int = 16, use_llm: bool = True, model: str = DEFAULT_MODEL, w_llm: float = 0.6,
-              hm_max: float = 0.0, rounds: int = 4) -> tuple[list, dict]:
-    from .candidates import nms
+              hm_max: float = 0.0, rounds: int = 4, crowd_ctx: dict | None = None) -> tuple[list, dict]:
+    """crowd_ctx = {"duration": source seconds, "offsets": {part: offset}, "clippers": int|None} turns on crowd
+    avoidance (crowd.py): every candidate gets herd / crowd_p / craft, a few shortlist slots go to deep cuts the
+    heuristic shortlist would miss, and the shortlist gets a blue_score next to its score."""
+    from . import crowd as CR
+    from .candidates import nms, overlap_frac
     for c in cands:
         p = c["part"]
         ws = [w for w in words_by_part[p] if w["start"] >= c["start"] - 0.01 and w["end"] <= c["end"] + 0.01]
         c.update(heuristic(c, sents_by_part[p], sig_by_part[p], ws, hm_max))
         c["text_llm"] = annotate(ws, sig_by_part[p]) or c["text"]
-    short = nms(cands, "heuristic", max_overlap=0.2, limit=shortlist)
+    crowd_meta = None
+    if crowd_ctx is not None and CR.enabled() and cands:
+        crowd_meta = CR.annotate(cands, title, crowd_ctx.get("duration") or 0, crowd_ctx.get("offsets"))
+        deep_slots = min(int(CR._f("CLIPENGINE_DEEP_SLOTS", 4)), max(0, shortlist // 3))
+        short = nms(cands, "heuristic", max_overlap=0.2, limit=max(1, shortlist - deep_slots))
+        added = 0
+        in_short = {id(c) for c in short}
+        for c in CR.deep_pool([c for c in cands if id(c) not in in_short], len(cands)):
+            if added >= deep_slots:
+                break
+            if all(c.get("part", 0) != s.get("part", 0) or overlap_frac(c, s) <= 0.2 for s in short):
+                c["deep_slot"] = True
+                short.append(c)
+                added += 1
+        crowd_meta["deep_slots_added"] = added
+    else:
+        short = nms(cands, "heuristic", max_overlap=0.2, limit=shortlist)
     meta = {"llm_used": False, "llm_model": None, "llm_seconds": 0.0, "method": "heuristic"}
     hs = np.array([c["heuristic"] for c in short]) if short else np.zeros(0)
     hn = (hs - hs.min()) / (hs.max() - hs.min() + 1e-9) if len(hs) else hs
@@ -494,6 +514,10 @@ def score_all(cands: list, sents_by_part: dict, sig_by_part: dict, words_by_part
                     llm_seconds=round(time.time() - t0, 1), seed=SEED, temperature=0)
     elif use_llm:
         log(f"Ollama model '{model}' not reachable at {OLLAMA}: using heuristic-only scoring")
+    if crowd_meta is not None:
+        lam = CR.penalty(crowd_ctx.get("clippers"))
+        CR.adjust(short, lam, crowd_meta["coverage"])
+        meta["crowd"] = {**crowd_meta, "lambda": round(lam, 3)}
     short.sort(key=lambda c: (-c["score"], c["start"]))
     return short, meta
 

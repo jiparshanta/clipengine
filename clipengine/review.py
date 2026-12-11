@@ -5,6 +5,7 @@ import html
 import re
 import json
 from pathlib import Path
+from . import crowd as CR
 
 CSS = """
 .warnbar{margin:10px 0 0;padding:9px 12px;border-radius:9px;background:#3a2a0b;color:#fbbf24;border:1px solid #5c4511}
@@ -26,7 +27,7 @@ header{padding:20px 28px;border-bottom:1px solid #262a33}h1{margin:0 0 4px;font-
 .body{padding:14px 16px;display:flex;flex-direction:column;gap:9px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rank{font-weight:800;font-size:18px}
 .badge{padding:2px 9px;border-radius:999px;font-weight:700;font-size:12px}.PASS{background:#14361f;color:var(--ok)}
-.FAIL{background:#3d1515;color:var(--bad)}.WARN{background:#3a2a0b;color:var(--warn)}.MANUAL{background:#132a45;color:var(--man)}
+.FAIL{background:#3d1515;color:var(--bad)}.sprint{background:#3a1d0b;color:#fb923c}.deep{background:#10283a;color:#38bdf8}.WARN{background:#3a2a0b;color:var(--warn)}.MANUAL{background:#132a45;color:var(--man)}
 .bar{height:6px;background:#262a33;border-radius:4px;overflow:hidden;flex:1}.bar i{display:block;height:100%;background:linear-gradient(90deg,#a855f7,#f43f5e)}
 .hook{font-weight:700;font-size:15px}textarea{width:100%;min-height:74px;background:#0f1115;color:var(--fg);border:1px solid #2b2f39;border-radius:8px;padding:8px;font:13px/1.4 inherit}
 button{background:#2b2f39;color:var(--fg);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}button:hover{background:#3a3f4c}
@@ -108,6 +109,10 @@ def build(run_dir: Path) -> Path:
             extras.append(f"crowd {f['crowd']:.2f}")
         if extras:
             llm += " · " + ", ".join(extras)
+        cw = c.get("crowd") or {}
+        lane_badge = (f"<span class='badge {_e(cw['lane'])}' title='{_e(CR.describe(cw))}'>"
+                      f"{'SPRINT' if cw['lane'] == 'sprint' else 'DEEP CUT'}</span>"
+                      f"<span class=kv>crowd {cw.get('crowd_p', 0):.0%}</span>") if cw.get("lane") else ""
         k = re.sub(r"[^A-Za-z0-9_]", "_", Path(c["path"]).stem)  # unique per variant (clip_01_A / clip_01_B)
         opts = c.get("hook_options") or [{"text": c["title"], "source": c.get("title_source"), "pattern": ""}]
         texts = [o["text"] for o in opts]
@@ -126,7 +131,7 @@ def build(run_dir: Path) -> Path:
         cards.append(f"""
 <div class=card><div class=row style="padding:8px 12px 0"><button data-clip="{_e(Path(c['path']).stem)}" onclick="openViewer('{_e(Path(c['path']).stem)}','{_e(rel)}','#{c['rank']} {_e(c['title'])}')">Open &amp; edit</button>{(' <span class=kv>v' + str(c.get('version')) + '</span>') if vs else ''}</div><video id=v{k} controls preload=metadata poster='{_e(thumb)}' src='{_e(rel)}'></video>
 <div class=body>
- <div class=row><span class=rank>#{c['rank']}{(' ' + _e(c['variant']['variant_id'])) if c.get('variant') and c.get('name','').endswith(('_A','_B')) else ''}</span><span class='badge {_e(comp.get('status'))}'>{_e(comp.get('status'))}</span>
+ <div class=row><span class=rank>#{c['rank']}{(' ' + _e(c['variant']['variant_id'])) if c.get('variant') and c.get('name','').endswith(('_A','_B')) else ''}</span><span class='badge {_e(comp.get('status'))}'>{_e(comp.get('status'))}</span>{lane_badge}
   <span class=mut>{c['duration']:.0f}s · {comp.get('fails',0)} fail · {comp.get('warns',0)} warn</span></div>
  <div class=row><span class=kv>score {c['score']:.2f}</span><div class=bar><i style='width:{max(3, c['score']*100):.0f}%'></i></div></div>
  <div class=hook>{_e(c['title'])} <span class=kv>({_e(c.get('title_source'))})</span></div>

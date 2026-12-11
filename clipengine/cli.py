@@ -167,8 +167,16 @@ def cmd_run(a) -> int:
     hm_max = max((float(s["heatmap"].max()) for s in sig_by.values() if len(s["heatmap"])), default=0.0)
     with T.stage("rank"):
         ranked, meta = R.score_all(cands, sents_by, sig_by, words_by, src.title, shortlist=max(a.shortlist, n),
-                                   use_llm=not a.no_llm, model=a.llm, hm_max=hm_max, rounds=a.rounds)
+                                   use_llm=not a.no_llm, model=a.llm, hm_max=hm_max, rounds=a.rounds,
+                                   crowd_ctx={"duration": src.duration,
+                                              "offsets": {i: p.offset for i, p in enumerate(src.parts)},
+                                              "clippers": brief["campaign"].get("clippers")})
+    from . import crowd as CR
     from . import frozen as FZ
+    if "crowd" in meta:
+        ranked = CR.portfolio(ranked, n, clippers=brief["campaign"].get("clippers"))
+        log(f"crowd avoidance: lambda {meta['crowd']['lambda']}, signal coverage {meta['crowd']['coverage']}, "
+            f"{meta['crowd']['deep_slots_added']} deep-cut slot(s) added to the shortlist")
     picks = []
     if FZ.enabled():
         for c in ranked:
@@ -253,7 +261,9 @@ def cmd_run(a) -> int:
                "source_ts": f"{fmt_t(part.offset + c['start'])}-{fmt_t(part.offset + c['end'])}",
                "layout": pl["segments"], "first": pl["first"], "face_frames": pl.get("face_frames"),
                "ass": rr["ass"], "hook": rr["hook"], "silence_cut": cutinfo,
-               "punch_ins": rr.get("punch_ins"), "card": str(card) if card else None, "caption_overrides": cap_over}
+               "punch_ins": rr.get("punch_ins"), "card": str(card) if card else None, "caption_overrides": cap_over,
+               "crowd": {k: c.get(k) for k in ("lane", "crowd_p", "herd", "craft", "blue_score", "deep_slot")}
+               if "crowd_p" in c else None}
         with T.stage("compliance"):
             comp = K.check_clip(brief, {"path": str(outp), "title": c["title"], "caption": caption, "transcript": c["text"],
                                         "source_start": row["source_start"], "source_end": row["source_end"],
