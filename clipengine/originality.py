@@ -180,7 +180,8 @@ def account_edits(row: dict, words: list[dict], accounts: list[str], min_len: fl
     hooks = [o["text"] for o in (row.get("hook_options") or []) if o.get("text")]
     if row.get("title") and row["title"] not in hooks:
         hooks.insert(0, row["title"])
-    base_preset = base_preset or ((row.get("caption_overrides") or {}).get("_preset")) or "default"
+    base_preset = (base_preset or ((row.get("caption_overrides") or {}).get("_preset"))
+                   or (row.get("variant") or {}).get("caption_style") or "default")
     presets = [p for p in PRESET_ROTATION if p != base_preset]
     out = []
     for i, acct in enumerate(accounts):

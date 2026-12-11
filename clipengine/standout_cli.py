@@ -67,7 +67,37 @@ def cmd_budget(a) -> int:
     return 0
 
 
+def cmd_plan(a) -> int:
+    import datetime as dt
+    from . import ledger as LG
+    from . import payout as P
+    accts = P.parse_accounts(a.accounts, a.per_day)
+    if not accts:
+        print("give your accounts, e.g. --accounts main:tiktok,main:youtube,alt:instagram")
+        return 2
+    con = None if a.no_ledger else LG.connect()
+    start = dt.datetime.fromisoformat(a.start) if a.start else dt.datetime.now()
+    if start.tzinfo is None:  # naive = this computer's local time
+        start = start.astimezone()
+    runs = [Path(r) for r in a.run_dirs]
+    p = P.plan(P.candidates(runs, con), accts, start, a.days, a.gap, con)
+    files = P.write(p, Path(a.out) if a.out else runs[-1])
+    print(P.to_markdown(p))
+    print("wrote " + ", ".join(files.values()))
+    return 0
+
+
 def add_parsers(sp) -> None:
+    pl = sp.add_parser("plan", help="plan which clip goes to which account and when, with expected $ per post")
+    pl.add_argument("run_dirs", nargs="+")
+    pl.add_argument("--accounts", required=True, help="name:platform list, e.g. main:tiktok,main:youtube,alt:tiktok")
+    pl.add_argument("--per-day", type=int, default=4, help="max posts per account per day (3 to 5 is a safe pace)")
+    pl.add_argument("--days", type=int, default=3)
+    pl.add_argument("--gap", type=float, default=2.5, help="minimum hours between posts on one account")
+    pl.add_argument("--start", help="ISO time to start from (default now)")
+    pl.add_argument("--out", help="folder for post_plan.* (default: the last run dir)")
+    pl.add_argument("--no-ledger", action="store_true")
+    pl.set_defaults(f=cmd_plan)
     b = sp.add_parser("budget", help="show paid-model spend against the hard cap (CLIPENGINE_BUDGET_USD)")
     b.set_defaults(f=cmd_budget)
     t = sp.add_parser("take", help="add your own recorded voice take to a clip (the strongest originality signal)")
