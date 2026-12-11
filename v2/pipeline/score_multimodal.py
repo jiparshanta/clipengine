@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -24,11 +25,12 @@ from pydantic import ValidationError
 
 from .. import log
 from ..config import Settings
-from ..schemas import MAX_HEADLINE_WORDS, CampaignBrief, Candidate, ClipScore, GeminiClipScore, SourceInfo
+from ..schemas import (CAPTION_LIMITS, MAX_BAIT_WORDS, MAX_HEADLINE_WORDS, CampaignBrief, CaptionCopy, Candidate,
+                       ClipScore, GeminiClipScore, SourceInfo)
 from . import ffmpeg_cmd as fc
 from .transcribe import text_between, timed_text, words_between
 
-PROMPT_VERSION = "v2.1"
+PROMPT_VERSION = "v2.2"
 INLINE_LIMIT = 18 * 1024 * 1024   # above this the proxy goes through the Files API
 HARD_HEADLINE_PROBLEMS = ("invented quote", "number not in transcript", "unsupported time/claim", "profanity")
 
@@ -59,7 +61,16 @@ FIELDS = """Return JSON with these fields. ALL times are seconds from the start 
   and overlay_type (stat_card | headline_card | logo_card | image | tweet_card | chart_card).
 - loop_possible: true if the last line can flow back into the first line so the clip replays seamlessly.
 - loop_bridge_note: one sentence on how to cut the loop (or "" if not possible).
-- reasoning: one or two sentences on why this score."""
+- reasoning: one or two sentences on why this score.
+- pinned_comment_bait: one short open-ended question (at most {max_bait} words) to pin as the first comment. Make
+  it slightly polarizing so viewers take a side and argue in the replies ("Was he right to walk away?"), but it
+  must be about what happens in THIS clip, must not insult any group, and must not state a fact the clip does
+  not support.
+- caption_copy: post captions{lang_note}, each true to the clip, no invented numbers or quotes:
+  - tiktok: 1-2 punchy lines + 3-5 relevant hashtags (under 300 characters).
+  - reels: 2-3 short lines + up to 5 hashtags (under 500 characters).
+  - shorts: the YouTube Shorts title, under 90 characters, ending with #shorts.
+  - x: one or two sentences for X, under 250 characters, at most 2 hashtags."""
 
 
 @dataclass
@@ -106,7 +117,15 @@ def build_prompt(cand: Candidate, ctx: ScoringContext) -> str:
     if ctx.retention_notes:
         parts += ["", "What has worked for this campaign so far (from posted clips' retention data):",
                   ctx.retention_notes[:2000]]
-    parts += ["", RUBRIC, "", FIELDS.format(min_s=min_s, max_s=max_s, max_words=MAX_HEADLINE_WORDS), "",
+    if b.required_tags:
+        parts.append("Every caption must include: " + " ".join(b.required_tags))
+    lang = b.caption_language
+    lang_note = f" written in {lang_name(lang)}" if lang else ""
+    if lang:
+        parts.append(f"Write hook_headline, pinned_comment_bait and caption_copy in {lang_name(lang)} (the clip "
+                     f"itself may be in another language; it gets {lang_name(lang)} subtitles).")
+    parts += ["", RUBRIC, "", FIELDS.format(min_s=min_s, max_s=max_s, max_words=MAX_HEADLINE_WORDS,
+                                            max_bait=MAX_BAIT_WORDS, lang_note=lang_note), "",
               "Transcript of this clip (timestamps from the clip start; may contain errors):", script]
     return "\n".join(parts)
 
@@ -122,6 +141,30 @@ def climax_headline(transcript: dict, cand: Candidate, score: ClipScore) -> str:
     words = [w["word"].strip().strip('"') for w in ws][:MAX_HEADLINE_WORDS]
     h = " ".join(w for w in words if w)
     return h.rstrip(",.;:") or "Wait for the ending"
+
+
+LANG_NAMES = {"en": "English", "es": "Spanish", "pt": "Portuguese", "fr": "French", "de": "German", "it": "Italian",
+              "hi": "Hindi", "ne": "Nepali", "zh": "Chinese", "ja": "Japanese", "ko": "Korean", "ar": "Arabic",
+              "id": "Indonesian", "tr": "Turkish", "ru": "Russian", "vi": "Vietnamese", "th": "Thai"}
+
+
+def lang_name(code: str | None) -> str:
+    if not code:
+        return ""
+    return LANG_NAMES.get(code.lower().split("-")[0], code)
+
+
+def copy_problems(score: ClipScore, brief: CampaignBrief) -> list[str]:
+    """Banned words in the bait or captions. They are recorded (the dashboard and post_kit.json show them) rather
+    than rewritten, because a rewrite could change the meaning."""
+    texts = {"pinned_comment_bait": score.pinned_comment_bait,
+             **{f"caption_copy.{k}": getattr(score.caption_copy, k) for k in CAPTION_LIMITS}}
+    probs = []
+    for field_name, t in texts.items():
+        hits = [w for w in brief.banned_words if w and re.search(rf"(?<!\w){re.escape(w)}(?!\w)", t, re.I)]
+        if hits:
+            probs.append(f"banned word in {field_name}: {', '.join(hits)}")
+    return probs
 
 
 def ground_headline(score: ClipScore, transcript: dict, brief: CampaignBrief, cand: Candidate) -> ClipScore:
@@ -240,7 +283,9 @@ class GeminiScorer:
         msg = (f"This JSON failed validation. Fix it and return only valid JSON in the same schema.\n"
                f"Rules: times are seconds from the clip start, 0 <= setup_start < climax_start < payoff_end <= "
                f"{cand.duration:.1f}; hook_headline has at most {MAX_HEADLINE_WORDS} words; every cue timestamp lies "
-               f"between setup_start and payoff_end; tension_score between 1 and 10.\n"
+               f"between setup_start and payoff_end; tension_score between 1 and 10; pinned_comment_bait is a non-empty "
+               f"question of at most {MAX_BAIT_WORDS} words; caption_copy has non-empty tiktok, reels, shorts and x "
+               f"(x at most 280 characters, shorts at most 100).\n"
                f"Validation error: {err}\n\nJSON:\n{json.dumps(raw) if not isinstance(raw, str) else raw}")
         _, resp = self._call(models, [msg], GeminiClipScore, 0.0)
         return _response_json(resp)
@@ -256,6 +301,7 @@ class GeminiScorer:
             except Exception as e2:
                 return ScoreResult(cand, None, False, f"invalid score after repair: {e2}"[:500], raw, model, time.time() - t0)
         sc = ground_headline(sc, ctx.transcripts.get(cand.id) or {}, ctx.brief, cand)
+        sc = sc.model_copy(update={"copy_problems": copy_problems(sc, ctx.brief)})
         return ScoreResult(cand, sc, sc.tension_score >= self.s.tension_keep, None, raw, sc.model or model,
                            time.time() - t0)
 
@@ -301,16 +347,25 @@ class MockScorer:
                "payoff_end": round(payoff, 2), "hook_headline": "Wait for the ending",
                "visual_proof_cues": [{"timestamp": round(climax + 1.0, 2), "query": "the key moment",
                                       "overlay_type": "stat_card"}],
-               "loop_possible": False, "loop_bridge_note": "", "reasoning": "mock score from audio features"}
+               "loop_possible": False, "loop_bridge_note": "", "reasoning": "mock score from audio features",
+               "pinned_comment_bait": "Who was right here?", "caption_copy": mock_captions("Wait for the ending", ctx.brief)}
         sc = ClipScore.from_gemini(raw, cand, "mock")
         line = climax_headline(transcript, cand, sc) if transcript.get("segments") else ""
         if line and len(line.split()) >= 3:
-            sc = sc.model_copy(update={"hook_headline": line})
+            sc = sc.model_copy(update={"hook_headline": line,
+                                       "caption_copy": CaptionCopy(**mock_captions(line, ctx.brief))})
             words = text_between(transcript, sc.setup_start, sc.payoff_end).split()
             nums = [w for w in words if any(ch.isdigit() for ch in w)]
             if nums:
                 sc.visual_proof_cues[0].query = nums[0].strip(".,")
         return ScoreResult(cand, sc, sc.tension_score >= self.s.tension_keep, None, raw, "mock", time.time() - t0)
+
+
+def mock_captions(headline: str, brief: CampaignBrief) -> dict:
+    tag = "#" + re.sub(r"[^a-z0-9]", "", (brief.niche or "clips").lower())
+    h = headline.rstrip(".!?")
+    return {"tiktok": f"{h} {tag} #fyp #clips", "reels": f"{h}.\nWatch till the end. {tag} #reels",
+            "shorts": f"{h} #shorts"[:100], "x": f"{h}."}
 
 
 def make_scorer(settings: Settings):

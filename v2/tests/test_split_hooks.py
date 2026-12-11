@@ -25,7 +25,7 @@ def score(setup=0.0, climax=25.0, payoff=30.0, loop=False):
     return ClipScore.from_gemini({"tension_score": 8.8, "setup_start": setup, "climax_start": climax,
                                   "payoff_end": payoff, "hook_headline": "Fired from his own company",
                                   "visual_proof_cues": [], "loop_possible": loop, "loop_bridge_note": "",
-                                  "reasoning": ""}, CAND)
+                                  "reasoning": "", "pinned_comment_bait": "Was he right to walk away?", "caption_copy": {"tiktok": "He walked away #startup #founder", "reels": "He walked away. #startup", "shorts": "He walked away #shorts", "x": "He walked away."}}, CAND)
 
 
 def test_variant_a_is_climax_then_rewind_then_clip():

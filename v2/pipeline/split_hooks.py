@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -91,6 +92,57 @@ def out_words(pieces: list[Piece], transcript: dict) -> list[dict]:
     return out
 
 
+def hms(t: float) -> str:
+    t = max(0.0, float(t))
+    h, rem = divmod(int(round(t)), 3600)
+    m, sec = divmod(rem, 60)
+    return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
+
+
+def with_tags(text: str, tags: list[str], limit: int) -> tuple[str, list[str]]:
+    """Append the brief's required @mentions/#hashtags that the caption lacks, within the platform limit.
+    Returns (caption, tags that did not fit)."""
+    out, missing = text.strip(), []
+    for t in tags:
+        if not t or re.search(rf"(?<![\w#@]){re.escape(t)}(?!\w)", out, re.I):
+            continue
+        cand = f"{out} {t}".strip()
+        if len(cand) <= limit:
+            out = cand
+        else:
+            missing.append(t)
+    return out, missing
+
+
+def post_kit(score: ClipScore, brief: CampaignBrief, res: VariantResult, *, clip_id: str, src: SourceInfo,
+             brand: str | None = None, language: str | None = None) -> dict:
+    """Everything a poster needs next to the video: headline, captions per platform, the comment to pin."""
+    from ..schemas import CAPTION_LIMITS
+    caps, missing = {}, {}
+    for k, lim in CAPTION_LIMITS.items():
+        caps[k], miss = with_tags(getattr(score.caption_copy, k), brief.required_tags, lim)
+        if miss:
+            missing[k] = miss
+    problems = list(score.headline_problems) + list(score.copy_problems)
+    problems += [f"{k}: required tags did not fit ({', '.join(v)})" for k, v in missing.items()]
+    return {"clip_id": clip_id, "variant": res.kind, "video": Path(res.path).name,
+            "thumbnail": Path(res.thumb).name if res.thumb else None, "duration": res.duration,
+            "hook_headline": score.hook_headline, "pinned_comment_bait": score.pinned_comment_bait,
+            "captions": caps, "required_tags": brief.required_tags, "tension_score": score.tension_score,
+            "campaign_id": brief.campaign_id, "brand_profile": brand, "language": language or brief.caption_language,
+            "source": {"ref": src.ref, "title": src.title, "uploader": src.uploader,
+                       "start": round(score.setup_start, 2), "end": round(score.payoff_end, 2),
+                       "start_hms": hms(score.setup_start), "climax_hms": hms(score.climax_start),
+                       "end_hms": hms(score.payoff_end)},
+            "problems": problems}
+
+
+def write_post_kit(kit: dict, mp4: Path) -> Path:
+    p = mp4.with_name(mp4.stem + ".post_kit.json")
+    p.write_text(json.dumps(kit, indent=2, ensure_ascii=False))
+    return p
+
+
 def safe_name(s: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]+", "_", s).strip("_")[:60] or "clip"
 
@@ -113,17 +165,28 @@ def _plan(src: SourceInfo, part, a: float, b: float, settings: Settings) -> dict
         return {"segments": [{"t0": 0.0, "t1": dur, "layout": lay}], "first": {}}
 
 
-def _captions(words: list[dict], total: float, out: Path) -> Path | None:
+def _captions(words: list[dict], total: float, out: Path, style: dict | None = None) -> Path | None:
     if not words:
         return None
     from clipengine import render
-    style = render.caption_style()
-    return render.make_ass(words, 0.0, total, out, style)
+    return render.make_ass(words, 0.0, total, out, style or render.caption_style())
 
 
 def render_clip(score: ClipScore, src: SourceInfo, overlays: ClipOverlays, transcript: dict, brief: CampaignBrief,
                 settings: Settings, out_dir: Path, *, name: str, kinds: tuple[str, ...] | None = None,
-                loop: bool | None = None, compliance: bool = True) -> list[VariantResult]:
+                loop: bool | None = None, compliance: bool = True, brand=None,
+                captions_override=None) -> list[VariantResult]:
+    """Render the variants. `brand` is a monetization.brands.BrandProfile (cards, headline, watermark, captions);
+    `captions_override(pieces, total, work, kind) -> (ass_path, extra)` replaces the karaoke captions (used by
+    localize for translated subtitles)."""
+    with ic.use_style(brand.card_style() if brand else None):
+        return _render_clip(score, src, overlays, transcript, brief, settings, out_dir, name=name, kinds=kinds,
+                            loop=loop, compliance=compliance, brand=brand, captions_override=captions_override)
+
+
+def _render_clip(score: ClipScore, src: SourceInfo, overlays: ClipOverlays, transcript: dict, brief: CampaignBrief,
+                 settings: Settings, out_dir: Path, *, name: str, kinds, loop, compliance, brand,
+                 captions_override) -> list[VariantResult]:
     from ..schemas import VARIANT_KINDS
     kinds = kinds or VARIANT_KINDS
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -150,7 +213,12 @@ def render_clip(score: ClipScore, src: SourceInfo, overlays: ClipOverlays, trans
         hl_y, _ = render.choose_hook_y(segs, hl_w, hl_h)
     except Exception:
         hl_y = 210
-    wm = ic.watermark(brief.watermark_text, work / "watermark.png")[0] if brief.watermark_text else None
+    wm, wm_xy = None, (40, 1800)
+    if brief.watermark_text:
+        wm, wm_w, wm_h = ic.watermark(brief.watermark_text, work / "watermark.png")
+        if brand:
+            wm_xy = brand.watermark_xy(wm_w, wm_h)
+    cap_style = brand.caption_style() if brand else None
     sfx = sfx_mod.whoosh(work.parent)
 
     results: list[VariantResult] = []
@@ -160,7 +228,11 @@ def render_clip(score: ClipScore, src: SourceInfo, overlays: ClipOverlays, trans
         rel = [(p.src_start - a, p.src_end - a, p.role) for p in pieces]
         total = fc.output_duration(rel)
         words = out_words(pieces, transcript)
-        ass = _captions(words, total, work / f"{kind}.ass")
+        subs: dict[str, str] = {}
+        if captions_override is not None:
+            ass, subs = captions_override(pieces, total, work, kind)
+        else:
+            ass = _captions(words, total, work / f"{kind}.ass", cap_style)
         timed: list[fc.TimedOverlay] = []
         busy_until = settings.headline_seconds + 0.1 if kind == "B_headline" else 0.0
         hook_end = pieces[0].duration if kind == "A_result_first" else 0.0
@@ -191,7 +263,7 @@ def render_clip(score: ClipScore, src: SourceInfo, overlays: ClipOverlays, trans
             headline_png=str(hl_png) if kind == "B_headline" else None, headline_seconds=settings.headline_seconds,
             headline_y=hl_y, zoom_to=settings.zoom_to if kind == "B_headline" else None,
             zoom_seconds=settings.headline_seconds, sfx=str(sfx), watermark_png=str(wm) if wm else None,
-            watermark_xy=(40, 1800), loop_fade=loop, preset=settings.x264_preset, crf=settings.crf)
+            watermark_xy=wm_xy, loop_fade=loop, preset=settings.x264_preset, crf=settings.crf)
         cmd = fc.variant_cmd(spec)
         (work / f"{kind}.cmd.json").write_text(json.dumps(cmd))
         with log.stage(f"render {kind}", clip=name):
@@ -200,6 +272,13 @@ def render_clip(score: ClipScore, src: SourceInfo, overlays: ClipOverlays, trans
         ok = r.returncode == 0 and out.exists() and out.stat().st_size > 1000
         res = VariantResult(kind=kind, path=str(out), duration=round(total, 3), pieces=pieces,
                             ffmpeg_ok=ok and not err, error=err[-2000:] or None)
+        if ok and subs:   # sidecar subtitle tracks next to the mp4: <clip>_<kind>.<lang>.srt / .ass
+            lang = subs.get("lang") or "sub"
+            for ext in ("srt", "ass"):
+                if subs.get(ext):
+                    dst = out.with_name(f"{out.stem}.{lang}.{ext}")
+                    shutil.copyfile(subs[ext], dst)
+                    res.subtitles[ext] = str(dst)
         if ok and not src.audio_only:
             res.loudness = _fix_loudness(out)
         if ok:
@@ -208,6 +287,9 @@ def render_clip(score: ClipScore, src: SourceInfo, overlays: ClipOverlays, trans
             res.thumb = str(thumb) if thumb.exists() else None
             if compliance:
                 res.compliance = _compliance(res, score, transcript, brief, plan, ass, kind, src)
+            res.post_kit = str(write_post_kit(post_kit(score, brief, res, clip_id=name, src=src,
+                                                       brand=brand.name if brand else brief.brand_profile,
+                                                       language=subs.get("lang")), out))
         else:
             log.warn(f"{name} {kind}: ffmpeg failed: {err[-600:]}")
         results.append(res)

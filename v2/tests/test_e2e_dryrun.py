@@ -43,7 +43,7 @@ class FakeGeminiModels:
                "visual_proof_cues": [{"timestamp": climax + 1.0, "query": "40 to 400 users", "overlay_type": "chart_card"},
                                      {"timestamp": 4.0, "query": "3 months building", "overlay_type": "stat_card"}],
                "loop_possible": True, "loop_bridge_note": "ends on the question the start answers",
-               "reasoning": "setup, reversal, payoff"}
+               "reasoning": "setup, reversal, payoff", "pinned_comment_bait": "Was he right to walk away?", "caption_copy": {"tiktok": "He walked away #startup #founder", "reels": "He walked away. #startup", "shorts": "He walked away #shorts", "x": "He walked away."}}
         return SimpleNamespace(parsed=None, text=json.dumps(ans))
 
 

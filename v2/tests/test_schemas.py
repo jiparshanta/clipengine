@@ -11,7 +11,7 @@ def raw(**kw):
     d = {"tension_score": 8.4, "setup_start": 3.0, "climax_start": 31.5, "payoff_end": 58.0,
          "hook_headline": "He sold the company for nothing",
          "visual_proof_cues": [{"timestamp": 33.0, "query": "$40M exit", "overlay_type": "stat_card"}],
-         "loop_possible": True, "loop_bridge_note": "last line sets up the first", "reasoning": "big reveal"}
+         "loop_possible": True, "loop_bridge_note": "last line sets up the first", "reasoning": "big reveal", "pinned_comment_bait": "Was he right to walk away?", "caption_copy": {"tiktok": "He walked away #startup #founder", "reels": "He walked away. #startup", "shorts": "He walked away #shorts", "x": "He walked away."}}
     d.update(kw)
     return d
 

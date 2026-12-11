@@ -436,3 +436,16 @@ Phases 2–4 follow the plan above. These points changed during the build; the c
 * **Feedback report:** uses medians rather than means, so one viral post doesn't skew a group; variants with fewer than `--min-posts` (3) posts are left out of comparisons.
 * **Not built yet:** `--sync-ledger` (writing v2 posts into v1's `work/learning.db`) and Google Drive share links. A synced Drive folder works through `--folder`.
 * **System packages:** mediapipe needs `libegl1` and `libgles2` on Linux.
+
+## 11. Addendum: sourcing, franken-clips and monetization (as built)
+
+Built on the same branch after the Phase 1 plan; v1 is untouched.
+
+* **Comment engineering:** `score_multimodal` (prompt v2.2) returns `pinned_comment_bait` and `caption_copy`; bad copy goes to the same one-shot repair as bad timestamps. `split_hooks` writes `<clip>.post_kit.json` beside each mp4.
+* **Brands:** `v2/monetization/brands.py` + `brand_profiles.yaml` (pydantic-validated). A profile fills the brief's watermark and caption style and sets the card style through a context variable, so concurrent renders don't share it.
+* **Localization:** `v2/sourcing/localize.py`. One text call per clip (scorer model, formatter repair), lines kept 1:1 with the source segments, then split into cues timed by the original word timestamps. Cues are mapped onto each variant's output timeline (rewind pieces carry none). `.srt` and `.ass` are written; the `.ass` is burned in place of the source-language captions.
+* **Alpha monitor:** `v2/sourcing/alpha_monitor.py`. RSS/Atom are parsed with the standard library; YouTube, Twitch and Kick channels are listed with `yt-dlp --flat-playlist -J`; X Spaces are probed one link at a time. Fetchers are injectable, so tests run offline. Jobs carry `origin: alpha:<source>`.
+* **Franken-clips:** `v2/pipeline/franken_clip.py`. The storyboard schema is validated in code (known ids, beats ≥3 s, receipt 2.5-6 s, 40-55 s total, with a ≤6 s miss fixed by moving the payoff end). Beats render through the same `VariantSpec` path as normal clips, then one concat graph adds the watermark once, a whoosh at each seam and loudnorm; the −14 LUFS second pass is shared with `split_hooks`.
+* **Pitch packs:** `v2/monetization/trojan_horse.py`. Runs `orchestrate` with no brand and no watermark, copies the top 3 B variants into `pitch_packs/<slug>/`, and writes the DM and email. Model copy that misses a timestamp, contains a link or uses hype words is replaced by a plain template. The pack is files only (`sent: false`); no code path sends it.
+* **Queue:** jobs have a `kind` (`run`, `franken`, `pitch`), `options` and `origin`; the dashboard and CLI submit all three.
+* **Not built:** posting to any platform or sending any message. Those stay manual.

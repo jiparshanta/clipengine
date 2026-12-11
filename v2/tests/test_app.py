@@ -157,3 +157,86 @@ def test_cli_report_and_jobs_commands(settings, capsys):
     assert (settings.output_dir / "retention_report.md").exists()
     assert cli.main(["jobs"]) == 0
     assert cli.main([]) == 2                                                          # no source: help
+
+
+def test_queue_dispatches_franken_pitch_and_run_options(settings, monkeypatch):
+    from v2.monetization import trojan_horse
+    from v2.pipeline import franken_clip
+    seen = {}
+
+    def fake_franken(req, s, on_stage=None, mock=None):
+        seen["franken"] = (req.topic, mock)
+        return franken_clip.FrankenResult(run_id="f1", run_dir=s.output_dir, video="v.mp4", duration=47.0)
+
+    def fake_pack(url, target, s, **kw):
+        seen["pitch"] = (url, target, kw["sender"], kw["variant"])
+        return {"run_id": "p1", "pack_dir": str(s.pitch_dir / "jane"), "clips": [{}, {}], "errors": []}
+
+    def fake_run(opts, s, on_stage=None):
+        seen["run"] = (opts.brand, opts.translate_to)
+        return fake_result(s, opts.run_id)
+
+    monkeypatch.setattr(franken_clip, "run", fake_franken)
+    monkeypatch.setattr(trojan_horse, "build_pack", fake_pack)
+    monkeypatch.setattr(orchestrate, "run", fake_run)
+    q = JobQueue(settings)
+    with pytest.raises(ValueError):
+        q.submit("x", CampaignBrief(), kind="nope")
+    req = {"topic": "A bet that paid off", "sources": [{"id": "a", "ref": "a.mp4"}, {"id": "b", "ref": "b.mp4"}]}
+    f = q.submit("a.mp4", CampaignBrief(), kind="franken", options=req, mock=True)
+    p = q.submit("https://example.com/ep", CampaignBrief(), kind="pitch",
+                 options={"target_name": "Jane", "sender": "P", "variant": "A_result_first"})
+    r = q.submit("c.mp4", CampaignBrief(), options={"brand": "ai_cyber_alpha", "translate_to": "es", "junk": 1})
+    q.drain()
+    assert seen["franken"] == ("A bet that paid off", True)
+    assert seen["pitch"] == ("https://example.com/ep", "Jane", "P", "A_result_first")
+    assert seen["run"] == ("ai_cyber_alpha", "es")
+    assert q.get(f["id"])["summary"]["seconds"] == 47.0 and q.get(f["id"])["run_id"] == "f1"
+    assert q.get(p["id"])["summary"]["clips"] == 2
+    assert q.get(r["id"])["status"] == "done"
+
+
+def test_dashboard_brands_franken_and_pitch(settings):
+    c = TestClient(create_app(settings))
+    H = {"X-V2": "1"}
+    names = [b["name"] for b in c.get("/api/brands").json()]
+    assert {"founder_war_stories", "ai_cyber_alpha", "campaign_burner_1"} <= set(names)
+    assert c.post("/api/jobs", json={"refs": "a.mp4", "brand": "nope"}, headers=H).status_code == 400
+    assert c.post("/api/jobs", json={"refs": "a.mp4", "translate_to": "English"}, headers=H).status_code == 400
+    job = c.post("/api/jobs", json={"refs": "a.mp4", "brand": "ai_cyber_alpha", "translate_to": "es"}, headers=H).json()[0]
+    assert job["options"] == {"brand": "ai_cyber_alpha", "translate_to": "es"} and job["origin"] == "dashboard"
+
+    req = {"topic": "A bet that paid off", "sources": [{"id": "a", "ref": "a.mp4"}, {"id": "b", "ref": "b.mp4"}]}
+    assert c.post("/api/franken", json=req).status_code == 403
+    assert c.post("/api/franken", json={**req, "sources": req["sources"][:1]}, headers=H).status_code == 400
+    assert c.post("/api/franken", json={**req, "brand": "nope"}, headers=H).status_code == 400
+    fj = c.post("/api/franken", json={**req, "mock": True}, headers=H).json()
+    assert fj["kind"] == "franken" and fj["options"]["topic"] == req["topic"] and fj["mock"] is True
+
+    assert c.post("/api/pitch", json={"url": "https://example.com/ep"}, headers=H).status_code == 400
+    assert c.post("/api/pitch", json={"url": "u", "target_name": "J", "variant": "Z"}, headers=H).status_code == 400
+    pj = c.post("/api/pitch", json={"url": "https://example.com/ep", "target_name": "Jane Example"}, headers=H).json()
+    assert pj["kind"] == "pitch" and pj["options"]["target_name"] == "Jane Example"
+
+    # finished outputs are listed and served; nothing outside their folders is
+    fd = settings.output_dir / "franken" / "f1"
+    fd.mkdir(parents=True)
+    (fd / "franken.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
+    (fd / "result.json").write_text(json.dumps({"run_id": "f1", "duration": 47.0}))
+    (fd / "request.json").write_text(json.dumps({"topic": "t"}))
+    fl = c.get("/api/franken").json()
+    assert fl[0]["video_url"] == "/franken-media/f1/franken.mp4" and fl[0]["topic"] == "t"
+    assert c.get("/franken-media/f1/franken.mp4").status_code == 200
+    assert c.get("/franken-media/f1/../../analytics.db").status_code == 404
+    (fd / "notes.py").write_text("x = 1")
+    assert c.get("/franken-media/f1/notes.py").status_code == 404              # not a media type
+    pd = settings.pitch_dir / "jane_example"
+    pd.mkdir(parents=True)
+    (pd / "01_c.mp4").write_bytes(b"\x00")
+    (pd / "pitch_dm.txt").write_text("PITCH PACK\nNothing has been sent.")
+    (pd / "pitch_pack.json").write_text(json.dumps({"target": "Jane Example", "sent": False,
+                                                    "clips": [{"file": "01_c.mp4"}]}))
+    pl = c.get("/api/pitch").json()
+    assert pl[0]["clips"][0]["url"] == "/pitch-media/jane_example/01_c.mp4" and "Nothing has been sent" in pl[0]["pitch_dm"]
+    assert c.get("/pitch-media/jane_example/pitch_dm.txt").status_code == 200
+    assert c.get("/pitch-media/../output/x.mp4").status_code == 404

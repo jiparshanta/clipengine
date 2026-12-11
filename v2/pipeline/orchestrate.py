@@ -37,6 +37,11 @@ class RunOptions:
     source: SourceInfo | None = None     # already ingested (live chunks)
     resume: bool = True
     skip_spans: list[tuple[float, float]] = field(default_factory=list)   # source-time spans already covered (live overlap)
+    brand: str | None = None             # brand profile name (overrides brief.brand_profile)
+    translate_to: str | None = None      # subtitles + post copy in this language (sourcing/localize.py)
+    source_lang: str | None = None       # force the transcription language (default: autodetect when translating)
+    kinds: tuple[str, ...] | None = None # render only these variants (default: all three)
+    render_top: int | None = None        # render the N best-scored clips, whatever their score (pitch packs)
 
 
 @dataclass
@@ -101,6 +106,13 @@ def run(opts: RunOptions, settings: Settings, on_stage=None) -> RunResult:
     handler = log.to_file(run_dir / "run.log.jsonl")
     res = RunResult(run_id=run_id, run_dir=run_dir)
     stage = on_stage or (lambda name: None)
+    from ..monetization import brands
+    prof = brands.get_profile(opts.brand or opts.brief.brand_profile)
+    opts.brief = brands.apply_to_brief(opts.brief, prof)
+    loc = None
+    if opts.translate_to:
+        from ..sourcing import localize
+        opts.brief = opts.brief.model_copy(update={"caption_language": localize.check_lang(opts.translate_to)})
     try:
         (run_dir / "campaign_brief.json").write_text(opts.brief.model_dump_json(indent=2, exclude={"v1"}))
         # 1. ingest
@@ -149,9 +161,12 @@ def run(opts: RunOptions, settings: Settings, on_stage=None) -> RunResult:
 
         # 4. transcripts for the windows only
         stage("transcribe")
-        tr = transcribe.make(settings.transcriber, settings.whisper_model,
+        model = transcribe.multilingual(settings.whisper_model) if (opts.translate_to or opts.source_lang) else settings.whisper_model
+        if opts.source_lang and opts.source_lang.startswith("en"):
+            model = settings.whisper_model
+        tr = transcribe.make(settings.transcriber, model,
                              vocab=" ".join(opts.brief.talent + ([src.uploader] if src.uploader else [])),
-                             fixture=opts.transcript_fixture)
+                             fixture=opts.transcript_fixture, language=opts.source_lang)
         transcripts: dict[str, dict] = {}
         with log.stage("transcribe", n=len(cands), engine=tr.name):
             for c in cands:
@@ -171,8 +186,16 @@ def run(opts: RunOptions, settings: Settings, on_stage=None) -> RunResult:
         res.scores = [r.to_json() for r in results]
         kept = sorted([r for r in results if r.kept and r.score], key=lambda r: -r.score.tension_score)
         to_render = [r for r in kept if r.score.tension_score >= settings.tension_render]
+        if opts.render_top:
+            scored = sorted([r for r in results if r.score], key=lambda r: -r.score.tension_score)
+            to_render = scored[: opts.render_top]
+            seen = {id(r) for r in kept}
+            kept = sorted(kept + [r for r in to_render if id(r) not in seen], key=lambda r: -r.score.tension_score)
         if opts.max_render:
             to_render = to_render[: opts.max_render]
+        if opts.translate_to:
+            from ..sourcing import localize
+            loc = localize.Localizer(opts.translate_to, settings, run_dir, topic=src.title, talent=opts.brief.talent)
         log.event(f"{len(kept)} clips kept (>= {settings.tension_keep}), {len(to_render)} to render "
                   f"(>= {settings.tension_render})")
 
@@ -187,16 +210,24 @@ def run(opts: RunOptions, settings: Settings, on_stage=None) -> RunResult:
                      "visual_proof_cues": [c.model_dump() for c in sc.visual_proof_cues],
                      "loop_possible": sc.loop_possible, "loop_bridge_note": sc.loop_bridge_note,
                      "reasoning": sc.reasoning, "model": r.model, "scout": r.candidate.model_dump(),
+                     "pinned_comment_bait": sc.pinned_comment_bait, "caption_copy": sc.caption_copy.model_dump(),
+                     "copy_problems": sc.copy_problems, "kept": r.kept, "brand_profile": prof.name if prof else None,
                      "rendered": False, "variants": []}
-            if r in to_render and opts.render:
+            if any(r is x for x in to_render) and opts.render:
                 stage(f"render {name}")
                 try:
-                    ov = inject_context.build_overlays(sc, run_dir / "overlays" / name, assets=settings.proof_assets,
-                                                       seconds=settings.proof_seconds)
+                    with inject_context.use_style(prof.card_style() if prof else None):
+                        ov = inject_context.build_overlays(sc, run_dir / "overlays" / name,
+                                                           assets=settings.proof_assets, seconds=settings.proof_seconds)
                     manifest_ov[name] = ov.model_dump()
-                    vs = split_hooks.render_clip(sc, src, ov, transcripts.get(r.candidate.id) or {}, opts.brief,
-                                                 settings, run_dir / "clips", name=name, loop=opts.loop,
-                                                 compliance=opts.compliance)
+                    tx = transcripts.get(r.candidate.id) or {}
+                    override = None
+                    if loc is not None:
+                        override = loc.for_clip(name, tx, min(sc.setup_start, sc.climax_start) - 0.5,
+                                                sc.payoff_end + 0.5, prof.caption_style() if prof else None)
+                    vs = split_hooks.render_clip(sc, src, ov, tx, opts.brief, settings, run_dir / "clips", name=name,
+                                                 kinds=opts.kinds, loop=opts.loop, compliance=opts.compliance,
+                                                 brand=prof, captions_override=override)
                     entry["variants"] = [v.model_dump() for v in vs]
                     entry["rendered"] = all(v.ffmpeg_ok for v in vs)
                     for v in vs:

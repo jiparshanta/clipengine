@@ -6,7 +6,11 @@
     python -m v2.run --folder ~/Drive/Clips          # every video in a (synced) folder
     python -m v2.run --batch queue.txt               # one URL or path per line, optional flags after it
     python -m v2.run --live --url https://www.twitch.tv/<channel>
-    python -m v2.run dashboard | report | post | metrics | jobs
+    python -m v2.run --url URL --brand ai_cyber_alpha --translate-to en --source-lang de
+    python -m v2.run monitor --watchlist sources.yaml --once     # Hidden Alpha Radar
+    python -m v2.run franken --request storyboard.json           # multi-source narrative clip
+    python -m v2.run pitch --url URL --target-name "Name"        # pitch pack (files only)
+    python -m v2.run dashboard | report | post | metrics | jobs | brands
 """
 from __future__ import annotations
 
@@ -21,7 +25,7 @@ from .. import log
 from ..config import Settings, get
 from ..schemas import CampaignBrief
 
-SUBCOMMANDS = ("dashboard", "report", "post", "metrics", "jobs")
+SUBCOMMANDS = ("dashboard", "report", "post", "metrics", "jobs", "monitor", "franken", "pitch", "brands")
 
 
 def load_brief(args) -> CampaignBrief:
@@ -47,6 +51,9 @@ def run_parser() -> argparse.ArgumentParser:
     p.add_argument("--campaign", help="campaign id, or a path to campaign_brief.json")
     p.add_argument("--brief", help="campaign_brief.json (or a v1 brief YAML)")
     p.add_argument("--watermark", help="watermark text, overrides the brief")
+    p.add_argument("--brand", help="brand profile from v2/monetization/brand_profiles.yaml (`python -m v2.run brands`)")
+    p.add_argument("--translate-to", help="language code for translated subtitles and copy, e.g. en, es, hi")
+    p.add_argument("--source-lang", help="spoken language of the source (default: Whisper detects it)")
     p.add_argument("--chat", help="chat log file (JSON/JSONL), or 'auto' to fetch the Twitch/YouTube replay")
     p.add_argument("--mock", action="store_true", help="mocked Gemini scorer (no API calls)")
     p.add_argument("--transcript", help="transcript fixture JSON instead of Whisper")
@@ -121,9 +128,10 @@ def cmd_run(argv: list[str]) -> int:
             items += _batch_lines(args.batch)
         if not items:
             raise SystemExit("nothing to run")
+        opts = {"brand": args.brand, "translate_to": args.translate_to, "source_lang": args.source_lang}
         for it in items:
             q.submit(it["ref"], brief, start=it.get("start"), end=it.get("end"), chat=it.get("chat"), mock=mock,
-                     transcript_fixture=args.transcript, max_render=args.max_render)
+                     transcript_fixture=args.transcript, max_render=args.max_render, options=opts, origin="cli")
         print(f"queued {len(items)} jobs in {q.dir}; running them one by one")
         jobs = q.drain()
         failed = 0
@@ -140,7 +148,8 @@ def cmd_run(argv: list[str]) -> int:
     res = orchestrate.run(orchestrate.RunOptions(
         ref=refs[0], brief=brief, start=args.start, end=args.end, chat=args.chat, mock=mock,
         transcript_fixture=args.transcript, render=not args.no_render, max_render=args.max_render,
-        resume=not args.no_resume), settings)
+        resume=not args.no_resume, brand=args.brand, translate_to=args.translate_to,
+        source_lang=args.source_lang), settings)
     _print_result(res, args.json)
     return 1 if res.errors and not res.clips else 0
 
@@ -201,6 +210,33 @@ def cmd_jobs(argv: list[str]) -> int:
     from .queue import JobQueue
     for j in JobQueue(get()).list(30):
         print(f"{j['id']}  {j['status']:<9} {j.get('stage', ''):<18} {j['ref'][:70]}")
+    return 0
+
+
+def cmd_monitor(argv: list[str]) -> int:
+    from ..sourcing import alpha_monitor
+    return alpha_monitor.main(argv)
+
+
+def cmd_franken(argv: list[str]) -> int:
+    from ..pipeline import franken_clip
+    return franken_clip.main(argv)
+
+
+def cmd_pitch(argv: list[str]) -> int:
+    from ..monetization import trojan_horse
+    return trojan_horse.main(argv)
+
+
+def cmd_brands(argv: list[str]) -> int:
+    from ..monetization import brands
+    for name, prof in brands.load_profiles().items():
+        from ..pipeline.inject_context import fonts_dir
+        missing = prof.missing_fonts(fonts_dir())
+        print(f"{name:<22} {prof.font:<14} {prof.accent}  watermark {prof.watermark_position:<13} "
+              f"captions {prof.caption_preset}" + (f"  (missing fonts: {', '.join(missing)})" if missing else ""))
+        if prof.description:
+            print(f"{'':<22} {prof.description}")
     return 0
 
 

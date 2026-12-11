@@ -16,6 +16,8 @@ from ..config import Settings
 from ..schemas import CampaignBrief
 
 STATUSES = ("queued", "running", "done", "failed", "cancelled")
+JOB_KINDS = ("run", "franken", "pitch")
+RUN_OPTION_KEYS = ("brand", "translate_to", "source_lang")
 
 
 def _now() -> str:
@@ -65,9 +67,15 @@ class JobQueue:
 
     # -- api
     def submit(self, ref: str, brief: CampaignBrief, *, start=None, end=None, chat: str | None = None,
-               mock: bool | None = None, transcript_fixture: str | None = None, max_render: int | None = None) -> dict:
+               mock: bool | None = None, transcript_fixture: str | None = None, max_render: int | None = None,
+               kind: str = "run", options: dict | None = None, origin: str | None = None) -> dict:
+        """kind: run (the clipping pipeline), franken (multi-source storyboard), pitch (B2B pitch pack).
+        options: extra RunOptions fields (brand, translate_to, source_lang) or the franken/pitch request."""
+        if kind not in JOB_KINDS:
+            raise ValueError(f"unknown job kind {kind!r}")
         seq = time.time_ns()
         job = {"id": f"{datetime.now().strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6]}", "seq": seq, "ref": ref,
+               "kind": kind, "options": options or {}, "origin": origin,
                "brief": brief.model_dump(exclude={"v1"}), "start": start, "end": end, "chat": chat, "mock": mock,
                "transcript_fixture": transcript_fixture, "max_render": max_render, "status": "queued",
                "stage": "", "created_at": _now(), "started_at": None, "finished_at": None, "run_id": None,
@@ -95,15 +103,21 @@ class JobQueue:
         return min(q, key=lambda j: j.get("seq", 0)) if q else None
 
     def run_job(self, job: dict) -> dict:
+        kind = job.get("kind") or "run"
+        if kind == "franken":
+            return self._run_other(job, self._franken)
+        if kind == "pitch":
+            return self._run_other(job, self._pitch)
         from ..pipeline import orchestrate
         brief = CampaignBrief.model_validate(job["brief"])
         run_id = job.get("run_id") or orchestrate.new_run_id(brief.campaign_id, job["ref"])
         self.update(job["id"], status="running", started_at=_now(), run_id=run_id, stage="starting", error=None)
+        opts = {k: v for k, v in (job.get("options") or {}).items() if k in RUN_OPTION_KEYS and v}
         try:
             res = orchestrate.run(orchestrate.RunOptions(
                 ref=job["ref"], brief=brief, start=job.get("start"), end=job.get("end"), chat=job.get("chat"),
                 run_id=run_id, mock=job.get("mock"), transcript_fixture=job.get("transcript_fixture"),
-                max_render=job.get("max_render")), self.settings,
+                max_render=job.get("max_render"), **opts), self.settings,
                 on_stage=lambda s: self.update(job["id"], stage=s))
             summary = {"candidates": len(res.candidates), "kept": len(res.clips),
                        "rendered": sum(1 for c in res.clips if c.get("rendered")), "errors": res.errors[:5]}
@@ -112,6 +126,33 @@ class JobQueue:
             log.warn(f"job {job['id']} failed: {type(e).__name__}: {e}")
             return self.update(job["id"], status="failed", finished_at=_now(), stage="failed",
                                error=f"{type(e).__name__}: {e}"[:600], trace=traceback.format_exc()[-2000:])
+
+    def _run_other(self, job: dict, fn) -> dict:
+        self.update(job["id"], status="running", started_at=_now(), stage="starting", error=None)
+        try:
+            summary = fn(job, lambda s: self.update(job["id"], stage=s))
+            return self.update(job["id"], status="done", finished_at=_now(), stage="done", summary=summary,
+                               run_id=summary.get("run_id"))
+        except Exception as e:
+            log.warn(f"job {job['id']} failed: {type(e).__name__}: {e}")
+            return self.update(job["id"], status="failed", finished_at=_now(), stage="failed",
+                               error=f"{type(e).__name__}: {e}"[:600], trace=traceback.format_exc()[-2000:])
+
+    def _franken(self, job: dict, stage) -> dict:
+        from ..pipeline import franken_clip
+        req = franken_clip.FrankenRequest.model_validate(job["options"])
+        res = franken_clip.run(req, self.settings, on_stage=stage, mock=job.get("mock"))
+        return {"run_id": res.run_id, "video": res.video, "seconds": res.duration, "errors": res.errors[:5]}
+
+    def _pitch(self, job: dict, stage) -> dict:
+        from ..monetization import trojan_horse
+        o = job.get("options") or {}
+        pack = trojan_horse.build_pack(job["ref"], o["target_name"], self.settings, mock=job.get("mock"),
+                                       sender=o.get("sender"), variant=o.get("variant") or "B_headline",
+                                       start=job.get("start"), end=job.get("end"),
+                                       transcript_fixture=job.get("transcript_fixture"), on_stage=stage)
+        return {"run_id": pack["run_id"], "pack_dir": pack["pack_dir"], "clips": len(pack["clips"]),
+                "errors": pack.get("errors", [])[:5]}
 
     def drain(self) -> list[dict]:
         """Run every queued job now, in order (CLI batch mode)."""

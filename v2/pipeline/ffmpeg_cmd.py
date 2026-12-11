@@ -63,6 +63,19 @@ def ytdlp_probe_cmd(url: str, *, kind: str = "url", impersonate: str | None = "c
     return cmd + [url]
 
 
+def ytdlp_list_cmd(url: str, *, kind: str = "url", limit: int = 10, impersonate: str | None = "chrome",
+                   user_agent: str | None = None, ytdlp: str = "yt-dlp") -> list[str]:
+    """Newest entries of a channel/playlist page as one JSON document (no downloads, no per-video requests)."""
+    cmd = [ytdlp, "--flat-playlist", "-J", "--no-warnings", "--playlist-end", str(int(limit))]
+    if kind == "kick":
+        if impersonate:
+            cmd += ["--impersonate", impersonate]
+        cmd += ["--add-header", "Referer:https://kick.com/", "--add-header", "Origin:https://kick.com"]
+        if user_agent:
+            cmd += ["--user-agent", user_agent]
+    return cmd + [url]
+
+
 def wav_cmd(src: str, out: str, start: float | None = None, end: float | None = None) -> list[str]:
     """Clean 16 kHz mono 16-bit PCM WAV (what webrtcvad and whisper want)."""
     cmd = list(FFMPEG)

@@ -21,6 +21,8 @@ def settings(tmp_path, monkeypatch):
     monkeypatch.setenv("V2_QUEUE_DIR", str(tmp_path / "queue"))
     monkeypatch.setenv("V2_ANALYTICS_DB", str(tmp_path / "analytics.db"))
     monkeypatch.setenv("V2_PROOF_ASSETS", str(tmp_path / "assets"))
+    monkeypatch.setenv("V2_PITCH_DIR", str(tmp_path / "pitch_packs"))
+    monkeypatch.setenv("V2_BRAND_PROFILES", str(REPO / "v2" / "monetization" / "brand_profiles.yaml"))
     from v2.config import Settings
     return Settings()
 

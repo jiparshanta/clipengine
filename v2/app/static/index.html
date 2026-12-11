@@ -37,6 +37,13 @@
   .posts input { width:72px; padding:4px 6px; font-size:12px; } .posts input.wide { width:140px; }
   pre { white-space:pre-wrap; background:#0b0c0f; border:1px solid var(--line); border-radius:8px; padding:12px; max-height:520px; overflow:auto; }
   .hidden { display:none; } .err { color:var(--bad); }
+  .beats td { font-size:12px; } .copy dt { color:var(--muted); font-size:12px; margin-top:6px; } .copy dd { margin:0; white-space:pre-wrap; }
+  .srcrow { display:grid; grid-template-columns:60px 1fr 110px 110px 1fr 30px; gap:6px; margin-top:6px; }
+  .recrow { display:grid; grid-template-columns:1fr 120px 160px 30px; gap:6px; margin-top:6px; }
+  .note { border-left:3px solid var(--accent); padding:6px 10px; background:#0b0c0f; border-radius:4px; }
+  .packclips { display:grid; grid-template-columns:repeat(3, minmax(0, 220px)); gap:12px; }
+  .packclips video, .franken video { width:100%; aspect-ratio:9/16; background:#000; border-radius:8px; }
+  .franken { display:grid; grid-template-columns:240px 1fr; gap:18px; }
   @media (max-width: 1000px) { .clip { grid-template-columns:1fr; } .variants { grid-template-columns:1fr; } }
 </style>
 </head>
@@ -46,6 +53,8 @@
   <nav>
     <button data-tab="queue" class="on">Queue</button>
     <button data-tab="clips">Clips</button>
+    <button data-tab="franken">Franken-Clip</button>
+    <button data-tab="pitch">Pitch packs</button>
     <button data-tab="metrics">Metrics &amp; feedback</button>
   </nav>
   <span id="toast" class="muted small"></span>
@@ -66,6 +75,12 @@
         <input id="maxRender" placeholder="max clips" size="7">
         <label class="small"><input type="checkbox" id="mock"> mock Gemini</label>
       </div>
+      <div class="row">
+        <label class="small muted">Brand profile <select id="brand" class="brandSel"><option value="">none</option></select></label>
+        <input id="translateTo" placeholder="translate to (en, es, hi...)" size="18">
+        <input id="sourceLang" placeholder="spoken language (auto)" size="16">
+        <span id="brandInfo" class="muted small"></span>
+      </div>
       <details class="small" style="margin-top:8px"><summary class="muted">campaign_brief.json (optional, pasted)</summary>
         <textarea id="brief" placeholder='{"campaign_id":"whop_01","min_clip_seconds":20,"max_clip_seconds":60,"banned_words":[]}'></textarea>
       </details>
@@ -85,12 +100,56 @@
     <div class="panel row" style="margin-top:0">
       <select id="runSel" style="min-width:420px"></select>
       <button class="ghost" id="reloadRuns">Reload</button>
+      <button class="ghost" id="pitchThis" title="Prefill a pitch pack for this run's source">Pitch pack from this source</button>
       <span id="runInfo" class="muted small"></span>
     </div>
     <div id="clips"></div>
     <div class="panel"><h2>All scored windows</h2>
       <table><thead><tr><th>Window</th><th>Scout</th><th>Tension</th><th>Kept</th><th>Headline</th><th>Model</th></tr></thead><tbody id="scores"></tbody></table>
     </div>
+  </section>
+
+  <!-- FRANKEN -->
+  <section id="tab-franken" class="hidden">
+    <div class="panel">
+      <h2>Franken-Clip storyboard builder</h2>
+      <p class="muted small">2 to 4 sources and up to 3 receipts. Gemini picks the setup, the receipt and the payoff and writes a 40-55 s storyboard; the beats are stitched with matched loudness (-14 LUFS).</p>
+      <textarea id="fkTopic" placeholder="Topic brief, e.g. He predicted the exchange collapse in 2022; in 2025 it happened; here is why"></textarea>
+      <h3 style="margin-top:12px">Sources</h3>
+      <div class="srcrow muted small"><span>id</span><span>URL or file</span><span>start</span><span>end</span><span>label</span><span></span></div>
+      <div id="fkSources"></div>
+      <div class="row"><button class="ghost" id="fkAddSrc">+ source</button></div>
+      <h3 style="margin-top:12px">Receipts (dated proof shown between clips)</h3>
+      <div class="recrow muted small"><span>headline or quote</span><span>date</span><span>outlet</span><span></span></div>
+      <div id="fkReceipts"></div>
+      <div class="row"><button class="ghost" id="fkAddRec">+ receipt</button></div>
+      <div class="row">
+        <label class="small muted">Brand <select id="fkBrand" class="brandSel"><option value="">none</option></select></label>
+        <label class="small muted">Transition <select id="fkTransition"><option value="">storyboard decides</option><option>cut</option><option>whoosh</option></select></label>
+        <input id="fkMin" placeholder="min s (40)" size="8"><input id="fkMax" placeholder="max s (55)" size="8">
+        <input id="fkWatermark" placeholder="watermark (brand default)" size="18">
+        <label class="small"><input type="checkbox" id="fkMock"> mock Gemini</label>
+      </div>
+      <div class="row"><button class="btn" id="fkSubmit">Build storyboard and render</button><span id="fkMsg" class="small"></span></div>
+    </div>
+    <div id="fkList"></div>
+  </section>
+
+  <!-- PITCH -->
+  <section id="tab-pitch" class="hidden">
+    <div class="panel">
+      <h2>Trojan Horse pitch pack</h2>
+      <p class="note small">Clips the target's latest episode (top 3, no watermark) and writes <code>pitch_dm.txt</code> next to them in <code>pitch_packs/</code>. Nothing is sent to anyone: you read it and send it yourself.</p>
+      <div class="row">
+        <input id="ptUrl" placeholder="episode, channel or RSS feed URL" size="46">
+        <input id="ptTarget" placeholder="target name (host or show)" size="22">
+        <input id="ptSender" placeholder="your name for the sign-off" size="20">
+        <select id="ptVariant"><option value="B_headline">B · headline</option><option value="A_result_first">A · result first</option><option value="C_cold_open">C · cold open</option></select>
+        <label class="small"><input type="checkbox" id="ptMock"> mock Gemini</label>
+      </div>
+      <div class="row"><button class="btn" id="ptSubmit">Generate Trojan Horse Pitch Pack</button><span id="ptMsg" class="small"></span></div>
+    </div>
+    <div id="ptList"></div>
   </section>
 
   <!-- METRICS -->
@@ -122,28 +181,36 @@ async function api(path, body) {
 // tabs
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
-  ["queue","clips","metrics"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  ["queue","clips","franken","pitch","metrics"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
   if (b.dataset.tab === "clips") loadRuns(); if (b.dataset.tab === "metrics") loadPosts();
+  if (b.dataset.tab === "franken") loadFranken(); if (b.dataset.tab === "pitch") loadPacks();
 });
 
 // queue
 $("#submit").onclick = async () => {
   const body = {refs:$("#refs").value, campaign_id:$("#campaign").value, niche:$("#niche").value, watermark_text:$("#watermark").value,
-    start:$("#start").value, end:$("#end").value, chat:$("#chat").value, max_render:$("#maxRender").value, mock:$("#mock").checked, brief:$("#brief").value};
+    start:$("#start").value, end:$("#end").value, chat:$("#chat").value, max_render:$("#maxRender").value, mock:$("#mock").checked, brief:$("#brief").value,
+    brand:$("#brand").value, translate_to:$("#translateTo").value.trim(), source_lang:$("#sourceLang").value.trim()};
   try { const j = await api("/api/jobs", body); $("#submitMsg").textContent = `queued ${j.length}`; $("#refs").value = ""; loadJobs(); }
   catch (e) { $("#submitMsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 };
 async function loadJobs() {
   const jobs = await api("/api/jobs");
   $("#jobs").innerHTML = jobs.map(j => {
-    const s = j.summary || {};
-    const res = j.status === "done" ? `${s.kept ?? 0} kept, ${s.rendered ?? 0} rendered` : esc(j.error || "");
-    const open = j.run_id ? `<button class="ghost" data-run="${esc(j.run_id)}">Open</button>` : "";
+    const s = j.summary || {}, kind = j.kind || "run";
+    const done = kind === "franken" ? `${(+s.seconds || 0).toFixed(1)} s clip` : kind === "pitch" ? `${s.clips ?? 0} clips in the pack`
+      : `${s.kept ?? 0} kept, ${s.rendered ?? 0} rendered`;
+    const res = j.status === "done" ? done : esc(j.error || "");
+    const tab = kind === "franken" ? "franken" : kind === "pitch" ? "pitch" : null;
+    const open = tab && j.status === "done" ? `<button class="ghost" data-tabgo="${tab}">Open</button>`
+      : (j.run_id && kind === "run") ? `<button class="ghost" data-run="${esc(j.run_id)}">Open</button>` : "";
+    const opt = j.options || {}, tags = [kind !== "run" ? kind : "", opt.brand, opt.translate_to ? "→ " + opt.translate_to : "", opt.target_name].filter(Boolean).join(" · ");
     const cancel = j.status === "queued" ? `<button class="ghost" data-cancel="${esc(j.id)}">Cancel</button>` : "";
-    return `<tr><td class="small">${esc(j.id)}<br><span class="muted">${esc(j.brief?.campaign_id)}</span></td><td class="small">${esc(j.ref)}</td>
+    return `<tr><td class="small">${esc(j.id)}<br><span class="muted">${esc(j.brief?.campaign_id)}</span></td><td class="small">${esc(j.ref)}${tags ? `<br><span class="muted">${esc(tags)}</span>` : ""}</td>
       <td><span class="pill s-${esc(j.status)}">${esc(j.status)}</span></td><td class="small">${esc(j.stage)}</td><td class="small">${res}</td><td>${open}${cancel}</td></tr>`;
   }).join("") || `<tr><td colspan="6" class="muted">No jobs yet.</td></tr>`;
   document.querySelectorAll("[data-run]").forEach(b => b.onclick = () => { document.querySelector('nav [data-tab=clips]').click(); openRun(b.dataset.run); });
+  document.querySelectorAll("[data-tabgo]").forEach(b => b.onclick = () => document.querySelector(`nav [data-tab=${b.dataset.tabgo}]`).click());
   document.querySelectorAll("[data-cancel]").forEach(b => b.onclick = async () => { await api(`/api/jobs/${b.dataset.cancel}/cancel`, {}); loadJobs(); });
   const live = await api("/api/live");
   $("#live").innerHTML = live.map(c => `<tr><td class="small">${esc(c.name)}</td><td class="small">${c.mb} MB</td><td>${c.run_id ? `<button class="ghost" data-run="${esc(c.run_id)}">Open</button>` : '<span class="muted small">pending</span>'}</td></tr>`).join("")
@@ -169,6 +236,8 @@ async function openRun(id) {
   if ($("#runSel").value !== id) { pendingRun = id; return loadRuns(); }
   const m = await api(`/api/runs/${encodeURIComponent(id)}`);
   const src = m.source || {};
+  $("#pitchThis").onclick = () => { $("#ptUrl").value = src.ref || ""; $("#ptTarget").value = src.uploader || "";
+    document.querySelector("nav [data-tab=pitch]").click(); $("#ptTarget").focus(); };
   $("#runInfo").textContent = `${src.title || src.ref || ""} · ${m.candidates} windows · ${m.kept} kept · ${Math.round(m.seconds || 0)} s` + ((m.errors || []).length ? ` · ${m.errors.length} errors` : "");
   $("#clips").innerHTML = (m.clips || []).map(clipCard).join("") || `<div class="panel muted">No clip scored ${"≥"} the keep threshold in this run.</div>`;
   bindClips();
@@ -190,6 +259,8 @@ function clipCard(c) {
       <h4>${esc(KIND[v.kind] || v.kind)} <span class="muted small">${(+v.duration || 0).toFixed(1)} s</span>
         ${comp.status ? `<span class="pill ${esc(comp.status)}" title="${fails}">${esc(comp.status)}</span>` : ""}
         ${v.ffmpeg_ok ? "" : `<span class="pill FAIL">ffmpeg</span>`}</h4>
+      <div class="small">${v.post_kit_url ? `<a href="${esc(v.post_kit_url)}" target="_blank">post_kit.json</a>` : ""}
+        ${Object.entries(v.subtitle_urls || {}).map(([k, u]) => ` · <a href="${esc(u)}" target="_blank">${esc(k)}</a>`).join("")}</div>
       ${fails ? `<div class="small muted">${fails}</div>` : ""}
       <div class="posts">${posts}
         <form data-post="${esc(v.variant_id)}"><select name="platform"><option>tiktok</option><option>instagram</option><option>youtube</option><option>x</option></select>
@@ -202,10 +273,19 @@ function clipCard(c) {
       <dt>Scout window</dt><dd class="small">${hms(c.scout?.start)}–${hms(c.scout?.end)} · ${esc((c.scout?.reasons || []).join("; "))}</dd>
       ${c.loop_bridge_note ? `<dt>Loop</dt><dd class="small">${c.loop_possible ? "yes" : "no"} · ${esc(c.loop_bridge_note)}</dd>` : ""}
       ${c.reasoning ? `<dt>Why</dt><dd class="small">${esc(c.reasoning)}</dd>` : ""}
-      ${cues ? `<dt>Proof cues</dt><dd><ul style="margin:0;padding-left:16px">${cues}</ul></dd>` : ""}</dl>
+      ${cues ? `<dt>Proof cues</dt><dd><ul style="margin:0;padding-left:16px">${cues}</ul></dd>` : ""}
+      ${c.pinned_comment_bait ? `<dt>Pinned comment</dt><dd class="small">${esc(c.pinned_comment_bait)}</dd>` : ""}
+      ${c.brand_profile ? `<dt>Brand</dt><dd class="small">${esc(c.brand_profile)}</dd>` : ""}</dl>
+      ${captionsBlock(c.caption_copy, c.copy_problems)}
       ${c.variants?.length ? `<button class="ghost" data-sync>Play A/B/C together</button>` : `<p class="muted small">Kept (score ${"<"} render threshold): not rendered.</p>`}
     </div>
     <div class="variants">${vars}</div></div>`;
+}
+function captionsBlock(cc, problems) {
+  if (!cc || !Object.values(cc).some(Boolean)) return "";
+  const rows = ["tiktok","reels","shorts","x"].filter(k => cc[k]).map(k => `<dt>${k}</dt><dd>${esc(cc[k])}</dd>`).join("");
+  const pr = (problems || []).length ? `<p class="small err">${esc(problems.join("; "))}</p>` : "";
+  return `<details class="small copy" style="margin-top:8px"><summary class="muted">Captions</summary><dl>${rows}</dl>${pr}</details>`;
 }
 function bindClips() {
   document.querySelectorAll("[data-sync]").forEach(b => b.onclick = () => {
@@ -241,6 +321,86 @@ $("#export").onclick = async () => {
   catch (e) { toast(e.message, true); }
 };
 
+// brands
+let BRANDS = [];
+async function loadBrands() {
+  try { BRANDS = await api("/api/brands"); } catch { BRANDS = []; }
+  document.querySelectorAll(".brandSel").forEach(sel => {
+    sel.innerHTML = `<option value="">none</option>` + BRANDS.map(b => `<option value="${esc(b.name)}">${esc(b.name)}</option>`).join("");
+  });
+}
+$("#brand").onchange = () => {
+  const b = BRANDS.find(x => x.name === $("#brand").value);
+  $("#brandInfo").innerHTML = b ? `<span style="color:${esc(b.accent)}">■</span> ${esc(b.description || "")} · ${esc(b.font)} · watermark ${esc(b.watermark_text || "none")} (${esc(b.watermark_position)}) · captions ${esc(b.caption_preset)}`
+    + (b.missing_fonts.length ? ` <span class="err">missing fonts: ${esc(b.missing_fonts.join(", "))}</span>` : "") : "";
+};
+
+// franken
+const FK_IDS = ["a","b","c","d"];
+function srcRow(id) {
+  const d = document.createElement("div"); d.className = "srcrow";
+  d.innerHTML = `<input value="${id}" data-k="id"><input data-k="ref" placeholder="https://... or /path/video.mp4"><input data-k="start" placeholder="12:30"><input data-k="end" placeholder="15:00"><input data-k="label" placeholder="2022 bold prediction"><button class="ghost" title="remove">×</button>`;
+  d.querySelector("button").onclick = () => { if ($("#fkSources").children.length > 2) d.remove(); };
+  $("#fkSources").appendChild(d);
+}
+function recRow() {
+  const d = document.createElement("div"); d.className = "recrow";
+  d.innerHTML = `<input data-k="text" placeholder="Exchange halts withdrawals"><input data-k="date" placeholder="2025-03-02"><input data-k="source_name" placeholder="outlet"><button class="ghost" title="remove">×</button>`;
+  d.querySelector("button").onclick = () => d.remove();
+  $("#fkReceipts").appendChild(d);
+}
+srcRow("a"); srcRow("b"); recRow();
+$("#fkAddSrc").onclick = () => { const n = $("#fkSources").children.length; if (n < 4) srcRow(FK_IDS[n]); };
+$("#fkAddRec").onclick = () => { if ($("#fkReceipts").children.length < 3) recRow(); };
+const rowVals = el => Object.fromEntries([...el.querySelectorAll("input")].map(i => [i.dataset.k, i.value.trim()]));
+$("#fkSubmit").onclick = async () => {
+  const sources = [...$("#fkSources").children].map(rowVals).filter(s => s.ref).map(s => ({...s, start: s.start || null, end: s.end || null}));
+  const receipts = [...$("#fkReceipts").children].map(rowVals).filter(r => r.text).map((r, i) => ({...r, id: "r" + (i + 1)}));
+  const body = {topic:$("#fkTopic").value.trim(), sources, receipts, mock:$("#fkMock").checked};
+  if ($("#fkBrand").value) body.brand = $("#fkBrand").value;
+  if ($("#fkTransition").value) body.transition = $("#fkTransition").value;
+  if ($("#fkMin").value) body.min_seconds = +$("#fkMin").value;
+  if ($("#fkMax").value) body.max_seconds = +$("#fkMax").value;
+  if ($("#fkWatermark").value.trim()) body.watermark = $("#fkWatermark").value.trim();
+  try { const j = await api("/api/franken", body); $("#fkMsg").textContent = `queued ${j.id}; it shows below when done`; loadJobs(); }
+  catch (e) { $("#fkMsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+async function loadFranken() {
+  const list = await api("/api/franken");
+  $("#fkList").innerHTML = list.map(f => {
+    const sb = f.storyboard || {}, kit = f.post_kit || {};
+    const beats = (kit.beats || []).map(b => b.beat === "receipt"
+      ? `<tr><td>receipt</td><td colspan="2">${esc(b.receipt)} <span class="muted">${esc(b.outlet || "")} ${esc(b.date || "")}</span></td><td>${b.seconds} s</td></tr>`
+      : `<tr><td>${esc(b.beat)}</td><td>${esc(b.source_id)}</td><td>${esc(b.start_hms)}–${esc(b.end_hms)} <span class="muted">${esc((b.title || "").slice(0, 40))}</span></td><td>${(b.end - b.start).toFixed(1)} s</td></tr>`).join("");
+    return `<div class="panel franken">
+      <div>${f.video_url ? `<video src="${esc(f.video_url)}" ${f.thumb ? `poster="${esc(f.thumb)}"` : ""} controls preload="metadata" playsinline></video>` : `<div class="err small">${esc((f.errors || []).join("; "))}</div>`}</div>
+      <div><h3>${esc(sb.hook_headline || f.topic || f.run_id)}</h3>
+        <p class="muted small">${esc(f.run_id)} · ${(+f.duration || 0).toFixed(1)} s · ${f.loudness ?? "?"} LUFS · ${esc(sb.transition_type || "")} · ${esc(sb.model || "")}</p>
+        <table class="beats"><thead><tr><th>Beat</th><th>Source</th><th>Range</th><th>Length</th></tr></thead><tbody>${beats}</tbody></table>
+        ${kit.pinned_comment_bait ? `<p class="small"><b>Pinned comment:</b> ${esc(kit.pinned_comment_bait)}</p>` : ""}
+        ${captionsBlock(kit.captions, kit.problems)}
+        ${sb.reasoning ? `<p class="small muted">${esc(sb.reasoning)}</p>` : ""}</div></div>`;
+  }).join("") || `<div class="panel muted">No Franken-Clips yet.</div>`;
+}
+
+// pitch packs
+$("#ptSubmit").onclick = async () => {
+  const body = {url:$("#ptUrl").value.trim(), target_name:$("#ptTarget").value.trim(), sender:$("#ptSender").value.trim(),
+    variant:$("#ptVariant").value, mock:$("#ptMock").checked};
+  try { const j = await api("/api/pitch", body); $("#ptMsg").textContent = `queued ${j.id}; the pack shows below when done. Nothing will be sent.`; loadJobs(); }
+  catch (e) { $("#ptMsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+async function loadPacks() {
+  const packs = await api("/api/pitch");
+  $("#ptList").innerHTML = packs.map(p => `<div class="panel">
+    <h3>${esc(p.target)} <span class="muted small">· ${esc(p.episode_title || p.episode_url)} · pitch_packs/${esc(p.dir)}/ · copy: ${esc(p.copy_model)}</span></h3>
+    <div class="packclips" style="margin-top:10px">${(p.clips || []).map(c => `<div><video src="${esc(c.url)}" ${c.thumb ? `poster="${esc(c.thumb)}"` : ""} controls preload="metadata" playsinline></video>
+      <div class="small">${esc(c.file)} · ${hms(c.setup_start)}–${hms(c.payoff_end)} · ${(+c.tension_score).toFixed(1)}</div></div>`).join("")}</div>
+    ${(p.copy_problems || []).length ? `<p class="small muted">${esc(p.copy_problems.join("; "))}</p>` : ""}
+    <pre>${esc(p.pitch_dm)}</pre></div>`).join("") || `<div class="panel muted">No pitch packs yet.</div>`;
+}
+
+loadBrands();
 loadJobs(); setInterval(() => { if (!$("#tab-queue").classList.contains("hidden")) loadJobs(); }, 3000);
 </script>
 </body>

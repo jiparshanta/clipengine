@@ -16,8 +16,11 @@ The same module draws the variant B headline card and the campaign watermark.
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import re
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -37,17 +40,51 @@ IMG_EXT = (".png", ".jpg", ".jpeg", ".webp")
 NUM_RE = re.compile(r"[$€£]?\d[\d,]*(?:\.\d+)?\s*(?:%|[kKmMbB]\b|x\b|million|billion|thousand)?")
 
 
+FONT_FILES = {"black": ["ArchivoBlack-Regular.ttf", "Montserrat-ExtraBold.ttf"],
+              "bold": ["Montserrat-ExtraBold.ttf", "ArchivoBlack-Regular.ttf"],
+              "display": ["Anton-Regular.ttf", "ArchivoBlack-Regular.ttf"]}
+
+
+@dataclass(frozen=True)
+class Style:
+    """Look of every card, headline and watermark. A brand profile (v2/monetization/brands.py) builds one;
+    `use_style()` applies it to everything rendered inside the block (a context variable, so concurrent renders
+    with different brands do not mix)."""
+    accent: tuple = ACCENT
+    bg: tuple = BG
+    border: tuple = BORDER
+    text: tuple = TEXT
+    muted: tuple = MUTED
+    fonts: dict = field(default_factory=dict)        # kind -> [font file, ...] tried before the defaults
+    watermark_alpha: int = 150
+
+
+DEFAULT_STYLE = Style()
+_STYLE: contextvars.ContextVar[Style] = contextvars.ContextVar("v2_card_style", default=DEFAULT_STYLE)
+
+
+def _st() -> Style:
+    return _STYLE.get()
+
+
+@contextmanager
+def use_style(style: Style | None):
+    tok = _STYLE.set(style or DEFAULT_STYLE)
+    try:
+        yield
+    finally:
+        _STYLE.reset(tok)
+
+
 def fonts_dir() -> Path:
     from clipengine.util import FONTS
     return Path(FONTS)
 
 
 def font(kind: str, size: int) -> ImageFont.FreeTypeFont:
-    names = {"black": ["ArchivoBlack-Regular.ttf", "Montserrat-ExtraBold.ttf"],
-             "bold": ["Montserrat-ExtraBold.ttf", "ArchivoBlack-Regular.ttf"],
-             "display": ["Anton-Regular.ttf", "ArchivoBlack-Regular.ttf"]}[kind]
+    names = list(_st().fonts.get(kind) or []) + FONT_FILES[kind]
     for n in names:
-        p = fonts_dir() / n
+        p = Path(n) if Path(n).is_absolute() else fonts_dir() / n
         if p.exists():
             return ImageFont.truetype(str(p), size)
     return ImageFont.load_default(size)
@@ -88,7 +125,7 @@ def _card(w: int, h: int) -> Image.Image:
     ImageDraw.Draw(sh).rounded_rectangle((m, m + 8, m + w, m + h + 8), RADIUS, fill=(0, 0, 0, 140))
     im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(14)))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle((m, m, m + w, m + h), RADIUS, fill=BG, outline=BORDER, width=2)
+    d.rounded_rectangle((m, m, m + w, m + h), RADIUS, fill=_st().bg, outline=_st().border, width=2)
     return im
 
 
@@ -107,10 +144,10 @@ def headline_card(text: str, out: Path, width: int = 960) -> tuple[Path, int, in
     im = _card(width, h)
     d = ImageDraw.Draw(im)
     m = 24
-    d.rounded_rectangle((m + PAD, m + 26, m + PAD + 90, m + 34), 4, fill=ACCENT)
+    d.rounded_rectangle((m + PAD, m + 26, m + PAD + 90, m + 34), 4, fill=_st().accent)
     y = m + PAD + 10
     for ln in lines:
-        d.text((m + width / 2, y), ln, font=f, fill=TEXT, anchor="ma")
+        d.text((m + width / 2, y), ln, font=f, fill=_st().text, anchor="ma")
         y += lh
     return _save(im, out)
 
@@ -139,10 +176,10 @@ def stat_card(query: str, out: Path, width: int = 820) -> tuple[Path, int, int]:
     im = _card(width, h)
     d = ImageDraw.Draw(im)
     m = 24
-    d.text((m + width / 2, m + PAD), num, font=fn, fill=ACCENT, anchor="ma")
+    d.text((m + width / 2, m + PAD), num, font=fn, fill=_st().accent, anchor="ma")
     y = m + PAD + num_h + 18
     for ln in lines if label else []:
-        d.text((m + width / 2, y), ln, font=fl, fill=TEXT, anchor="ma")
+        d.text((m + width / 2, y), ln, font=fl, fill=_st().text, anchor="ma")
         y += lh
     return _save(im, out)
 
@@ -166,15 +203,15 @@ def chart_card(query: str, out: Path, width: int = 820) -> tuple[Path, int, int]
     m = 24
     y = m + PAD
     for ln in lines:
-        d.text((m + PAD, y), ln, font=fl, fill=TEXT)
+        d.text((m + PAD, y), ln, font=fl, fill=_st().text)
         y += int(fl.size * 1.2)
     y += 20
     fv = font("bold", 36)
     full = width - 2 * PAD - 200
     for v, n in zip(vals, nums):
         bw = max(12, int(full * v / max(vals)))
-        d.rounded_rectangle((m + PAD, y, m + PAD + bw, y + bar_h), 12, fill=ACCENT if v == max(vals) else MUTED)
-        d.text((m + PAD + bw + 18, y + bar_h / 2), n, font=fv, fill=TEXT, anchor="lm")
+        d.rounded_rectangle((m + PAD, y, m + PAD + bw, y + bar_h), 12, fill=_st().accent if v == max(vals) else _st().muted)
+        d.text((m + PAD + bw + 18, y + bar_h / 2), n, font=fv, fill=_st().text, anchor="lm")
         y += bar_h + gap
     return _save(im, out)
 
@@ -186,10 +223,10 @@ def text_card(query: str, out: Path, width: int = 860) -> tuple[Path, int, int]:
     im = _card(width, h)
     d = ImageDraw.Draw(im)
     m = 24
-    d.rectangle((m + 18, m + PAD, m + 24, m + h - PAD), fill=ACCENT)
+    d.rectangle((m + 18, m + PAD, m + 24, m + h - PAD), fill=_st().accent)
     y = m + PAD
     for ln in lines:
-        d.text((m + width / 2, y), ln, font=f, fill=TEXT, anchor="ma")
+        d.text((m + width / 2, y), ln, font=f, fill=_st().text, anchor="ma")
         y += lh
     return _save(im, out)
 
@@ -204,11 +241,11 @@ def tweet_card(query: str, out: Path, width: int = 880, handle: str = "") -> tup
     m = 24
     y = m + PAD
     if handle:
-        d.ellipse((m + PAD, y, m + PAD + 36, y + 36), fill=ACCENT)
-        d.text((m + PAD + 50, y + 18), handle, font=fh, fill=MUTED, anchor="lm")
+        d.ellipse((m + PAD, y, m + PAD + 36, y + 36), fill=_st().accent)
+        d.text((m + PAD + 50, y + 18), handle, font=fh, fill=_st().muted, anchor="lm")
         y += 50
     for ln in lines:
-        d.text((m + PAD, y), ln, font=f, fill=TEXT)
+        d.text((m + PAD, y), ln, font=f, fill=_st().text)
         y += lh
     return _save(im, out)
 
@@ -243,7 +280,7 @@ def image_card(query: str, img_path: Path, out: Path, width: int = 760) -> tuple
     d = ImageDraw.Draw(im)
     y = m + PAD + src.height + 18
     for ln in lines:
-        d.text((m + width / 2, y), ln, font=fl, fill=TEXT, anchor="ma")
+        d.text((m + width / 2, y), ln, font=fl, fill=_st().text, anchor="ma")
         y += lh
     return _save(im, out)
 
@@ -254,7 +291,7 @@ def watermark(text: str, out: Path) -> tuple[Path, int, int]:
     im = Image.new("RGBA", (w, 56), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.text((18 + 2, 28 + 2), text, font=f, fill=(0, 0, 0, 120), anchor="lm")
-    d.text((18, 28), text, font=f, fill=(255, 255, 255, 150), anchor="lm")
+    d.text((18, 28), text, font=f, fill=(255, 255, 255, _st().watermark_alpha), anchor="lm")
     return _save(im, out)
 
 

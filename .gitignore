@@ -72,3 +72,6 @@ retention_report.md
 *.wav
 *.m4a
 *.part
+# v2 addendum: local watchlist and pitch packs (client-facing files, never committed)
+/sources.yaml
+/pitch_packs/

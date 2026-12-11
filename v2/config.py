@@ -93,6 +93,7 @@ class Settings:
     queue_dir: Path = field(default_factory=lambda: Path(os.environ.get("V2_QUEUE_DIR") or (REPO / "v2" / "queue")))
     analytics_db: Path = field(default_factory=lambda: Path(os.environ.get("V2_ANALYTICS_DB") or (REPO / "analytics.db")))
     proof_assets: Path = field(default_factory=lambda: Path(os.environ.get("V2_PROOF_ASSETS") or (REPO / "assets" / "proof")))
+    pitch_dir: Path = field(default_factory=lambda: Path(os.environ.get("V2_PITCH_DIR") or (REPO / "pitch_packs")))
     dashboard_port: int = field(default_factory=lambda: _i("V2_DASHBOARD_PORT", 8770))
 
     @property

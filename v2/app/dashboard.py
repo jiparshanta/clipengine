@@ -1,8 +1,10 @@
 """Local dashboard: FastAPI on 127.0.0.1 plus one static page (`static/index.html`).
 
-Queue (submit URLs/paths, watch job stages and live chunks), Clips (A/B/C players side by side with tension_score and
-setup/climax/payoff timestamps), Metrics (log posts and retention numbers) and Feedback Export (retention_report.md).
-It never posts or uploads anything. Mutating requests need the `X-V2: 1` header, so another website open in the same
+Queue (submit URLs/paths with a brand profile and subtitle language, watch job stages and live chunks), Clips (A/B/C
+players side by side with tension_score, setup/climax/payoff timestamps, comment bait and captions), Franken-Clip
+(storyboard builder), Pitch packs (one click: clip a target's latest episode and write pitch_dm.txt), Metrics (log
+posts and retention numbers) and Feedback Export (retention_report.md).
+It never posts, uploads or sends anything: pitch packs are files on disk. Mutating requests need the `X-V2: 1` header, so another website open in the same
 browser cannot drive it (a custom header forces a CORS preflight this server never answers)."""
 from __future__ import annotations
 
@@ -13,13 +15,17 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 
 from ..config import Settings
+from ..monetization import brands
+from ..pipeline.inject_context import fonts_dir
 from ..schemas import CampaignBrief
+from ..sourcing import localize
 from . import analytics, feedback
 from .queue import JobQueue
 
 STATIC = Path(__file__).parent / "static"
 MEDIA_TYPES = {".mp4": "video/mp4", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
-               ".json": "application/json", ".md": "text/markdown", ".ass": "text/plain", ".jsonl": "text/plain"}
+               ".json": "application/json", ".md": "text/markdown", ".ass": "text/plain", ".jsonl": "text/plain",
+               ".srt": "text/plain", ".txt": "text/plain"}
 
 
 def _read_json(p: Path, default=None):
@@ -61,10 +67,123 @@ def create_app(settings: Settings, queue: JobQueue | None = None) -> FastAPI:
             brief = brief.model_copy(update=upd)
         except Exception as e:
             raise HTTPException(400, f"campaign brief: {e}")
+        opts = _run_options(body)
         made = [q.submit(r, brief, start=body.get("start") or None, end=body.get("end") or None,
                          chat=body.get("chat") or None, mock=True if body.get("mock") else None,
-                         max_render=int(body["max_render"]) if body.get("max_render") else None) for r in refs]
+                         max_render=int(body["max_render"]) if body.get("max_render") else None,
+                         options=opts, origin="dashboard") for r in refs]
         return made
+
+    def _run_options(body: dict) -> dict:
+        opts = {}
+        if body.get("brand"):
+            if body["brand"] not in brands.load_profiles():
+                raise HTTPException(400, f"unknown brand profile {body['brand']!r}")
+            opts["brand"] = body["brand"]
+        for k in ("translate_to", "source_lang"):
+            if body.get(k):
+                try:
+                    opts[k] = localize.check_lang(str(body[k]).strip())
+                except ValueError as e:
+                    raise HTTPException(400, f"{k}: {e}")
+        return opts
+
+    # ---------------------------------------------------------------- brands, franken, pitch packs
+    @app.get("/api/brands")
+    def brand_list():
+        out = []
+        for name, p in brands.load_profiles().items():
+            out.append({"name": name, "description": p.description, "font": p.font, "accent": p.accent,
+                        "watermark_text": p.watermark_text, "watermark_position": p.watermark_position,
+                        "caption_preset": p.caption_preset, "missing_fonts": p.missing_fonts(fonts_dir())})
+        return out
+
+    @app.post("/api/franken")
+    def franken_submit(body: dict = Body(...)):
+        from ..pipeline.franken_clip import FrankenRequest, _brief
+        mock = bool(body.pop("mock", False))
+        try:
+            req = FrankenRequest.model_validate(body)
+            if req.brand and req.brand not in brands.load_profiles():
+                raise ValueError(f"unknown brand profile {req.brand!r}")
+        except Exception as e:
+            raise HTTPException(400, f"storyboard request: {e}")
+        return q.submit(req.sources[0].ref, _brief(req), kind="franken", mock=True if mock else None,
+                        options=json.loads(req.model_dump_json()), origin="dashboard")
+
+    @app.get("/api/franken")
+    def franken_list():
+        root = settings.output_dir / "franken"
+        out = []
+        if root.exists():
+            for d in sorted((x for x in root.iterdir() if x.is_dir()), key=lambda p: p.stat().st_mtime, reverse=True)[:100]:
+                r = _read_json(d / "result.json")
+                if not r:
+                    continue
+                sb = _read_json(d / "storyboard.json", {})
+                kit = _read_json(d / "franken.post_kit.json", {})
+                out.append({**r, "topic": (_read_json(d / "request.json", {}) or {}).get("topic"),
+                            "video_url": f"/franken-media/{d.name}/franken.mp4" if (d / "franken.mp4").is_file() else None,
+                            "thumb": f"/franken-media/{d.name}/franken.jpg" if (d / "franken.jpg").is_file() else None,
+                            "storyboard": sb, "post_kit": kit})
+        return out
+
+    @app.post("/api/pitch")
+    def pitch_submit(body: dict = Body(...)):
+        from ..monetization import trojan_horse
+        from ..schemas import VARIANT_KINDS
+        url, target = (body.get("url") or "").strip(), (body.get("target_name") or "").strip()
+        if not url or not target:
+            raise HTTPException(400, "give the episode/channel URL and the target's name")
+        try:
+            slug = trojan_horse.slug(target)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        variant = body.get("variant") or "B_headline"
+        if variant not in VARIANT_KINDS:
+            raise HTTPException(400, f"variant must be one of {', '.join(VARIANT_KINDS)}")
+        return q.submit(url, CampaignBrief(campaign_id=f"pitch_{slug}"[:40]), kind="pitch",
+                        start=body.get("start") or None, end=body.get("end") or None,
+                        mock=True if body.get("mock") else None, origin="dashboard",
+                        options={"target_name": target, "sender": (body.get("sender") or "").strip() or None,
+                                 "variant": variant})
+
+    @app.get("/api/pitch")
+    def pitch_list():
+        root = settings.pitch_dir
+        out = []
+        if root.exists():
+            for d in sorted((x for x in root.iterdir() if x.is_dir()), key=lambda p: p.stat().st_mtime, reverse=True)[:100]:
+                pk = _read_json(d / "pitch_pack.json")
+                if not pk:
+                    continue
+                dm = d / "pitch_dm.txt"
+                for c in pk.get("clips", []):
+                    c["url"] = f"/pitch-media/{d.name}/{c['file']}"
+                    thumb = (d / c["file"]).with_suffix(".jpg")
+                    c["thumb"] = f"/pitch-media/{d.name}/{thumb.name}" if thumb.is_file() else None
+                out.append({**pk, "dir": d.name, "pitch_dm": dm.read_text() if dm.is_file() else ""})
+        return out
+
+    def _file_under(root: Path, sub: str, path: str) -> Path:
+        base = root.resolve()
+        d = (base / sub).resolve()
+        if d.parent != base or not d.is_dir():
+            raise HTTPException(404, "not found")
+        f = (d / path).resolve()
+        if d not in f.parents or not f.is_file() or f.suffix.lower() not in MEDIA_TYPES:
+            raise HTTPException(404, "not found")
+        return f
+
+    @app.get("/franken-media/{run_id}/{path:path}")
+    def franken_media(run_id: str, path: str):
+        f = _file_under(settings.output_dir / "franken", run_id, path)
+        return FileResponse(f, media_type=MEDIA_TYPES[f.suffix.lower()])
+
+    @app.get("/pitch-media/{slug}/{path:path}")
+    def pitch_media(slug: str, path: str):
+        f = _file_under(settings.pitch_dir, slug, path)
+        return FileResponse(f, media_type=MEDIA_TYPES[f.suffix.lower()])
 
     @app.post("/api/jobs/{job_id}/cancel")
     def cancel(job_id: str):
@@ -127,6 +246,19 @@ def create_app(settings: Settings, queue: JobQueue | None = None) -> FastAPI:
                 except ValueError:
                     v["thumb"] = None
                 v["variant_id"] = f"{run_id}/{c['clip_id']}/{v['kind']}"
+                for key in ("post_kit",):
+                    pk = Path(v.get(key) or "")
+                    try:
+                        v[key + "_url"] = f"/media/{run_id}/{pk.resolve().relative_to(d).as_posix()}" if pk.is_file() else None
+                    except ValueError:
+                        v[key + "_url"] = None
+                subs = v.get("subtitles") or {}
+                v["subtitle_urls"] = {}
+                for ext, sp in subs.items():
+                    try:
+                        v["subtitle_urls"][ext] = f"/media/{run_id}/{Path(sp).resolve().relative_to(d).as_posix()}"
+                    except ValueError:
+                        pass
                 v["posts"] = analytics.posts(settings.analytics_db, v["variant_id"])
         m["scores"] = _read_json(d / "scores.json", [])
         return m

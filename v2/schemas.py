@@ -13,6 +13,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 MAX_HEADLINE_WORDS = 7
+MAX_BAIT_WORDS = 25
+CAPTION_LIMITS = {"tiktok": 2200, "reels": 2200, "shorts": 100, "x": 280}   # characters, platform hard limits
 OverlayType = Literal["stat_card", "headline_card", "logo_card", "image", "tweet_card", "chart_card"]
 VariantKind = Literal["A_result_first", "B_headline", "C_cold_open"]
 VARIANT_KINDS: tuple[str, ...] = ("A_result_first", "B_headline", "C_cold_open")
@@ -34,6 +36,8 @@ class CampaignBrief(BaseModel):
     banned_words: list[str] = Field(default_factory=list)
     platforms: list[str] = Field(default_factory=lambda: ["tiktok", "instagram", "youtube"])
     talent: list[str] = Field(default_factory=list)               # names the hooks may use
+    brand_profile: str | None = None                              # v2/monetization/brand_profiles.yaml key
+    caption_language: str | None = None                           # language of captions/post copy, e.g. "en"
     notes: str = ""
     v1: dict[str, Any] | None = None                              # full v1 brief dict when converted from YAML
 
@@ -141,6 +145,14 @@ class GeminiCue(BaseModel):
     overlay_type: OverlayType
 
 
+class CaptionCopy(BaseModel):
+    """Platform-ready post captions (hashtags included). `shorts` is the YouTube Shorts title."""
+    tiktok: str = ""
+    reels: str = ""
+    shorts: str = ""
+    x: str = ""
+
+
 class GeminiClipScore(BaseModel):
     """The exact JSON shape requested from Gemini (response_schema). No validators here on purpose:
     the API's schema subset is small; validation happens in ClipScore."""
@@ -153,6 +165,8 @@ class GeminiClipScore(BaseModel):
     loop_possible: bool
     loop_bridge_note: str
     reasoning: str
+    pinned_comment_bait: str
+    caption_copy: CaptionCopy
 
 
 class VisualProofCue(BaseModel):
@@ -176,6 +190,31 @@ class ClipScore(BaseModel):
     reasoning: str = ""
     model: str = ""
     headline_problems: list[str] = Field(default_factory=list)   # grounding guard notes (headline was replaced)
+    pinned_comment_bait: str = ""                                # open question to pin under the post
+    caption_copy: CaptionCopy = Field(default_factory=CaptionCopy)
+    copy_problems: list[str] = Field(default_factory=list)       # banned words etc. found in bait/captions
+
+    @field_validator("pinned_comment_bait")
+    @classmethod
+    def _bait(cls, v: str) -> str:
+        v = re.sub(r"\s+", " ", (v or "").strip().strip('"').strip())
+        if not v:
+            return v
+        if len(v.split()) > MAX_BAIT_WORDS:
+            raise ValueError(f"pinned_comment_bait has {len(v.split())} words (max {MAX_BAIT_WORDS})")
+        if not v.endswith("?"):
+            v = v.rstrip(".!") + "?"
+        return v
+
+    @field_validator("caption_copy")
+    @classmethod
+    def _captions(cls, v: CaptionCopy) -> CaptionCopy:
+        for k, lim in CAPTION_LIMITS.items():
+            t = re.sub(r"[ \t]+", " ", (getattr(v, k) or "")).strip()
+            if len(t) > lim:
+                raise ValueError(f"caption_copy.{k} is {len(t)} characters (max {lim})")
+            setattr(v, k, t)
+        return v
 
     @field_validator("hook_headline")
     @classmethod
@@ -210,13 +249,19 @@ class ClipScore(BaseModel):
     @classmethod
     def from_gemini(cls, raw: GeminiClipScore | dict, cand: Candidate, model: str = "") -> "ClipScore":
         g = raw if isinstance(raw, GeminiClipScore) else GeminiClipScore.model_validate(raw)
+        if not g.pinned_comment_bait.strip():
+            raise ValueError("pinned_comment_bait is empty")
+        empty = [k for k in CAPTION_LIMITS if not getattr(g.caption_copy, k).strip()]
+        if empty:
+            raise ValueError(f"caption_copy is missing {', '.join(empty)}")
         o = cand.start
         return cls(candidate_id=cand.id, window_start=cand.start, window_end=cand.end,
                    tension_score=round(float(g.tension_score), 2), setup_start=o + g.setup_start,
                    climax_start=o + g.climax_start, payoff_end=o + g.payoff_end, hook_headline=g.hook_headline,
                    visual_proof_cues=[VisualProofCue(timestamp=o + c.timestamp, query=c.query, overlay_type=c.overlay_type)
                                       for c in g.visual_proof_cues],
-                   loop_possible=g.loop_possible, loop_bridge_note=g.loop_bridge_note, reasoning=g.reasoning, model=model)
+                   loop_possible=g.loop_possible, loop_bridge_note=g.loop_bridge_note, reasoning=g.reasoning, model=model,
+                   pinned_comment_bait=g.pinned_comment_bait, caption_copy=g.caption_copy.model_copy())
 
 
 # --------------------------------------------------------------------------- overlays + render
@@ -260,3 +305,5 @@ class VariantResult(BaseModel):
     ffmpeg_ok: bool = True
     error: str | None = None
     loudness: float | None = None                                   # integrated LUFS of the delivered file
+    post_kit: str | None = None                                     # <clip>_<kind>.post_kit.json next to the mp4
+    subtitles: dict[str, str] = Field(default_factory=dict)          # {"srt": path, "ass": path} (translated runs)

@@ -48,7 +48,7 @@ def test_build_overlays_writes_manifest_with_2_5s_cards(tmp_path):
                                 "hook_headline": "It went from 40 to 400",
                                 "visual_proof_cues": [{"timestamp": 31, "query": "40 to 400 users", "overlay_type": "chart_card"},
                                                       {"timestamp": 45, "query": "  ", "overlay_type": "stat_card"}],
-                                "loop_possible": False, "loop_bridge_note": "", "reasoning": ""}, cand)
+                                "loop_possible": False, "loop_bridge_note": "", "reasoning": "", "pinned_comment_bait": "Was he right to walk away?", "caption_copy": {"tiktok": "He walked away #startup #founder", "reels": "He walked away. #startup", "shorts": "He walked away #shorts", "x": "He walked away."}}, cand)
     ov = ic.build_overlays(sc, tmp_path / "ov", seconds=2.5)
     assert len(ov.items) == 1                                # the empty query is skipped
     it = ov.items[0]

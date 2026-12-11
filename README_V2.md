@@ -87,6 +87,51 @@ The variants: **A** opens on 2.5 s of the climax, rewinds, then plays the clip f
 
 Proof cards: stat, headline, tweet and chart cards are drawn locally. Logo and image cues use a file from `assets/proof/` whose name matches the cue (for example `assets/proof/openai.png` for "OpenAI revenue"). Nothing is scraped from the web, so put approved logos and screenshots there yourself; a cue with no matching file falls back to a text card.
 
+## Comment engineering and post kits
+
+Every clip's score now carries `pinned_comment_bait` (one question, at most 25 words, that invites a reply) and `caption_copy` (TikTok, Reels and Shorts up to 100 characters, X up to 280). Next to each rendered mp4, `<clip>.post_kit.json` holds the headline, the four captions with the brief's required tags added, the pinned comment and the source timestamps, ready to paste.
+
+## Brand profiles
+
+`v2/monetization/brand_profiles.yaml` defines `founder_war_stories`, `ai_cyber_alpha` and `campaign_burner_1`: font, accent colour, watermark text and position, and caption style. Use one with `--brand <name>` on a run (or the Brand select in the dashboard); `python -m v2.run brands` lists them and any font files that are missing.
+
+## Translated subtitles
+
+```bash
+python -m v2.run --url <video> --campaign c1 --translate-to es [--source-lang de]
+```
+
+The scorer model rewrites each spoken line as natural, punchy speech in the target language, sized to how long the speaker takes to say it. Each line is then split into short cues timed to the original words, so the subtitles follow the speaker's cadence. Each variant gets `<variant>.<lang>.srt` and `.ass` beside it, and the `.ass` track is the one burned in. Without an API key the mock marks lines as `[es] ...` so a dry run shows the track is the translated one.
+
+## Hidden Alpha Radar (watchlist)
+
+```bash
+cp v2/sourcing/sources.example.yaml sources.yaml       # git-ignored; put your feeds and channels in it
+python -m v2.run monitor --watchlist sources.yaml --dry-run    # what would be queued
+python -m v2.run monitor --watchlist sources.yaml --run        # poll every 15 minutes and work the queue
+```
+
+Sources can be RSS/Atom feeds, YouTube channels, Twitch or Kick channels (past broadcasts) and X Spaces links. Each poll queues items it has not seen, with the source's campaign, niche, brand and translation settings. Live or upcoming items wait until their replay is up; items older than `max_age_hours` and audio-only enclosures are skipped. The first poll of a new source queues only its newest `backfill` items, so adding a channel doesn't queue its whole back catalogue. State is kept in `v2/queue/alpha/state.json`.
+
+## Franken-clips (multi-source storyboards)
+
+```bash
+python -m v2.run franken --topic "The 2022 prediction that came true" \
+  --source "a=https://www.youtube.com/watch?v=...@12:30-14:00|2022 claim" \
+  --source "b=https://www.youtube.com/watch?v=...@3:10-4:20|2026 interview" \
+  --receipt "Company X triples revenue|Dec 2026|Example News" --brand founder_war_stories
+```
+
+Or `--request storyboard.json` with the same fields. Two to four source excerpts and up to three receipts go to the scorer model, which returns a storyboard: `setup_clip`, `receipt_overlay`, up to two bridge clips, `payoff_clip` and `transition_type` (cut or whoosh). Cuts are snapped to word boundaries, the total is held to 40-55 seconds, and the receipt is drawn as a headline card over a blurred still. The beats are stitched into one 1080x1920 video at −14 LUFS with a whoosh at each seam when chosen. Output: `output/franken/<run_id>/franken.mp4`, `franken.post_kit.json` and `storyboard.json`.
+
+## Trojan Horse pitch packs
+
+```bash
+python -m v2.monetization.trojan_horse --url "<podcast episode, channel or feed URL>" --target-name "Jane Example" --sender "Your name"
+```
+
+Takes the newest finished episode, renders the top 3 clips without any watermark or brand, and writes `pitch_packs/<target>/`: the three mp4s (with thumbnails and post kits), `pitch_dm.txt` (a short DM and an email version that cite each clip's timestamp and offer a monthly retainer, with no invented numbers, links or hype words) and `pitch_pack.json`. **Nothing is sent.** You read the pack and send it yourself. `pitch_packs/` is git-ignored.
+
 ## Live mode
 
 ```bash
@@ -109,6 +154,9 @@ It runs on localhost only and works the queue in the background.
 
 - **Queue:** submit sources, watch each job's stage, cancel, and see live chunks.
 - **Clips:** per run, each clip's tension score, headline, setup/climax/payoff timestamps and proof cues, with A, B and C playing side by side ("Play A/B/C together"), the compliance result, and a form to log where a variant was posted.
+- **Brand / translation:** the Queue form has a Brand select and translate-to and source-language fields.
+- **Franken-Clip:** a storyboard builder (2-4 source rows with time ranges, receipts, brand, transition, length) and the finished franken-clips with their beats table and post kit.
+- **Pitch packs:** URL, target name and your name, then **Generate Trojan Horse Pitch Pack**; finished packs show the clips and `pitch_dm.txt`. Nothing is sent from the dashboard.
 - **Metrics:** log views, 3-second hold, average % viewed and payout per post, then **Feedback Export**.
 
 ## Analytics and the feedback loop
@@ -130,7 +178,7 @@ Feedback Export writes `output/retention_report.md`: medians by hook variant, te
 pytest v2/tests -q
 ```
 
-The suite covers the scout, the schemas, the ffmpeg command builders, URL handling, chat spikes, proof cards, the hook renderer, the Gemini client (fallback, retry, repair, cache), live chunking, the app layer, and a mocked-Gemini end-to-end dry run that renders all three variants with no ffmpeg errors and checks loudness. It needs ffmpeg but no API key and no network.
+The suite covers the scout, the schemas, the ffmpeg command builders, URL handling, chat spikes, proof cards, the hook renderer, the Gemini client (fallback, retry, repair, cache), live chunking, brand profiles, comment copy, translated subtitles, the watchlist monitor, franken-clip storyboards and renders, pitch packs, the app layer, and a mocked-Gemini end-to-end dry run that renders all three variants with no ffmpeg errors and checks loudness. It needs ffmpeg but no API key and no network.
 
 ## Settings
 

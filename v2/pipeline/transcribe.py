@@ -111,9 +111,10 @@ def _segments_from_words(words: list[dict], max_gap: float = 0.8, max_words: int
 class WhisperTranscriber:
     name = "whisper"
 
-    def __init__(self, model_name: str = "small.en", vocab: str = ""):
+    def __init__(self, model_name: str = "small.en", vocab: str = "", language: str | None = None):
         self.model_name = model_name
         self.vocab = vocab.strip()
+        self.language = language          # None = autodetect (multilingual models)
 
     def _model(self):
         if self.model_name not in _MODELS:
@@ -127,16 +128,21 @@ class WhisperTranscriber:
 
     def window(self, wav: str, wav_offset: float, start: float, end: float, cache_dir: Path) -> dict:
         cache_dir.mkdir(parents=True, exist_ok=True)
-        cache = cache_dir / f"words_{start:.1f}-{end:.1f}_{self.model_name.replace('/', '_')}.json"
+        tag = self.model_name.replace('/', '_') + (f"_{self.language}" if self.language else "")
+        cache = cache_dir / f"words_{start:.1f}-{end:.1f}_{tag}.json"
         if cache.exists():
             return json.loads(cache.read_text())
         audio = read_wav_slice(wav, wav_offset, start, end)
         if len(audio) < 16000:
             return {"model": self.model_name, "segments": []}
-        prompt = PROMPT + (f" Names: {self.vocab}." if self.vocab else "")
+        english = self.model_name.endswith(".en") or (self.language or "").startswith("en")
+        if english:
+            prompt = PROMPT + (f" Names: {self.vocab}." if self.vocab else "")
+        else:   # an English priming sentence would pull a multilingual model towards English
+            prompt = self.vocab or None
         segs_iter, info = self._model().transcribe(audio, word_timestamps=True, vad_filter=True, beam_size=1,
                                                    initial_prompt=prompt, hotwords=self.vocab or None,
-                                                   condition_on_previous_text=False)
+                                                   language=self.language, condition_on_previous_text=False)
         segments = []
         for s in segs_iter:
             words = [{"word": w.word, "start": round(w.start, 3), "end": round(w.end, 3),
@@ -147,7 +153,13 @@ class WhisperTranscriber:
         return d
 
 
-def make(kind: str, model_name: str = "small.en", vocab: str = "", fixture: str | None = None) -> Transcriber:
+def multilingual(model_name: str) -> str:
+    """The multilingual sibling of an English-only whisper model (small.en -> small)."""
+    return model_name[:-3] if model_name.endswith(".en") else model_name
+
+
+def make(kind: str, model_name: str = "small.en", vocab: str = "", fixture: str | None = None,
+         language: str | None = None) -> Transcriber:
     if fixture:
         return FixtureTranscriber(fixture)
     if kind == "none":
@@ -157,4 +169,4 @@ def make(kind: str, model_name: str = "small.en", vocab: str = "", fixture: str 
     except ImportError:
         log.warn("faster-whisper is not installed: captions and hook grounding are off (pip install faster-whisper)")
         return NullTranscriber()
-    return WhisperTranscriber(model_name, vocab)
+    return WhisperTranscriber(model_name, vocab, language)

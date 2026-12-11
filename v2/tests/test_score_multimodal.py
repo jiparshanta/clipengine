@@ -18,7 +18,7 @@ def good(**kw):
     d = {"tension_score": 8.7, "setup_start": 0.5, "climax_start": 4.5, "payoff_end": 40.0,
          "hook_headline": "They fired me from my company",
          "visual_proof_cues": [{"timestamp": 5.0, "query": "fired by the board", "overlay_type": "headline_card"}],
-         "loop_possible": False, "loop_bridge_note": "", "reasoning": "betrayal then comeback"}
+         "loop_possible": False, "loop_bridge_note": "", "reasoning": "betrayal then comeback", "pinned_comment_bait": "Was he right to walk away?", "caption_copy": {"tiktok": "He walked away #startup #founder", "reels": "He walked away. #startup", "shorts": "He walked away #shorts", "x": "He walked away."}}
     d.update(kw)
     return d
 
