@@ -33,7 +33,7 @@ header{padding:20px 28px;border-bottom:1px solid #262a33}h1{margin:0 0 4px;font-
 button{background:#2b2f39;color:var(--fg);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}button:hover{background:#3a3f4c}
 details summary{cursor:pointer;color:var(--mut)}ul.checks{list-style:none;padding:0;margin:6px 0}ul.checks li{padding:3px 0;border-bottom:1px dashed #23262e}
 .kv{font-size:12px;color:var(--mut)}.opts{display:flex;flex-direction:column;gap:4px;background:#12141a;border-radius:8px;padding:8px}
-.opt{display:flex;gap:6px;align-items:center;cursor:pointer}.custom{flex:1;background:#0f1115;color:var(--fg);border:1px solid #2b2f39;border-radius:6px;padding:4px 6px}a{color:#93c5fd}table{border-collapse:collapse}td{padding:2px 10px 2px 0}
+.opt{display:flex;gap:6px;align-items:center;cursor:pointer}.custom{flex:1;background:#0f1115;color:var(--fg);border:1px solid #2b2f39;border-radius:6px;padding:4px 6px}.take{display:flex;flex-direction:column;gap:6px;background:#12141a;border-radius:8px;padding:8px;margin:6px 0}.orig{font-size:12px}a{color:#93c5fd}table{border-collapse:collapse}td{padding:2px 10px 2px 0}
 """
 
 JS = """
@@ -56,7 +56,7 @@ const RUN=(location.pathname.match(new RegExp('/runs/([^/]+)/'))||[])[1]||'';
 let CUR=null;
 function openViewer(clip,src,title){CUR=clip;const m=document.getElementById('viewer');m.classList.add('on');
   const v=document.getElementById('mv');v.src=src;v.play().catch(()=>{});document.getElementById('mtitle').textContent=title;
-  document.getElementById('chatlog').innerHTML='';document.getElementById('chatin').style.display=SERVED&&RUN?'flex':'none';
+  document.getElementById('chatlog').innerHTML='';document.getElementById('chatin').style.display=SERVED&&RUN?'flex':'none';document.getElementById('takebox').style.display=SERVED&&RUN?'flex':'none';
   document.getElementById('nochat').style.display=SERVED&&RUN?'none':'block';loadVers()}
 function closeViewer(){document.getElementById('viewer').classList.remove('on');document.getElementById('mv').pause();if(CHANGED)location.reload()}
 let CHANGED=false;
@@ -72,6 +72,21 @@ async function sendEdit(ev){ev.preventDefault();const i=document.getElementById(
   try{const j=await post('/api/clip/edit',{message:t});document.getElementById('chatlog').lastChild.remove();say(j.reply||j.error||'done','bot');
     if(j.ok){CHANGED=true;setSrc(j.url);showVers(j.versions)}}catch(e){say('error: '+e.message,'bot')}finally{b.disabled=false}}
 async function pickVer(v){const j=await post('/api/clip/undo',{v:v===undefined?'':v});say(j.reply,'bot');if(j.ok){CHANGED=true;setSrc(j.url);showVers(j.versions)}}
+let REC=null,CHUNKS=[];
+async function recTake(b){if(REC&&REC.state==='recording'){REC.stop();return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});CHUNKS=[];REC=new MediaRecorder(st);
+    REC.ondataavailable=e=>CHUNKS.push(e.data);
+    REC.onstop=()=>{st.getTracks().forEach(t=>t.stop());b.textContent='Record again';document.getElementById('takeadd').disabled=false;
+      document.getElementById('takeprev').src=URL.createObjectURL(new Blob(CHUNKS,{type:REC.mimeType}));document.getElementById('takeprev').style.display='block'};
+    REC.start();b.textContent='Stop';setTimeout(()=>{if(REC.state==='recording')REC.stop()},20000)}
+  catch(e){say('Microphone not available: '+e.message,'bot')}}
+async function addTake(btn){if(!CHUNKS.length)return;btn.disabled=true;say('Adding your take…','bot');
+  const blob=new Blob(CHUNKS,{type:REC.mimeType});const buf=new Uint8Array(await blob.arrayBuffer());let s='';
+  for(let i=0;i<buf.length;i+=32768)s+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));
+  const ext=(REC.mimeType.match(/audio\\/(\\w+)/)||[0,'webm'])[1].replace('mpeg','mp3');
+  try{const j=await post('/api/clip/take',{audio:btoa(s),ext,mode:document.getElementById('takemode').value,text:document.getElementById('taketext').value});
+    document.getElementById('chatlog').lastChild.remove();say(j.reply||j.error,'bot');if(j.ok){CHANGED=true;setSrc(j.url);showVers(j.versions)}}
+  catch(e){say('error: '+e.message,'bot')}finally{btn.disabled=false}}
 function dl(){const b=new Blob([JSON.stringify(PICKS,null,1)],{type:'application/json'});const a=document.createElement('a');
   a.href=URL.createObjectURL(b);a.download='picks.json';a.click()}
 """
@@ -113,6 +128,21 @@ def build(run_dir: Path) -> Path:
         lane_badge = (f"<span class='badge {_e(cw['lane'])}' title='{_e(CR.describe(cw))}'>"
                       f"{'SPRINT' if cw['lane'] == 'sprint' else 'DEEP CUT'}</span>"
                       f"<span class=kv>crowd {cw.get('crowd_p', 0):.0%}</span>") if cw.get("lane") else ""
+        og = c.get("originality") or {}
+        og_html = ""
+        if og:
+            fixes = "".join(f"<li>{_e(it['label'])}: <span class=mut>{_e(it['fix'])}</span></li>"
+                            for it in og.get("items", []) if it.get("ok") is False)
+            warn = "".join(f"<li><span class='badge FAIL'>REUSED</span> {_e(w)}</li>" for w in og.get("warnings", []))
+            lvl = {"original": "PASS", "thin": "WARN"}.get(og.get("level"), "FAIL")
+            og_html = (f"<details class=orig {'open' if og.get('warnings') else ''}><summary>Originality "
+                       f"<span class='badge {lvl}'>{og.get('score')}/100 {_e(og.get('level'))}</span></summary>"
+                       f"<ul class=checks>{warn}{fixes or '<li>Nothing to add.</li>'}</ul></details>")
+        acc = c.get("account_exports") or []
+        if acc:
+            og_html += "<div class=kv>Per-account cuts: " + " · ".join(
+                f"<a href='{_e(Path(x['path']).relative_to(run_dir).as_posix())}' download>{_e(x['account'])}</a>"
+                for x in acc if x.get("path") and Path(x["path"]).is_relative_to(run_dir)) + "</div>"
         k = re.sub(r"[^A-Za-z0-9_]", "_", Path(c["path"]).stem)  # unique per variant (clip_01_A / clip_01_B)
         opts = c.get("hook_options") or [{"text": c["title"], "source": c.get("title_source"), "pattern": ""}]
         texts = [o["text"] for o in opts]
@@ -141,6 +171,7 @@ def build(run_dir: Path) -> Path:
  <div class=kv>source {_e(c['source_ts'])} · heuristic {c['heuristic']:.3f} · {src_link}</div>
  <textarea id={cid}>{_e(c['caption'])}</textarea><div class=row><button onclick="cp('{cid}',this)">Copy caption</button>
  <a href='{_e(rel)}' download>Download</a></div>
+ {og_html}
  <details {'open' if comp.get('status')=='FAIL' else ''}><summary>Compliance checklist</summary><ul class=checks>{checks}</ul></details>
  <details><summary>Rejected hooks ({len(rej)})</summary><ul class=checks>{rej_html}</ul></details>
  <details><summary>Transcript</summary><p>{_e(c['text'])}</p></details>
@@ -176,6 +207,11 @@ def build(run_dir: Path) -> Path:
 <div class=vers id=vers></div>
 <div class=chatlog id=chatlog></div>
 <div id=nochat class=hint2>Open this page from the ClipEngine app (Make Clips → this run) to edit by chat.</div>
+<div class=take id=takebox><b>Your take</b> <span class=kv>5 to 20 seconds in your own voice: why this moment matters. Platforms count this as original work.</span>
+<div class=row><button onclick="recTake(this)">Record</button><select id=takemode><option value=pre>before the clip</option><option value=post>after the clip</option><option value=over>over the opening</option></select>
+<button id=takeadd disabled onclick="addTake(this)">Add to clip</button></div>
+<audio id=takeprev controls style="display:none;width:100%"></audio>
+<input id=taketext class=custom placeholder="what you said (shown as a caption, optional)"></div>
 <form class=chatin id=chatin onsubmit="sendEdit(event)"><input id=msgin placeholder="Message about this clip..." autocomplete=off><button id=sendbtn>Send</button></form>
 <div class=hint2>Try: cut the first 3 seconds · end at 0:25 · bigger captions · use pill captions · captions in the middle · no zooms · change hook to … · show the hook · start 2 seconds earlier · speed it up to 1.1</div>
 </div></div></div></body></html>"""

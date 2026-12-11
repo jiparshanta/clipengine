@@ -281,6 +281,12 @@ def cmd_run(a) -> int:
                         moment_id=moment_id, start_s=row["source_start"],
                         end_s=row["source_end"], duration=row["duration"], hook_text=c["title"],
                         campaign=brief["campaign"]["name"], **feats)
+    from . import originality as OR
+    for row in rows:
+        prior = OR.prior_renders(con, src_id, row["source_start"], row["source_end"], exclude_run=str(run_dir))
+        row["originality"] = OR.check(row, prior, brief["campaign"]["name"])
+        for w in row["originality"]["warnings"]:
+            log(f"  {row['name']}: {w}")
     brief_clean = {k: v for k, v in brief.items() if not k.startswith("_")}
     meta["face_detector_frames"] = dict(F.STATS)
     meta["hook_model"] = (a.hook_llm or a.llm) if not a.no_llm else None
@@ -439,8 +445,10 @@ def main(argv=None) -> int:
     po.set_defaults(f=cmd_posted)
     from .learn_cli import add_parsers
     add_parsers(sp)
+    from .standout_cli import add_parsers as add_v3
+    add_v3(sp)
     a = p.parse_args(argv)
-    for k in ("brief", "out", "clip", "run", "run_dir", "ass", "picks"):
+    for k in ("brief", "out", "clip", "run", "run_dir", "ass", "picks", "audio"):
         if getattr(a, k, None):
             setattr(a, k, str(Path(getattr(a, k)).expanduser().resolve()))
     if getattr(a, "source", None) and not re.match(r"^https?://", a.source):

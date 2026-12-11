@@ -270,6 +270,13 @@ def render_state(d: dict, row: dict, st: dict, out: Path, brief: dict, opts: dic
         out.rename(body)
         prepend(Path(row["card"]), body, out)
         body.unlink(missing_ok=True)
+    tk = st.get("take")
+    if tk and tk.get("audio") and Path(tk["audio"]).exists():  # keep your voice take through later edits
+        from .take import mix
+        body = out.with_suffix(".notake.mp4")
+        out.rename(body)
+        mix(body, tk["audio"], out, tk.get("mode", "pre"), tk.get("text"))
+        body.unlink(missing_ok=True)
     return rr
 
 
