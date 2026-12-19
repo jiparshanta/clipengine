@@ -198,6 +198,20 @@ def thumbnail(clip: Path, out: Path, t: float = 1.0):
     return out
 
 
+_AE_SMOOTH: dict = {}
+
+
+def _ae_has_smooth(exe: str) -> bool:
+    """True when this auto-editor takes --smooth MINCUT (and no longer takes mincut= in --edit audio)."""
+    if exe not in _AE_SMOOTH:
+        try:
+            r = run([exe, "--help"], check=False)
+            _AE_SMOOTH[exe] = "--smooth" in (r.stdout or "") + (r.stderr or "")
+        except Exception:
+            _AE_SMOOTH[exe] = False
+    return _AE_SMOOTH[exe]
+
+
 def silence_cut(clip: Path, threshold: float = 0.03, mincut: float = 0.35, margin: float = 0.12) -> dict:
     """Remove dead air with auto-editor (Unlicense) after the burn: captions and hook are already in the
     pixels, so audio and captions stay in sync. Gaps shorter than `mincut` are kept (natural pauses).
@@ -211,8 +225,12 @@ def silence_cut(clip: Path, threshold: float = 0.03, mincut: float = 0.35, margi
     if not Path(exe).exists():
         return {"before": before, "after": before, "cut": 0.0, "skipped": "auto-editor not installed"}
     tmp = clip.with_suffix(".cut.mp4")
-    run([exe, str(clip), "--edit", f"audio:threshold={threshold},mincut={mincut}s", "--margin", f"{margin}s",
-         "--progress", "none", "--no-open", "-o", str(tmp)], timeout=900)
+    if _ae_has_smooth(exe):  # newer auto-editor (31.x): mincut moved from the audio edit to --smooth
+        edit = ["--edit", f"audio:threshold={threshold}", "--smooth", f"{mincut}s"]
+    else:
+        edit = ["--edit", f"audio:threshold={threshold},mincut={mincut}s"]
+    run([exe, str(clip), *edit, "--margin", f"{margin}s", "--progress", "none", "--no-open", "-o", str(tmp)],
+        timeout=900)
     after = ffprobe(tmp)["duration"]
     if before - after < 0.3:
         tmp.unlink(missing_ok=True)
