@@ -20,12 +20,18 @@ from pathlib import Path
 
 from . import editor as E
 
-MAX_UPLOAD = 25_000_000  # decoded bytes
+MAX_UPLOAD = 25_000_000  # decoded bytes (pictures, music)
+MAX_VIDEO_UPLOAD = 60_000_000
 _jobs: dict[tuple[str, str], dict] = {}
 _jobs_lock = threading.Lock()
 MAGIC = {"png": [b"\x89PNG"], "jpg": [b"\xff\xd8\xff"], "jpeg": [b"\xff\xd8\xff"], "webp": [b"RIFF"],
          "mp3": [b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"], "wav": [b"RIFF"], "ogg": [b"OggS"], "opus": [b"OggS"],
-         "m4a": [], "aac": []}
+         "m4a": [], "aac": [], "webm": [b"\x1aE\xdf\xa3"], "mp4": [], "mov": [], "m4v": []}
+
+
+def _kind(name: str) -> str:
+    ext = name.rsplit(".", 1)[-1].lower()
+    return "image" if ext in E.IMAGE_EXT else "video" if ext in E.VIDEO_EXT else "audio"
 
 
 def _url(run: Path, path: Path | str) -> str:
@@ -49,15 +55,19 @@ def _page_data(run: Path, p: dict) -> dict:
     if adir.is_dir():
         for f in sorted(adir.iterdir()):
             if E.ASSET_RE.match(f.name):
-                kind = "image" if f.suffix.lower().lstrip(".") in E.IMAGE_EXT else "audio"
-                assets.append({"name": f.name, "kind": kind, "url": _url(run, f)})
+                assets.append({"name": f.name, "kind": _kind(f.name), "url": _url(run, f)})
     W, H = E.ASPECTS[p["canvas"]["aspect"]]
     return {"ok": True, "project": p, "proxies": proxies, "clips": clips, "assets": assets,
             "fonts": [{"name": r["name"], "url": f"/fonts/{r['file']}", "category": r["category"]} for r in fontlib.catalog()],
             "presets": E.caption_presets(), "transitions": list(E.TRANSITIONS), "looks": list(E.LOOKS),
             "aspects": {k: list(v) for k, v in E.ASPECTS.items()}, "effects": list(E.EFFECTS), "anims": list(E.ANIMS),
             "hook_styles": list(E.HOOK_STYLES), "size": [W, H], "timeline_total": E.timeline(p)[1],
-            "versions": _versions(run, p["clip"])}
+            "versions": _versions(run, p["clip"]), "voices": list(E.VOICES), "auto_emoji": _auto_emoji()}
+
+
+def _auto_emoji() -> dict:
+    from .emoji import AUTO
+    return AUTO
 
 
 def _versions(run: Path, clip: str) -> list:
@@ -126,6 +136,22 @@ def post(path: str, body: dict, run: Path | None) -> tuple[int, dict]:
             data = _page_data(run, p)
             data["new_segment"] = gid
             return 200, data
+        if path == "/api/editor/add_pip":
+            other = str(body.get("other") or "")
+            p, sid = E.add_source(run, p, other, append=False)
+            from .clipedit import _find
+            row = _find(json.loads((run / "scores.json").read_text()), other)
+            T = float(body.get("at") or 0)
+            vid = E._id("v")
+            p.setdefault("pips", []).append({"id": vid, "src": sid, "asset": None, "in": round(row["start"], 3),
+                                             "out": round(min(row["end"], row["start"] + 6), 3), "start": round(T, 3),
+                                             "x": 0.72, "y": 0.2, "w": 0.42, "volume": 1.0, "mute": True, "border": 6,
+                                             "border_color": "#FFFFFF"})
+            p = E.clean(p, p)
+            E.save(run, p)
+            data = _page_data(run, p)
+            data["new_pip"] = vid
+            return 200, data
         if path == "/api/editor/hook":
             if not p["hook"]["text"].strip():
                 return 200, {"ok": True, "url": None}
@@ -178,16 +204,20 @@ def _start(run: Path, p: dict, mode: str) -> tuple[int, dict]:
 def _upload(run: Path, body: dict) -> tuple[int, dict]:
     name = str(body.get("name") or "")
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
-    if ext not in E.IMAGE_EXT + E.AUDIO_EXT:
-        return 400, {"ok": False, "error": "use a PNG, JPG or WEBP picture, or an MP3, M4A, WAV, OGG, AAC or OPUS sound"}
+    if ext not in E.IMAGE_EXT + E.AUDIO_EXT + E.VIDEO_EXT:
+        return 400, {"ok": False, "error": "use a PNG, JPG or WEBP picture, an MP3, M4A, WAV, OGG, AAC or OPUS sound, "
+                                           "or an MP4, MOV or WEBM video"}
     try:
         data = base64.b64decode(str(body.get("data") or ""), validate=True)
     except Exception:
         return 400, {"ok": False, "error": "data must be base64"}
-    if not data or len(data) > MAX_UPLOAD:
-        return 400, {"ok": False, "error": "the file is empty or larger than 25 MB"}
+    limit = MAX_VIDEO_UPLOAD if ext in E.VIDEO_EXT else MAX_UPLOAD
+    if not data or len(data) > limit:
+        return 400, {"ok": False, "error": f"the file is empty or larger than {limit // 1_000_000} MB"}
     sigs = MAGIC.get(ext) or []
     if sigs and not any(data.startswith(s) for s in sigs):
+        return 400, {"ok": False, "error": f"that file does not look like a .{ext}"}
+    if ext in ("mp4", "mov", "m4v", "m4a") and data[4:8] != b"ftyp":
         return 400, {"ok": False, "error": f"that file does not look like a .{ext}"}
     stem = re.sub(r"[^A-Za-z0-9_-]+", "-", Path(name).stem).strip("-")[:40] or "asset"
     adir = E.edits_dir(run) / "assets"
@@ -198,5 +228,4 @@ def _upload(run: Path, body: dict) -> tuple[int, dict]:
         target = adir / f"{stem}-{k}.{ext}"
         k += 1
     target.write_bytes(data)
-    kind = "image" if ext in E.IMAGE_EXT else "audio"
-    return 200, {"ok": True, "asset": {"name": target.name, "kind": kind, "url": _url(run, target)}}
+    return 200, {"ok": True, "asset": {"name": target.name, "kind": _kind(target.name), "url": _url(run, target)}}

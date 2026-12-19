@@ -299,10 +299,42 @@ def apply(run_dir: Path, clip: str, message: str, model: str | None = None, rend
         st = _state(row, opts)
         words = [{"t": round(w["start"] - st["start"], 1), "word": w["word"]}
                  for w in _clip_words(row, st)]
-        edits, how = parse(message, st["end"] - st["start"], words, model)
+        ed_proj = st.get("editor_project")
+        if ed_proj and (run_dir / ed_proj).exists():
+            from . import editor as ED
+            proj = json.loads((run_dir / ed_proj).read_text())
+            words = [{"t": round(w["start"], 1), "word": w["word"]} for w in ED.caption_words(proj)]
+            edits, how = parse(message, ED.timeline(proj)[1], words, model)
+        else:
+            proj = None
+            edits, how = parse(message, st["end"] - st["start"], words, model)
         if not edits:
             return {"ok": False, "reply": "I couldn't turn that into an edit. Try: 'cut the first 3 seconds', 'end at 0:25', "
                                           "'bigger captions', 'use pill captions', 'no zooms', 'change hook to ...'.", "how": how}
+        if proj is not None:  # the current version came from the video editor: edit its project, not the old state
+            from . import editor as ED
+            p2 = ED.apply_chat(proj, edits)
+            if not render:
+                return {"ok": True, "reply": describe(edits), "edits": edits, "how": how, "project": p2}
+    if proj is not None:
+        res = ED.export(run_dir, p2, message=message, edits=edits, reply=describe(edits))
+        ED.save(run_dir, p2)
+        if "hook_text" in edits:
+            with _lock:
+                from .compliance import post_caption
+                from .edit import _brief
+                from .util import write_json
+                d = json.loads((run_dir / "scores.json").read_text())
+                row = _find(d, clip)
+                row["caption"] = post_caption(_brief(d), edits["hook_text"])
+                row["title"] = edits["hook_text"]
+                write_json(run_dir / "scores.json", d)
+        return dict(res, edits=edits, how=how)
+    with _lock:
+        d = json.loads((run_dir / "scores.json").read_text())
+        row = _find(d, clip)
+        opts = d.get("render_opts") or {}
+        st = _state(row, opts)
         new = new_state(st, edits)
         vs = row.setdefault("versions", [])
         if not vs:  # version 1 = the original render, kept as is

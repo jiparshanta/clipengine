@@ -42,7 +42,7 @@ def _make_run(tmp_path, with_video=False):
         p.write_bytes(b"x")
         rows.append({"rank": i, "name": f"clip_0{i}", "path": str(p), "start": a, "end": b, "title": "He did WHAT",
                      "caption": "x", "transcript_path": str(tr), "part_path": str(src),
-                     "layout": [{"t0": 0, "t1": (b - a) / 2, "layout": "track", "cx": 400},
+                     "layout": [{"t0": 0, "t1": (b - a) / 2, "layout": "track", "cx": 0.62},
                                 {"t0": (b - a) / 2, "t1": b - a, "layout": "fit"}]})
     (run / "scores.json").write_text(json.dumps({"clips": rows, "brief": {}, "src_width": 640, "src_height": 360,
                                                  "render_opts": {"punch_ins": False, "caption_preset": "hormozi"}}))
@@ -267,3 +267,120 @@ def test_editor_api_flow(ui):
     assert _req(port, j["url"].split("?")[0])[0] == 200
     assert _req(port, "/api/editor/project?run=../../etc&clip=clip_01")[0] == 400
     assert _req(port, "/api/editor/project?run=r1&clip=..%2Fx")[0] == 400
+
+
+# ---------------------------------------------------------------- v2 features
+
+def test_speed_ramp_expands_and_maps_captions():
+    p = _proj([(0, 12, 1, "fade", 0.5), (20, 26, 1, "none", 0.4)],
+              [{"id": "a", "src": "s1", "t0": 6.0, "t1": 6.3, "text": "mid", "hidden": False}])
+    p["segments"][0]["ramp"] = {"on": True, "a": 1, "m": 0.25, "b": 1}
+    pieces = E.expand(p)
+    assert len(pieces) == E.RAMP_STEPS + 1 and pieces[0]["pid"] == "g0" and pieces[-2]["transition"]["type"] == "fade"
+    assert pieces[0]["speed"] > pieces[E.RAMP_STEPS // 2]["speed"]       # slow in the middle
+    rows, total = E.timeline(p)
+    assert total > 12 + 6 - 0.5                                         # slow motion makes it longer
+    w = E.caption_words(p)[0]
+    assert w["end"] - w["start"] > 0.3 * 2                               # the word plays slowly too
+
+
+def test_keyframed_text_and_picture():
+    p = {"texts": [{"text": "Hi", "start": 1, "end": 4, "x": 0.5, "y": 0.5, "font": "Anton", "size": 80, "color": "#FFFFFF",
+                    "outline_color": "#000000", "outline": 2, "bg_color": "#000000", "bg_opacity": 0, "shadow": 0, "rotate": 0,
+                    "uppercase": False, "anim": "fade",
+                    "keys": [{"t": 0, "x": 0.1, "y": 0.2, "scale": 0.5, "rot": 0, "opacity": 0},
+                             {"t": 2, "x": 0.9, "y": 0.2, "scale": 1, "rot": 30, "opacity": 1}]}]}
+    import tempfile
+    out = Path(tempfile.mkdtemp()) / "t.ass"
+    E.overlays_ass(p, out, 1080, 1920)
+    txt = out.read_text(encoding="utf-8-sig")
+    assert "\\move(108,384,972,384,0,2000)" in txt and "\\t(0,2000,\\fscx100\\fscy100\\frz30" in txt
+    assert txt.count("Dialogue:") == 2                                   # moving part + held end
+    expr = E._piecewise(p["texts"][0]["keys"], "x", 1.0, 1080)
+    assert expr.startswith("if(lt(t,1.0000),108") and "972" in expr
+
+
+def test_emoji_over_captions(tmp_path):
+    run = _make_run(tmp_path)
+    p = E.from_clip(run, "clip_01")
+    p["captions"]["emoji"] = {"auto": True, "size": 1.0, "position": "above"}
+    for w in p["captions"]["words"]:
+        if w["t0"] == 11.0:            # 'thing', far from 'believes' (8.5, auto emoji)
+            w["emoji"] = "🚀"
+        if w["t0"] == 6.0:             # 'never' would get no emoji anyway; 'none' must not break anything
+            w["emoji"] = "none"
+    p = E.clean(p, p)
+    ems = E.caption_emojis(p, 1080, 1920)
+    assert "🚀" in [e["emoji"] for e in ems] and "😳" in [e["emoji"] for e in ems]   # set by hand / auto
+    assert all(e["y"] < 1920 - 43 * 1920 / 288 for e in ems)                       # above the caption line
+    from clipengine import emoji
+    assert emoji.png("🚀", tmp_path / "e") is not None and emoji.is_emoji("🔥") and not emoji.is_emoji("abc")
+    b = E.build(p, tmp_path / "o.mp4", run_dir=run)
+    assert "[em0]" in b["filter"]
+
+
+def test_pip_voice_and_clean(tmp_path):
+    run = _make_run(tmp_path)
+    p = E.from_clip(run, "clip_01")
+    p, sid = E.add_source(run, p, "clip_02", append=False)
+    assert len(p["segments"]) == 1 and sid in p["sources"]
+    adir = E.edits_dir(run) / "assets"
+    adir.mkdir()
+    (adir / "broll.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
+    p["pips"] = [{"src": sid, "in": 14, "out": 17, "start": 1, "mute": False}, {"asset": "broll.mp4", "in": 0, "out": 2, "start": 3, "cover": True},
+                 {"asset": "../../x.mp4"}, {"src": "nope"}]
+    p["audio"].update(voice="robot", denoise=True, enhance=True)
+    p = E.clean(p, p)
+    assert len(p["pips"]) == 2 and p["pips"][1]["cover"]
+    b = E.build(p, tmp_path / "o.mp4", run_dir=run)
+    f = b["filter"]
+    for needle in ("[pip0]", "adelay=1000|1000", "afftfilt", "afftdn", "acompressor", "crop=1080:1920"):
+        assert needle in f, needle
+
+
+def test_apply_chat_on_editor_project(tmp_path):
+    run = _make_run(tmp_path)
+    p = E.clean(E.from_clip(run, "clip_01"), E.from_clip(run, "clip_01"))
+    p["segments"][0]["ramp"] = {"on": True, "a": 1, "m": 0.5, "b": 1}
+    t0 = E.timeline(p)[1]
+    q = E.apply_chat(p, {"trim_start": 2.0})
+    assert abs(E.timeline(q)[1] - (t0 - 2.0)) < 0.02
+    q = E.apply_chat(p, {"caption_preset": "pill", "caption_position": "top", "hook_text": "New", "layout": "fit"})
+    assert q["captions"]["preset"] == "pill" and q["captions"]["style"]["alignment"] == "top"
+    assert q["hook"]["text"] == "New" and q["segments"][0]["frame"]["mode"] == "fit"
+    with pytest.raises(ValueError):
+        E.apply_chat(p, {"trim_end": 100.0})
+
+
+@pytest.mark.skipif(not HAVE_FFMPEG, reason="needs ffmpeg")
+def test_chat_edit_after_editor_export_keeps_editor_work(tmp_path):
+    from clipengine import clipedit as CE
+    run = _make_run(tmp_path, with_video=True)
+    p = E.from_clip(run, "clip_01")
+    p["texts"] = [{"text": "Keep me", "start": 0, "end": 2}]
+    p["canvas"]["aspect"] = "1:1"
+    p = E.clean(p, p)
+    E.export(run, p)
+    res = CE.apply(run, "clip_01", "cut the first 2 seconds")
+    assert res["ok"] and res["version"] == 3
+    q = E.load(run, "clip_01")
+    assert q["texts"][0]["text"] == "Keep me" and q["canvas"]["aspect"] == "1:1"
+    from clipengine.util import ffprobe
+    info = ffprobe(res["path"])
+    assert (info["width"], info["height"]) == (1080, 1080) and abs(info["duration"] - 6.0) < 0.2
+
+
+@pytest.mark.skipif(not HAVE_FFMPEG, reason="needs ffmpeg")
+def test_full_feature_render(tmp_path):
+    run = _make_run(tmp_path, with_video=True)
+    p = E.from_clip(run, "clip_01")
+    p, sid = E.add_source(run, p, "clip_02", append=False)
+    p["segments"][0]["ramp"] = {"on": True, "a": 1, "m": 0.5, "b": 1.5}
+    p["captions"]["emoji"] = {"auto": True}
+    p["texts"] = [{"text": "Go", "start": 0, "end": 3, "keys": [{"t": 0, "x": 0.2, "y": 0.2}, {"t": 2, "x": 0.8, "y": 0.4, "rot": 20}]}]
+    p["pips"] = [{"src": sid, "in": 14, "out": 16, "start": 1}]
+    p["audio"].update(voice="deep", enhance=True)
+    p = E.clean(p, p)
+    E.render(p, tmp_path / "all.mp4", preview=True, run_dir=run)
+    from clipengine.util import ffprobe
+    assert abs(ffprobe(tmp_path / "all.mp4")["duration"] - E.timeline(p)[1]) < 0.2

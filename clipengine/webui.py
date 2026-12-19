@@ -22,7 +22,7 @@ DEFAULT_PORT = 8765
 STATIC = Path(__file__).resolve().parent / "webui_static"
 MAX_POST = 1_000_000
 MAX_TAKE_POST = 8_000_000  # a recorded voice take (base64 audio) is bigger than other requests
-MAX_UPLOAD_POST = 34_000_000  # editor picture / music upload (25 MB file as base64)
+MAX_UPLOAD_POST = 82_000_000  # editor upload (a 60 MB video as base64)
 EDITOR_FILES = {"/editor": "editor.html", "/editor.html": "editor.html", "/editor.js": "editor.js",
                 "/editor.css": "editor.css"}
 CAPTION_PRESETS = ("hormozi", "default", "pill", "lime", "oneword", "cine", "clean")

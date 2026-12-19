@@ -57,10 +57,28 @@ ANIMS = ("none", "fade", "pop", "slide", "typewriter")
 HOOK_STYLES = ("pill", "classic", "dark", "yellow", "red", "outline", "outline_yellow")
 FRAME_MODES = ("auto", "fill", "fit")
 BG_MODES = ("blur", "color")
-ASSET_RE = re.compile(r"^[A-Za-z0-9_-]{1,60}\.(png|jpg|jpeg|webp|mp3|m4a|wav|ogg|aac|opus)$")
+ASSET_RE = re.compile(r"^[A-Za-z0-9_-]{1,60}\.(png|jpg|jpeg|webp|mp3|m4a|wav|ogg|aac|opus|mp4|mov|webm|m4v)$")
 COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 IMAGE_EXT = ("png", "jpg", "jpeg", "webp")
 AUDIO_EXT = ("mp3", "m4a", "wav", "ogg", "aac", "opus")
+VIDEO_EXT = ("mp4", "mov", "webm", "m4v")
+# voice effects on the clip's own sound (ffmpeg audio filters)
+VOICES = {
+    "none": "",
+    "deep": "rubberband=pitch=0.8:formant=preserved",
+    "high": "rubberband=pitch=1.45:formant=preserved",
+    "chipmunk": "rubberband=pitch=1.8",
+    "robot": "afftfilt=real='hypot(re,im)*sin(0)':imag='hypot(re,im)*cos(0)':win_size=512:overlap=0.75",
+    "radio": "highpass=f=300,lowpass=f=3400,acompressor=threshold=0.1:ratio=6:makeup=2",
+    "phone": "highpass=f=500,lowpass=f=2800,acrusher=bits=10:mode=log:aa=1,volume=1.4",
+    "megaphone": "highpass=f=700,lowpass=f=3200,acompressor=threshold=0.05:ratio=10:makeup=3,volume=0.8",
+    "echo": "aecho=0.8:0.85:140|280:0.35|0.18",
+    "hall": "aecho=0.8:0.9:50|90|130|170|210:0.35|0.28|0.21|0.14|0.08",
+}
+DENOISE = "afftdn=nf=-25:tn=1"
+ENHANCE = ("highpass=f=80,acompressor=threshold=0.125:ratio=3:attack=10:release=150:makeup=1.6,"
+           "equalizer=f=3200:t=q:w=1.4:g=3,equalizer=f=200:t=q:w=1:g=-2")
+MAX_KEYS = 20
 _lock = threading.Lock()
 
 
@@ -244,8 +262,9 @@ def from_clip(run_dir: Path, clip: str, original: bool = False) -> dict:
     return p
 
 
-def add_source(run_dir: Path, project: dict, clip: str) -> tuple[dict, str]:
-    """Bring another clip of the same run onto the timeline (appended). Returns (project, new segment id)."""
+def add_source(run_dir: Path, project: dict, clip: str, append: bool = True) -> tuple[dict, str]:
+    """Bring another clip of the same run onto the timeline (appended). Returns (project, new segment id).
+    append=False only registers the clip as a source (for picture-in-picture) and returns its source id."""
     from .clipedit import _find
     d = _scores(run_dir)
     row = _find(d, clip)
@@ -262,6 +281,8 @@ def add_source(run_dir: Path, project: dict, clip: str) -> tuple[dict, str]:
         src["window"] = [round(max(0.0, row["start"] - HANDLE), 3), round(min(src["duration"], row["end"] + HANDLE), 3)]
         p["sources"][sid] = src
         p["captions"]["words"] += _words_for(src, *src["window"])
+    if not append:
+        return p, sid
     gid = _id("g")
     p["segments"].append({"id": gid, "src": sid, "in": round(row["start"], 3), "out": round(row["end"], 3), "speed": 1.0,
                           "volume": 1.0, "mute": False,
@@ -303,7 +324,8 @@ def clean(p: dict, server: dict) -> dict:
                                "cy": round(_num(fr.get("cy"), 0.0, 1.0, 0.5), 4),
                                "zoom": round(_num(fr.get("zoom"), 1.0, 4.0, 1.0), 3), "flip": bool(fr.get("flip"))},
                      "transition": {"type": _choice(tr.get("type"), TRANSITIONS, "none"),
-                                    "dur": round(_num(tr.get("dur"), 0.1, 2.0, 0.4), 3)}})
+                                    "dur": round(_num(tr.get("dur"), 0.1, 2.0, 0.4), 3)},
+                     "ramp": _ramp(s.get("ramp"))})
     if not segs:
         raise ValueError("the timeline needs at least one piece of video")
     out["segments"] = segs
@@ -339,10 +361,14 @@ def clean(p: dict, server: dict) -> dict:
         if t0 is None or t1 is None or t1 <= t0:
             continue
         words.append({"id": _text(w.get("id") or _id("w"), 24), "src": w["src"], "t0": round(t0, 3), "t1": round(t1, 3),
-                      "text": _text(w.get("text"), 60).replace("\n", " "), "hidden": bool(w.get("hidden"))})
+                      "text": _text(w.get("text"), 60).replace("\n", " "), "hidden": bool(w.get("hidden")),
+                      "emoji": w["emoji"] if E_is_emoji(w.get("emoji")) else ("none" if w.get("emoji") == "none" else "")})
     words.sort(key=lambda w: (w["src"], w["t0"]))
+    em = c.get("emoji") or {}
     out["captions"] = {"enabled": bool(c.get("enabled", True)), "preset": _text(c.get("preset") or "custom", 30),
-                       "style": st, "words": words}
+                       "style": st, "words": words,
+                       "emoji": {"auto": bool(em.get("auto")), "size": round(_num(em.get("size"), 0.4, 3.0, 1.0), 2),
+                                 "position": _choice(em.get("position"), ("above", "below"), "above")}}
     texts = []
     for t in (p.get("texts") or [])[:40]:
         if not isinstance(t, dict) or not str(t.get("text") or "").strip():
@@ -359,6 +385,7 @@ def clean(p: dict, server: dict) -> dict:
                       "bg_opacity": round(_num(t.get("bg_opacity"), 0, 1, 0), 2),
                       "shadow": int(_num(t.get("shadow"), 0, 10, 0)), "rotate": round(_num(t.get("rotate"), -180, 180, 0), 1),
                       "uppercase": bool(t.get("uppercase")), "anim": _choice(t.get("anim"), ANIMS, "fade")})
+        texts[-1]["keys"] = _keys(t.get("keys"), texts[-1]["end"] - texts[-1]["start"])
     out["texts"] = texts
     images = []
     for im in (p.get("images") or [])[:20]:
@@ -370,7 +397,33 @@ def clean(p: dict, server: dict) -> dict:
                        "x": round(_num(im.get("x"), 0, 1, 0.5), 4), "y": round(_num(im.get("y"), 0, 1, 0.5), 4),
                        "w": round(_num(im.get("w"), 0.02, 1.5, 0.4), 4),
                        "opacity": round(_num(im.get("opacity"), 0, 1, 1), 2), "fade": bool(im.get("fade", True))})
+        images[-1]["keys"] = _keys(im.get("keys"), images[-1]["end"] - images[-1]["start"])
     out["images"] = images
+    pips = []
+    for v in (p.get("pips") or [])[:10]:
+        if not isinstance(v, dict):
+            continue
+        kind = "asset" if v.get("asset") else "src"
+        if kind == "asset" and not _asset_ok(v.get("asset"), VIDEO_EXT):
+            continue
+        if kind == "src" and v.get("src") not in srcs:
+            continue
+        if kind == "src":
+            lo, hi = srcs[v["src"]].get("window") or [0.0, srcs[v["src"]]["duration"]]
+        else:
+            lo, hi = 0.0, 3600.0
+        a = _num(v.get("in"), lo, hi, lo)
+        b = _num(v.get("out"), lo, hi, min(hi, a + 5))
+        if b - a < 0.2:
+            continue
+        pips.append({"id": _text(v.get("id") or _id("v"), 24), "src": v.get("src") if kind == "src" else None,
+                     "asset": v.get("asset") if kind == "asset" else None, "in": round(a, 3), "out": round(b, 3),
+                     "start": round(_num(v.get("start"), 0, 3600, 0), 3),
+                     "x": round(_num(v.get("x"), 0, 1, 0.75), 4), "y": round(_num(v.get("y"), 0, 1, 0.25), 4),
+                     "w": round(_num(v.get("w"), 0.1, 1.0, 0.4), 4), "volume": round(_num(v.get("volume"), 0, 3, 1), 3),
+                     "mute": bool(v.get("mute", True)), "border": int(_num(v.get("border"), 0, 30, 6)),
+                     "border_color": _color(v.get("border_color"), "#FFFFFF"), "cover": bool(v.get("cover"))})
+    out["pips"] = pips
     h = p.get("hook") or {}
     pos = str(h.get("position") or "auto")
     if pos not in ("auto", "top", "high", "upper-third", "middle", "low") and not pos.isdigit():
@@ -390,6 +443,8 @@ def clean(p: dict, server: dict) -> dict:
     au = p.get("audio") or {}
     mu = au.get("music") or {}
     out["audio"] = {"master": round(_num(au.get("master"), 0, 3, 1), 3), "loudnorm": bool(au.get("loudnorm", True)),
+                    "voice": _choice(au.get("voice"), VOICES, "none"), "denoise": bool(au.get("denoise")),
+                    "enhance": bool(au.get("enhance")),
                     "fade_in": round(_num(au.get("fade_in"), 0, 10, 0), 2),
                     "fade_out": round(_num(au.get("fade_out"), 0, 10, 0), 2),
                     "music": {"asset": mu.get("asset") if _asset_ok(mu.get("asset"), AUDIO_EXT) else None,
@@ -405,6 +460,36 @@ def clean(p: dict, server: dict) -> dict:
                      "take": sx.get("take") if ex.get("take") else None}
     out["export"] = {"quality": _choice((p.get("export") or {}).get("quality"), ("high", "medium"), "high")}
     return out
+
+
+def E_is_emoji(v) -> bool:
+    from .emoji import is_emoji
+    return isinstance(v, str) and is_emoji(v)
+
+
+def _ramp(r) -> dict:
+    r = r if isinstance(r, dict) else {}
+    return {"on": bool(r.get("on")), "a": round(_num(r.get("a"), 0.25, 4, 1), 3),
+            "m": round(_num(r.get("m"), 0.25, 4, 1), 3), "b": round(_num(r.get("b"), 0.25, 4, 1), 3)}
+
+
+def _keys(ks, dur: float) -> list:
+    """Keyframes of a text / picture: t in seconds from its start, x / y canvas fractions, scale, rotation, opacity."""
+    out = []
+    for k in (ks if isinstance(ks, list) else [])[:MAX_KEYS]:
+        if not isinstance(k, dict):
+            continue
+        out.append({"t": round(_num(k.get("t"), 0, dur, 0), 3), "x": round(_num(k.get("x"), -0.5, 1.5, 0.5), 4),
+                    "y": round(_num(k.get("y"), -0.5, 1.5, 0.5), 4), "scale": round(_num(k.get("scale"), 0.05, 6, 1), 3),
+                    "rot": round(_num(k.get("rot"), -720, 720, 0), 1), "opacity": round(_num(k.get("opacity"), 0, 1, 1), 3)})
+    out.sort(key=lambda k: k["t"])
+    dedup = []
+    for k in out:
+        if dedup and abs(dedup[-1]["t"] - k["t"]) < 1e-3:
+            dedup[-1] = k
+        else:
+            dedup.append(k)
+    return dedup
 
 
 def _asset_ok(name, exts) -> bool:
@@ -464,10 +549,39 @@ def proxy(run_dir: Path, src: dict) -> Path:
 
 # ---------------------------------------------------------------- timeline maths
 
+RAMP_STEPS = 12
+
+
+def ramp_speed(r: dict, f: float) -> float:
+    """Speed at fraction f (0..1) of a ramped segment: straight lines through start, middle and end."""
+    if f <= 0.5:
+        return r["a"] + (r["m"] - r["a"]) * f / 0.5
+    return r["m"] + (r["b"] - r["m"]) * (f - 0.5) / 0.5
+
+
+def expand(p: dict) -> list[dict]:
+    """The segments as played: a speed-ramped segment becomes RAMP_STEPS short pieces of stepped speed (the last
+    one carries the transition). Each piece keeps `parent` (index in p['segments']) and `pid` (its id)."""
+    out = []
+    for i, s in enumerate(p["segments"]):
+        r = s.get("ramp") or {}
+        if not r.get("on"):
+            out.append(dict(s, parent=i, pid=s["id"]))
+            continue
+        n = RAMP_STEPS
+        L = (s["out"] - s["in"]) / n
+        for k in range(n):
+            sp = max(0.25, min(4.0, ramp_speed(r, (k + 0.5) / n)))
+            out.append(dict(s, id=f"{s['id']}~{k}", parent=i, pid=s["id"], speed=round(sp, 4),
+                            **{"in": round(s["in"] + k * L, 4), "out": round(s["in"] + (k + 1) * L, 4)},
+                            transition=s["transition"] if k == n - 1 else {"type": "none", "dur": 0.4}))
+    return out
+
+
 def timeline(p: dict) -> tuple[list[dict], float]:
-    """Each segment's place in the output: [{seg, start, dur, tr}], total length. `tr` is the overlap with the
-    next segment (its transition), never more than half of either neighbour."""
-    segs = p["segments"]
+    """Each played segment's place in the output: [{seg, start, dur, tr}], total length. `tr` is the overlap with
+    the next segment (its transition), never more than half of either neighbour."""
+    segs = expand(p)
     durs = [(s["out"] - s["in"]) / s["speed"] for s in segs]
     rows, t = [], 0.0
     for i, s in enumerate(segs):
@@ -501,7 +615,8 @@ def caption_words(p: dict) -> list[dict]:
             a = max(lo, r["start"] + (max(w["t0"], s["in"]) - s["in"]) / s["speed"])
             b = min(hi, r["start"] + (min(w["t1"], s["out"]) - s["in"]) / s["speed"])
             if b - a > 0.02 and lo <= r["start"] + (mid - s["in"]) / s["speed"] < hi:
-                out.append({"word": w["text"].strip(), "start": round(a, 3), "end": round(b, 3)})
+                out.append({"word": w["text"].strip(), "start": round(a, 3), "end": round(b, 3),
+                            "emoji": w.get("emoji") or None})
     out.sort(key=lambda x: x["start"])
     return out
 
@@ -532,6 +647,71 @@ def captions_ass(p: dict, out: Path, W: int, H: int) -> Path | None:
     return out
 
 
+def caption_blocks(p: dict) -> list[list[dict]]:
+    """The caption lines exactly as generate_ass groups them: [[{word, start, end, emoji}]]."""
+    from subtitles import _collect_word_blocks, line_fitter
+    from . import fontlib
+    fontlib.register_with_subtitles()
+    words = caption_words(p)
+    if not words:
+        return []
+    st = p["captions"]["style"]
+    final = max(10, int(max(10, min(200, st["font_size"])) * 0.85))
+    edge = {"glow": max(3, int(st["border_width"]) + 2), "box": max(4, int(st["border_width"]) + 3),
+            "highlight": max(2, round(final * 0.12))}.get(st["effect"], int(st["border_width"]))
+    fits = None if st["max_chars"] == 1 else line_fitter(st["font_name"], final, uppercase=st["uppercase"],
+                                                          grow=0.08 if st["effect"] == "pop" else 0.0,
+                                                          padding=edge + st["shadow"])
+    _, total = timeline(p)
+    tr = {"segments": [{"words": [{"word": " " + w["word"], "start": w["start"], "end": w["end"]} for w in words]}]}
+    blocks = _collect_word_blocks(tr, 0.0, total + 1, st["max_chars"], st["max_duration"], fits=fits)
+    by_start = {}
+    for w in words:
+        by_start.setdefault(round(w["start"], 3), w)
+    for b in blocks:
+        for x in b:
+            src = by_start.get(round(x["start"], 3))
+            x["emoji"] = src.get("emoji") if src else None
+    return blocks
+
+
+def caption_emojis(p: dict, W: int, H: int) -> list[dict]:
+    """Emoji pictures to lay over the captions: [{emoji, start, end, x, y, size}] in canvas pixels. An emoji pops
+    in when its word is spoken and stays while that caption line is on screen, centred above (or below) the line."""
+    cap = p["captions"]
+    em = cap.get("emoji") or {}
+    if not cap["enabled"]:
+        return []
+    from .emoji import auto_for
+    st = cap["style"]
+    u = H / 288
+    final = max(10, int(st["font_size"] * 0.85))
+    line_h = final * u * 1.2
+    size = final * u * 0.75 * em.get("size", 1.0)
+    mv = st["margin_v"] * u
+    if st["alignment"] == "top":
+        cy = mv + line_h / 2
+    elif st["alignment"] == "middle":
+        cy = H / 2
+    else:
+        cy = H - mv - line_h / 2
+    below = em.get("position") == "below" or (st["alignment"] == "top" and em.get("position") != "above")
+    y = cy + (line_h / 2 + size * 0.6) * (1 if below else -1)
+    out = []
+    for b in caption_blocks(p):
+        for x in b:
+            e = x.get("emoji")
+            if e == "none":
+                continue
+            if not e and em.get("auto"):
+                e = auto_for(x["word"])
+            if e:
+                out.append({"emoji": e, "start": round(x["start"], 3), "end": round(max(b[-1]["end"], x["start"] + 0.9), 3),
+                            "x": W / 2, "y": round(y, 1), "size": round(size, 1)})
+                break  # one emoji per caption line
+    return out
+
+
 def _ass_color(hex_color: str, opacity: float = 1.0) -> str:
     h = hex_color.lstrip("#")
     r, g, b = h[0:2], h[2:4], h[4:6]
@@ -547,6 +727,56 @@ def _ass_time(s: float) -> str:
 
 def _ass_escape(t: str) -> str:
     return t.replace("\\", "\u29f5").replace("{", "(").replace("}", ")").replace("\r", "").replace("\n", "\\N")
+
+
+def _lerp_key(keys: list, lt: float) -> dict:
+    if lt <= keys[0]["t"]:
+        return keys[0]
+    for a, b in zip(keys, keys[1:]):
+        if lt <= b["t"]:
+            f = (lt - a["t"]) / max(1e-6, b["t"] - a["t"])
+            return {k: a[k] + (b[k] - a[k]) * f for k in ("x", "y", "scale", "rot", "opacity")} | {"t": lt}
+    return keys[-1]
+
+
+def _keyed_text_events(t: dict, name: str, text: str, W: int, H: int) -> list[str]:
+    """A text that moves / scales / turns / fades between keyframes: one ASS event per keyframe interval, each
+    a \\move plus a \\t transform, so libass animates it frame by frame."""
+    keys = t["keys"]
+    dur = t["end"] - t["start"]
+    marks = sorted({0.0, dur, *[k["t"] for k in keys if 0 < k["t"] < dur]})
+    ev = []
+    for i, (a, b) in enumerate(zip(marks, marks[1:])):
+        if b - a < 0.01:
+            continue
+        ka, kb = _lerp_key(keys, a), _lerp_key(keys, b)
+        ms = int((b - a) * 1000)
+        def alpha(o):
+            return f"&H{int(round((1 - o) * 255)):02X}&"
+        tags = (f"\\an5\\move({ka['x'] * W:.0f},{ka['y'] * H:.0f},{kb['x'] * W:.0f},{kb['y'] * H:.0f},0,{ms})"
+                f"\\fscx{ka['scale'] * 100:.0f}\\fscy{ka['scale'] * 100:.0f}\\frz{t['rotate'] + ka['rot']:g}"
+                f"\\alpha{alpha(ka['opacity'])}"
+                f"\\t(0,{ms},\\fscx{kb['scale'] * 100:.0f}\\fscy{kb['scale'] * 100:.0f}\\frz{t['rotate'] + kb['rot']:g}"
+                f"\\alpha{alpha(kb['opacity'])})")
+        if t["anim"] in ("fade", "pop", "slide"):
+            fin = min(200, ms // 2) if i == 0 else 0
+            fout = min(200, ms // 2) if b >= dur - 1e-6 else 0
+            if fin or fout:
+                tags += f"\\fad({fin},{fout})"
+        ev.append(f"Dialogue: 0,{_ass_time(t['start'] + a)},{_ass_time(t['start'] + b)},{name},,0,0,0,,{{{tags}}}{text}")
+    return ev
+
+
+def _piecewise(keys: list, field: str, t0: float, scale: float = 1.0, var: str = "t") -> str:
+    """ffmpeg expression in `var` (output seconds) through the keyframes' values (linear, held at the ends)."""
+    ks = keys
+    expr = f"{ks[-1][field] * scale:.5g}"
+    for a, b in reversed(list(zip(ks, ks[1:]))):
+        ta, tb = t0 + a["t"], t0 + b["t"]
+        va, vb = a[field] * scale, b[field] * scale
+        seg = f"({va:.5g}+({vb - va:.5g})*({var}-{ta:.4f})/{max(1e-4, tb - ta):.4f})"
+        expr = f"if(lt({var},{tb:.4f}),{seg},{expr})"
+    return f"if(lt({var},{t0 + ks[0]['t']:.4f}),{ks[0][field] * scale:.5g},{expr})"
 
 
 def overlays_ass(p: dict, out: Path, W: int, H: int) -> Path | None:
@@ -574,6 +804,9 @@ def overlays_ass(p: dict, out: Path, W: int, H: int) -> Path | None:
                     f"\\fad(60,{min(150, dur_ms // 4)})"
         elif t["anim"] == "slide":
             tags = f"\\an5\\move({x},{y + round(H * 0.04)},{x},{y},0,220)\\fad(150,{min(200, dur_ms // 4)})"
+        if len(t.get("keys") or []) >= 1 and t["anim"] != "typewriter":
+            events += _keyed_text_events(t, name, text, W, H)
+            continue
         if t["anim"] == "typewriter":
             chars = list(text.replace("\\N", "\n"))
             step = max(20, min(80, int(dur_ms * 0.6 / max(1, len(chars)))))
@@ -598,7 +831,7 @@ def overlays_ass(p: dict, out: Path, W: int, H: int) -> Path | None:
 # ---------------------------------------------------------------- ffmpeg graph
 
 def _esc(path: str) -> str:
-    return path.replace("\\", "/").replace(":", "\\:").replace("'", "\\'").replace(",", "\\,")
+    return path.replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
 
 
 def _atempo(speed: float) -> str:
@@ -645,7 +878,7 @@ def _frame_filter(p: dict, seg: dict, piece: dict, W: int, H: int, lin: str, lou
     mode = fr["mode"]
     if mode == "auto":  # no layout to follow (or another aspect): a centred fill, tracking the face if we know it
         cx = next((L.get("cx") for L in src.get("layout") or [] if L.get("layout") == "track" and L.get("cx")), None)
-        fr = dict(fr, cx=(cx / sw) if cx else 0.5)
+        fr = dict(fr, cx=cx if cx else 0.5)
         mode = "fill"
     if mode == "fill":
         z = fr["zoom"]
@@ -786,10 +1019,66 @@ def build(p: dict, out: Path, preview: bool = False, run_dir: Path | None = None
             fd = min(0.25, (im["end"] - im["start"]) / 3)
             fades = (f",fade=t=in:st={im['start']:.3f}:d={fd:.3f}:alpha=1,"
                      f"fade=t=out:st={im['end'] - fd:.3f}:d={fd:.3f}:alpha=1")
-        fg.append(f"[{ix}:v]scale={tw}:-2,format=rgba,colorchannelmixer=aa={im['opacity']:g}{fades}[im{i}]")
-        fg.append(f"[{last}][im{i}]overlay=x={im['x'] * W:.0f}-w/2:y={im['y'] * H:.0f}-h/2"
-                  f":enable='between(t,{im['start']:.3f},{im['end']:.3f})':eof_action=pass[ov{i}]")
+        keys = im.get("keys") or []
+        if keys:
+            sc = _piecewise(keys, "scale", im["start"])
+            rot = _piecewise(keys, "rot", im["start"], math.pi / 180)
+            chain = (f"[{ix}:v]format=rgba,scale=w='trunc({tw}*({sc})/2)*2':h=-2:eval=frame,"
+                     f"rotate=a='{rot}':c=none:ow='hypot(iw,ih)':oh=ow")
+            if any(k["opacity"] < 0.999 for k in keys):
+                op = _piecewise(keys, "opacity", im["start"], var="T")
+                chain += f",geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*({op})'"
+            fg.append(f"{chain},colorchannelmixer=aa={im['opacity']:g}{fades}[im{i}]")
+            xs = _piecewise(keys, "x", im["start"], W)
+            ys = _piecewise(keys, "y", im["start"], H)
+            fg.append(f"[{last}][im{i}]overlay=x='{xs}-w/2':y='{ys}-h/2':eval=frame"
+                      f":enable='between(t,{im['start']:.3f},{im['end']:.3f})':eof_action=pass[ov{i}]")
+        else:
+            fg.append(f"[{ix}:v]scale={tw}:-2,format=rgba,colorchannelmixer=aa={im['opacity']:g}{fades}[im{i}]")
+            fg.append(f"[{last}][im{i}]overlay=x={im['x'] * W:.0f}-w/2:y={im['y'] * H:.0f}-h/2"
+                      f":enable='between(t,{im['start']:.3f},{im['end']:.3f})':eof_action=pass[ov{i}]")
         last = f"ov{i}"
+    # picture-in-picture videos (another clip of the run, or an uploaded video)
+    pip_audio = []
+    for i, v in enumerate(p.get("pips") or []):
+        if v.get("asset"):
+            path = edits_dir(run_dir) / "assets" / v["asset"] if run_dir else None
+            has_a = True
+            if not path or not path.exists():
+                continue
+            has_a = _probe(str(path))["has_audio"]
+        else:
+            src = p["sources"].get(v["src"])
+            if not src:
+                continue
+            path, has_a = Path(src["path"]), src.get("has_audio", True)
+        d = v["out"] - v["in"]
+        if v["start"] >= total:
+            continue
+        d = min(d, total - v["start"])
+        inputs += ["-ss", f"{v['in']:.3f}", "-t", f"{d:.3f}", "-i", str(path)]
+        ix = n_in
+        n_in += 1
+        tw = max(2, int(W * v["w"]) // 2 * 2)
+        b = v["border"]
+        bc = v["border_color"].replace("#", "0x")
+        pad = f",pad=iw+{2 * b}:ih+{2 * b}:{b}:{b}:color={bc}" if b else ""
+        if v.get("cover"):  # full-frame B-roll: fill the canvas, crop the rest
+            fg.append(f"[{ix}:v]setpts=PTS-STARTPTS+{v['start']:.3f}/TB,fps={FPS},"
+                      f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},format=yuva420p[pip{i}]")
+            pos = "x=0:y=0"
+        else:
+            fg.append(f"[{ix}:v]setpts=PTS-STARTPTS+{v['start']:.3f}/TB,fps={FPS},scale={tw}:-2:flags=lanczos{pad},"
+                      f"format=yuva420p[pip{i}]")
+            pos = f"x={v['x'] * W:.0f}-w/2:y={v['y'] * H:.0f}-h/2"
+        fg.append(f"[{last}][pip{i}]overlay={pos}"
+                  f":enable='between(t,{v['start']:.3f},{v['start'] + d:.3f})':eof_action=pass[pv{i}]")
+        last = f"pv{i}"
+        if has_a and not v["mute"] and v["volume"] > 0:
+            ms = int(v["start"] * 1000)
+            fg.append(f"[{ix}:a]asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
+                      f"atrim=duration={d:.3f},volume={v['volume']:g},adelay={ms}|{ms}[pa{i}]")
+            pip_audio.append(f"[pa{i}]")
     # hook title card
     hook_info = None
     hk = p["hook"]
@@ -808,6 +1097,21 @@ def build(p: dict, out: Path, preview: bool = False, run_dir: Path | None = None
     if ass:
         fg.append(f"[{last}]subtitles='{_esc(str(ass))}':fontsdir='{_esc(str(FONTS))}'[cap]")
         last = "cap"
+    emojis = caption_emojis(p, W, H) if ass else []
+    for i, e in enumerate(emojis[:60]):
+        from .emoji import png as emoji_png
+        pth = emoji_png(e["emoji"], edits_dir(run_dir) / "emoji" if run_dir else out.parent / "emoji")
+        if not pth:
+            continue
+        inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{total:.3f}", "-i", str(pth)]
+        ix = n_in
+        n_in += 1
+        sz = max(8, int(e["size"]) // 2 * 2)
+        pop = min(0.12, (e["end"] - e["start"]) / 3)
+        fg.append(f"[{ix}:v]format=rgba,scale={sz}:-2,fade=t=in:st={e['start']:.3f}:d={pop:.3f}:alpha=1[em{i}]")
+        fg.append(f"[{last}][em{i}]overlay=x={e['x']:.0f}-w/2:y={e['y']:.0f}-h/2"
+                  f":enable='between(t,{e['start']:.3f},{e['end']:.3f})':eof_action=pass[emo{i}]")
+        last = f"emo{i}"
     ovl = overlays_ass(p, out.with_suffix(".texts.ass"), W, H)
     if ovl:
         fg.append(f"[{last}]subtitles='{_esc(str(ovl))}':fontsdir='{_esc(str(FONTS))}'[txt]")
@@ -824,12 +1128,23 @@ def build(p: dict, out: Path, preview: bool = False, run_dir: Path | None = None
     fg.append(f"[{last}]{','.join(vf)}[vout]")
     # audio: master, fades, music with ducking, loudness
     au = p["audio"]
-    af = [f"volume={au['master']:g}"]
+    af = []
+    if au.get("denoise"):
+        af.append(DENOISE)
+    if au.get("enhance"):
+        af.append(ENHANCE)
+    if VOICES.get(au.get("voice") or "none"):
+        af.append(VOICES[au["voice"]])
+    af.append(f"volume={au['master']:g}")
     if au["fade_in"] > 0:
         af.append(f"afade=t=in:st=0:d={au['fade_in']:g}")
     if au["fade_out"] > 0:
         af.append(f"afade=t=out:st={max(0, total - au['fade_out']):.3f}:d={au['fade_out']:g}")
-    fg.append(f"[{ca}]{','.join(af)}[am]")
+    fg.append(f"[{ca}]{','.join(af)}[am0]")
+    if pip_audio:
+        fg.append(f"[am0]{''.join(pip_audio)}amix=inputs={len(pip_audio) + 1}:duration=first:normalize=0[am]")
+    else:
+        fg.append("[am0]anull[am]")
     alast = "am"
     mu = au["music"]
     mpath = edits_dir(run_dir) / "assets" / mu["asset"] if (run_dir and mu.get("asset")) else None
@@ -861,7 +1176,7 @@ def build(p: dict, out: Path, preview: bool = False, run_dir: Path | None = None
            "-c:v", "libx264", "-preset", q[0], "-crf", q[1], "-r", str(FPS), "-c:a", "aac", "-b:a", "160k",
            "-movflags", "+faststart", "-t", f"{total:.3f}", str(out)]
     return {"cmd": cmd, "total": total, "ass": str(ass) if ass else None, "overlays": str(ovl) if ovl else None,
-            "punch_ins": punches, "hook": hook_info, "filter": ";".join(fg)}
+            "punch_ins": punches, "hook": hook_info, "filter": ";".join(fg), "emojis": emojis}
 
 
 def render(p: dict, out: Path, preview: bool = False, run_dir: Path | None = None, progress=None,
@@ -901,13 +1216,118 @@ def render(p: dict, out: Path, preview: bool = False, run_dir: Path | None = Non
 
 # ---------------------------------------------------------------- export as a new clip version
 
-def export(run_dir: Path, p: dict, progress=None, cancel=None) -> dict:
+def _seg_dur(s: dict) -> float:
+    """Played length of one segment (speed ramps included)."""
+    return timeline({"segments": [dict(s, transition={"type": "none", "dur": 0.4})]})[1]
+
+
+def _cut(s: dict, secs: float, front: bool) -> None:
+    """Move a segment's in (front) or out point so it plays `secs` seconds shorter (bisection, ramps included)."""
+    full = _seg_dur(s)
+    lo, hi = 0.0, s["out"] - s["in"] - 0.2
+    key = "in" if front else "out"
+    base = s[key]
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        s[key] = base + mid if front else base - mid
+        if full - _seg_dur(s) < secs:
+            lo = mid
+        else:
+            hi = mid
+    s[key] = round(base + hi if front else base - hi, 3)
+
+
+def _trim_front(p: dict, secs: float) -> None:
+    """Cut `secs` seconds of finished video from the start (walking over whole pieces)."""
+    segs = p["segments"]
+    while secs > 1e-3 and segs:
+        s = segs[0]
+        dur = _seg_dur(s)
+        if dur - secs > 0.2:
+            _cut(s, secs, True)
+            return
+        if len(segs) == 1:
+            raise ValueError("that would leave less than a moment of video")
+        secs -= dur - (s["transition"]["dur"] if s["transition"]["type"] != "none" else 0)
+        segs.pop(0)
+
+
+def _trim_back(p: dict, secs: float) -> None:
+    segs = p["segments"]
+    while secs > 1e-3 and segs:
+        s = segs[-1]
+        dur = _seg_dur(s)
+        if dur - secs > 0.2:
+            _cut(s, secs, False)
+            return
+        if len(segs) == 1:
+            raise ValueError("that would leave less than a moment of video")
+        prev = segs[-2]
+        secs -= dur - (min(prev["transition"]["dur"], dur / 2) if prev["transition"]["type"] != "none" else 0)
+        prev["transition"] = {"type": "none", "dur": 0.4}
+        segs.pop()
+
+
+def apply_chat(p: dict, e: dict) -> dict:
+    """Apply a chat edit (clipedit's whitelisted keys) to an editor project, so chat edits made after an editor
+    export keep everything the editor did. Times are relative to the finished clip as it is now."""
+    p = copy.deepcopy(p)
+    _, total = timeline(p)
+    if "start_at" in e:
+        _trim_front(p, e["start_at"])
+    if "trim_start" in e:
+        _trim_front(p, e["trim_start"])
+    if "shift_start" in e:
+        d = e["shift_start"]
+        if d > 0:
+            _trim_front(p, d)
+        else:
+            s = p["segments"][0]
+            lo = p["sources"][s["src"]]["window"][0]
+            s["in"] = round(max(lo, s["in"] + d * s["speed"]), 3)
+    if "end_at" in e:
+        _trim_back(p, max(0.0, total - e["end_at"]))
+    if "trim_end" in e:
+        _trim_back(p, e["trim_end"])
+    if timeline(p)[1] < 3:
+        raise ValueError("that would leave less than 3 seconds")
+    st = p["captions"]["style"]
+    if "caption_preset" in e and e["caption_preset"] in caption_presets():
+        keep = {"alignment": st["alignment"], "margin_v": st["margin_v"]}
+        p["captions"]["style"] = dict(caption_presets()[e["caption_preset"]], **keep)
+        p["captions"]["preset"] = e["caption_preset"]
+        st = p["captions"]["style"]
+    if "caption_scale" in e:
+        st["font_size"] = int(max(12, min(160, round(st["font_size"] * e["caption_scale"]))))
+        st["max_chars"] = max(1, int(round(st["max_chars"] / e["caption_scale"]))) if st["max_chars"] > 1 else 1
+    if "caption_position" in e:
+        st["alignment"] = e["caption_position"]
+    if "punch_ins" in e:
+        p["punch_ins"] = bool(e["punch_ins"])
+    if "hook_text" in e:
+        p["hook"]["text"] = e["hook_text"]
+    if "hook_overlay" in e:
+        p["hook"]["enabled"] = bool(e["hook_overlay"])
+    if "layout" in e:
+        for s in p["segments"]:
+            s["frame"]["mode"] = "fit" if e["layout"] == "fit" else "auto"
+    if "speed" in e:
+        for s in p["segments"]:
+            s["speed"] = e["speed"]
+            s.setdefault("ramp", {})["on"] = False
+    return p
+
+
+def export(run_dir: Path, p: dict, progress=None, cancel=None, message: str = "editor", edits: dict | None = None,
+           reply: str | None = None) -> dict:
     """Render the project at full quality as clips/<clip>.v<n>.mp4 and make it the clip's current version."""
     from .clipedit import _find, _lock as ce_lock, _public, _state
     run_dir = Path(run_dir)
     row = _find(_scores(run_dir), p["clip"])
     out = Path(row["path"]).with_name(f"{Path(row['path']).stem}.editing.mp4")
     info = render(p, out, preview=False, run_dir=run_dir, progress=progress, cancel=cancel)
+    for suf in (".captions.ass", ".texts.ass", ".hook.png"):  # render's helper files, not wanted next to the clips
+        out.with_suffix(suf).unlink(missing_ok=True)
     ex = p.get("extras") or {}
     if ex.get("card") and row.get("card") and Path(row["card"]).exists() and p["canvas"]["aspect"] == "9:16":
         from .variants import prepend
@@ -942,9 +1362,9 @@ def export(run_dir: Path, p: dict, progress=None, cancel=None) -> dict:
                       "start": rows[0]["seg"]["in"], "end": rows[0]["seg"]["in"] + total,
                       "title": p["hook"]["text"] or base.get("title"), "hook_overlay": p["hook"]["enabled"],
                       "punch_ins": p["punch_ins"], "take": tk})
-        summary = f"Edited in the editor: {len(p['segments'])} piece(s), {total:.1f}s, {p['canvas']['aspect']}"
-        vs.append({"v": n, "path": str(out), "message": "editor", "edits": {"editor": True}, "how": "editor",
-                   "reply": summary, "state": state})
+        summary = reply or f"Edited in the editor: {len(p['segments'])} piece(s), {total:.1f}s, {p['canvas']['aspect']}"
+        vs.append({"v": n, "path": str(out), "message": message[:300], "edits": dict(edits or {}, editor=True),
+                   "how": "editor", "reply": summary, "state": state})
         row["version"] = n
         if tk:  # keep row['take'] in step with the current version, as clipedit.select does
             row["take"] = tk
@@ -958,4 +1378,4 @@ def export(run_dir: Path, p: dict, progress=None, cancel=None) -> dict:
                 pass
         write_json(run_dir / "scores.json", d)
     return {"ok": True, "version": n, "path": str(out), "seconds": total, "versions": _public(vs, n),
-            "reply": f"{summary}. Saved as version {n}."}
+            "reply": f"{summary.rstrip('.')}. Saved as version {n}."}

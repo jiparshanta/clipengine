@@ -24,8 +24,7 @@
   <section id="left">
     <div id="stageWrap">
       <div id="stage">
-        <canvas id="bg"></canvas>
-        <div id="vids"></div>
+        <canvas id="cv"></canvas>
         <div id="vig"></div>
         <div id="imgs"></div>
         <div id="hook"></div>
@@ -41,7 +40,7 @@
       <button id="tFwd" title="Forward one frame (→)">▶︎</button>
       <span id="time">0:00.00 / 0:00.00</span>
       <span class="grow"></span>
-      <span class="mut small" id="hint">Live preview is approximate for auto layout, zooms and transitions. Render preview shows the exact result.</span>
+      <span class="mut small" id="hint">Voice effects and noise removal play in Render preview.</span>
     </div>
   </section>
 
@@ -79,6 +78,7 @@
       <div class="track" id="trCap"><span class="tname">Captions</span></div>
       <div class="track" id="trText"><span class="tname">Text</span></div>
       <div class="track" id="trImg"><span class="tname">Pictures</span></div>
+      <div class="track" id="trPip"><span class="tname">Overlay video</span></div>
       <div class="track" id="trMusic"><span class="tname">Music</span></div>
       <div id="playhead"></div>
     </div>
@@ -88,6 +88,7 @@
 <div id="modal" class="hidden"><div class="box"><div class="row"><b id="mTitle"></b><span class="grow"></span><button id="mClose">✕</button></div>
   <video id="mVideo" controls playsinline></video><div id="mText" class="mut"></div></div></div>
 <audio id="music" preload="auto"></audio>
+<div id="players" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"></div>
 <script src="/editor.js"></script>
 </body>
 </html>
