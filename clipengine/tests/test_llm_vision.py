@@ -112,6 +112,14 @@ def test_rerank_nudges_scores_and_fails_open(monkeypatch):
     assert not meta["used"] and meta["errors"] and [c["score"] for c in ranked] == [c["score"] for c in before]
 
 
+def test_rerank_ignores_a_bad_weight_setting(monkeypatch):
+    monkeypatch.setenv("CLIPENGINE_VISION_WEIGHT", "abc")
+    monkeypatch.setattr(L, "ollama_json", lambda *a, **k: {"visual": 10, "mute_hook": 10})
+    ranked = [{"part": 0, "start": 0, "end": 30, "score": 0.5, "text": "a"}]
+    meta = VI.rerank(ranked, {0: "x.mp4"}, k=1, provider=("local", "m"), sheet_fn=lambda *a: b"jpg")
+    assert meta["used"] and meta["weight"] == 0.15 and ranked[0]["score"] == pytest.approx(0.575)
+
+
 def test_rerank_stops_at_budget(monkeypatch):
     calls = []
 

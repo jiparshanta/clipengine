@@ -45,22 +45,20 @@ def mode() -> str:
 
 def contact_sheet(video: str, start: float, end: float, out: Path | None = None, tile: int = 384) -> bytes:
     """2x2 JPEG of 4 frames at 8 %, 33 %, 58 % and 83 % of the window."""
-    tmp = Path(tempfile.mkdtemp(prefix="ce_sheet_"))
-    frames = []
-    for i, f in enumerate((0.08, 0.33, 0.58, 0.83)):
-        t = start + (end - start) * f
-        p = tmp / f"f{i}.jpg"
-        run(["ffmpeg", "-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", str(video),
-             "-frames:v", "1", "-vf", f"scale={tile}:{tile}:force_original_aspect_ratio=decrease,"
-             f"pad={tile}:{tile}:(ow-iw)/2:(oh-ih)/2", str(p)])
-        frames.append(p)
-    sheet = out or (tmp / "sheet.jpg")
-    run(["ffmpeg", "-hide_banner", "-nostdin", "-y", "-loglevel", "error", *sum((["-i", str(p)] for p in frames), []),
-         "-filter_complex", "[0][1]hstack[t];[2][3]hstack[b];[t][b]vstack", "-q:v", "4", str(sheet)])
-    data = Path(sheet).read_bytes()
-    for p in frames:
-        p.unlink(missing_ok=True)
-    return data
+    with tempfile.TemporaryDirectory(prefix="ce_sheet_") as td:
+        tmp = Path(td)
+        frames = []
+        for i, f in enumerate((0.08, 0.33, 0.58, 0.83)):
+            t = start + (end - start) * f
+            p = tmp / f"f{i}.jpg"
+            run(["ffmpeg", "-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", str(video),
+                 "-frames:v", "1", "-vf", f"scale={tile}:{tile}:force_original_aspect_ratio=decrease,"
+                 f"pad={tile}:{tile}:(ow-iw)/2:(oh-ih)/2", str(p)])
+            frames.append(p)
+        sheet = out or (tmp / "sheet.jpg")
+        run(["ffmpeg", "-hide_banner", "-nostdin", "-y", "-loglevel", "error", *sum((["-i", str(p)] for p in frames), []),
+             "-filter_complex", "[0][1]hstack[t];[2][3]hstack[b];[t][b]vstack", "-q:v", "4", str(sheet)])
+        return Path(sheet).read_bytes()
 
 
 def pick_provider(models: list[str] | None = None) -> tuple[str, str] | None:
@@ -109,7 +107,11 @@ def rerank(ranked: list[dict], part_paths: dict, k: int = 8, provider: tuple[str
     provider = provider or pick_provider()
     if not provider or not ranked:
         return {"used": False}
-    w = float(os.environ.get("CLIPENGINE_VISION_WEIGHT", weight if weight is not None else 0.15))
+    try:
+        w = float(os.environ.get("CLIPENGINE_VISION_WEIGHT", weight if weight is not None else 0.15))
+    except ValueError:
+        log("vision check: CLIPENGINE_VISION_WEIGHT is not a number, using 0.15")
+        w = 0.15
     top = ranked[:k]
     done, errors = 0, []
     for c in top:
