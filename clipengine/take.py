@@ -79,7 +79,7 @@ def filter_graph(mode: str, clip_dur: float, take_dur: float, text: str | None =
     vtxt = "[v0]"
     if label:
         g.append(f"{vtxt}drawtext={font}text='{_escape(label)}':fontsize='w*0.05':fontcolor=white:box=1:boxcolor=0xFF5C2F@0.95:"
-                 f"boxborderw=18:x=(w-text_w)/2:y=h*0.14:{enable}[v1]")
+                 f"boxborderw=18:x=(w-text_w)/2:y=h*0.53:{enable}[v1]")
         vtxt = "[v1]"
     if text:
         g.append(f"{vtxt}drawtext={font}text='{_escape(_wrap(text))}':fontsize='w*0.068':fontcolor=white:borderw=5:"
