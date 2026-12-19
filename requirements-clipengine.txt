@@ -11,3 +11,4 @@ httpx>=0.27                # talks to the local Ollama server
 mabwiser>=2.7             # Apache-2.0, Thompson-sampling bandit for the learning loop
 auto-editor>=29.3         # Unlicense, --silence-cut (downloads its own binary on first run)
 pytest>=8                  # tests
+cryptography>=42           # Apache-2.0/BSD, encrypts posting-hub tokens (optional: without it they're stored mode 0600)

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posting hub · ClipEngine</title>
+<link rel="stylesheet" href="/hub.css">
+</head>
+<body>
+<header>
+  <a href="/" class="back">&larr; ClipEngine</a>
+  <h1>Posting hub</h1>
+  <label class="switch" title="While dry run is on, every post is checked against a built-in copy of the platforms' APIs and nothing is sent.">
+    <input type="checkbox" id="dryAll"> <span>Dry run for everything</span>
+  </label>
+  <span id="enc" class="warn hidden"></span>
+</header>
+
+<main>
+  <section id="colAccounts">
+    <h2>Accounts</h2>
+    <p class="hint">Each account connects through the platform's own sign-in page. ClipEngine posts with the official
+      publishing APIs only, at a pace well under each platform's limits.</p>
+    <div id="accounts"></div>
+    <div class="row gap">
+      <button id="demoBtn" type="button">Add demo accounts</button>
+      <span class="hint">Pretend accounts that post to a built-in mock, to try the whole flow.</span>
+    </div>
+
+    <h2>Connect your platforms</h2>
+    <div id="apps"></div>
+    <details>
+      <summary>The sign-in page didn't come back here?</summary>
+      <p class="hint">Paste the full address your browser ended up on (it starts with http://localhost).</p>
+      <div class="row"><input id="pasteUrl" type="text" placeholder="http://localhost:8765/hub/callback/..." class="grow">
+        <button id="pasteBtn" type="button">Finish connecting</button></div>
+    </details>
+  </section>
+
+  <section id="colSchedule">
+    <h2>Schedule a clip</h2>
+    <div class="field"><label>Run</label><select id="run"></select></div>
+    <div class="field"><label>Clip</label><select id="clip"></select></div>
+    <div class="field"><label>Version</label><select id="ver"></select></div>
+    <video id="preview" controls preload="metadata" class="hidden"></video>
+    <div class="field"><label>Post to</label><div id="targets" class="targets"></div></div>
+    <div class="field"><label>When</label>
+      <div class="row gap"><select id="when">
+        <option value="auto">Next free time for each account</option>
+        <option value="now">Now</option>
+        <option value="at">At a time&hellip;</option>
+      </select><input type="datetime-local" id="whenAt" class="hidden"></div>
+    </div>
+
+    <div id="tiktokBox" class="box hidden">
+      <h3>TikTok post settings</h3>
+      <p class="hint" id="ttWho"></p>
+      <div class="field"><label>Who can see it</label>
+        <select id="ttPrivacy"><option value="" selected disabled>Choose&hellip;</option></select></div>
+      <div class="row gap wrap">
+        <label><input type="checkbox" id="ttComment"> Allow comments</label>
+        <label><input type="checkbox" id="ttDuet"> Allow Duet</label>
+        <label><input type="checkbox" id="ttStitch"> Allow Stitch</label>
+      </div>
+      <label class="block"><input type="checkbox" id="ttCommercial"> This post promotes a brand, product or service</label>
+      <div id="ttCommercialOpts" class="indent hidden">
+        <label class="block"><input type="checkbox" id="ttOrganic"> Your brand (you're promoting yourself or your own business)</label>
+        <label class="block"><input type="checkbox" id="ttBranded"> Branded content (a paid partnership with a third party)</label>
+        <p class="hint" id="ttCommercialNote"></p>
+      </div>
+      <label class="block"><input type="checkbox" id="ttConsent"> <span id="ttConsentText"></span></label>
+      <p class="hint">After publishing, TikTok may take a few minutes to process the video before it appears on the profile.</p>
+    </div>
+
+    <div class="row gap"><button id="scheduleBtn" class="primary" type="button">Schedule</button>
+      <button id="planBtn" type="button" class="hidden">Import this run's post plan</button></div>
+    <div id="schedResult"></div>
+  </section>
+
+  <section id="colQueue">
+    <div class="row"><h2 class="grow">Queue</h2><button id="tickBtn" type="button" title="Post everything that is due now">Run due posts now</button></div>
+    <div id="queue"></div>
+  </section>
+</main>
+<script src="/hub.js"></script>
+</body>
+</html>

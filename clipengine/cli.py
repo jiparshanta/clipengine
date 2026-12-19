@@ -459,6 +459,8 @@ def main(argv=None) -> int:
     add_parsers(sp)
     from .standout_cli import add_parsers as add_v3
     add_v3(sp)
+    from .hub.cli import add_parsers as add_hub
+    add_hub(sp)
     a = p.parse_args(argv)
     for k in ("brief", "out", "clip", "run", "run_dir", "ass", "picks", "audio"):
         if getattr(a, k, None):

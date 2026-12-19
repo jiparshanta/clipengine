@@ -16,6 +16,9 @@ What makes it different from the generic clip tools (see `docs/PLAN_V3.md`):
   19 free fonts and 14 caption looks, word-by-word caption fixes, text and picture overlays, transitions, speed,
   framing, filters, music with ducking, any aspect ratio. Exports as a new version of the clip (`docs/EDITOR.md`,
   screenshot in `samples/editor.png`).
+- **Posting hub**: connect Instagram, Facebook Page, TikTok and YouTube accounts through their official APIs, then
+  schedule clip versions to them with per-account captions, hashtags and a pace well under each platform's limits;
+  dry run and demo accounts to try it safely (`docs/PUBLISHING.md`, screenshot in `samples/hub.png`).
 
 ## Quick start
 
@@ -36,6 +39,7 @@ bin/clipengine take out/<run> clip_01 --audio take.m4a --mode pre --text "why th
 bin/clipengine accounts out/<run> clip_01 --accounts main,alt,third
 bin/clipengine plan out/<run> --accounts main:tiktok,main:youtube,alt:tiktok --per-day 4
 bin/clipengine budget                                             # paid spend so far and what is left
+bin/clipengine hub schedule out/<run> clip_01 --accounts main:instagram,main:youtube   # posting hub queue
 ```
 
 ## Settings
@@ -52,6 +56,8 @@ bin/clipengine budget                                             # paid spend s
 | `CLIPENGINE_SPEND_FILE` | `work/spend.json` | where spend is recorded |
 | `CLIPENGINE_CLOUD_MODEL` | `gemini-3.5-flash-lite` | paid model used under the cap |
 | `GEMINI_API_KEY` | | needed only for paid calls |
+| `CLIPENGINE_HUB_DIR` | `~/.clipengine/hub` | posting hub accounts, encrypted tokens and queue |
+| `CLIPENGINE_HUB_WORKER` | `1` | post due jobs while the app is open (`0`: use `clipengine hub worker` instead) |
 | `CLIPENGINE_EDITOR_HANDLE` | `20` | seconds of source the editor keeps before and after a clip, for extending trims |
 
 ## Docs
@@ -59,6 +65,7 @@ bin/clipengine budget                                             # paid spend s
 - `CLIPENGINE.md`: pipeline, briefs, compliance, Windows + WSL2 setup
 - `docs/PLAN_V3.md`: market research, the angle, features and what is next
 - `docs/EDITOR.md`: the video editor, its project format and what it does not do yet
+- `docs/PUBLISHING.md`: the posting hub, each platform's API rules and limits, setup, and why there is no phone farm
 - `USAGE-learning-loop.md`: logging posts and learning from views
 - `README_V2.md`: the Gemini-scored v2 pipeline in `v2/`
 
