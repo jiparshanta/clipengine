@@ -100,6 +100,15 @@ def test_write_outputs(tmp_path):
     ics = Path(files["ics"]).read_bytes().decode()
     assert "Post plan" in md and "clip_02" in md
     assert ics.count("BEGIN:VEVENT") == 2 and "TRIGGER:-PT5M" in ics and ics.endswith("END:VCALENDAR\r\n")
+    assert "Submit by 12:30." in ics  # a plain clock time, not 12:30+00:00
+
+
+def test_plan_command_takes_relative_run_dirs(tmp_path, monkeypatch):
+    from clipengine.cli import main
+    _run(tmp_path, "r1", [("deep", 90, "PASS")])
+    monkeypatch.chdir(tmp_path)  # the CLI changes into the repo before running, so relative paths must resolve first
+    assert main(["plan", "r1", "--accounts", "main:tiktok", "--no-ledger", "--start", "2026-12-20T08:00+00:00"]) == 0
+    assert (tmp_path / "r1" / "post_plan.md").exists()
 
 
 def test_ledger_views_needs_enough_clips(tmp_path):

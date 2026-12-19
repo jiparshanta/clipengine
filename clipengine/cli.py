@@ -463,6 +463,8 @@ def main(argv=None) -> int:
     for k in ("brief", "out", "clip", "run", "run_dir", "ass", "picks", "audio"):
         if getattr(a, k, None):
             setattr(a, k, str(Path(getattr(a, k)).expanduser().resolve()))
+    if getattr(a, "run_dirs", None):  # `clipengine plan run1 run2`: resolve before the chdir below
+        a.run_dirs = [str(Path(x).expanduser().resolve()) for x in a.run_dirs]
     if getattr(a, "source", None) and not re.match(r"^https?://", a.source):
         a.source = str(Path(a.source).expanduser().resolve())
     os.chdir(REPO)

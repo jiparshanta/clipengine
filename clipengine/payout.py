@@ -245,7 +245,7 @@ def to_ics(p: dict) -> str:
     ev = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ClipEngine//post plan//EN"]
     for i, x in enumerate(p["posts"]):
         summary = f"Post {x['clip']} on {x['account']} ({x['platform']})"
-        desc = (f"{x['campaign']}. Submit by {x['submit_by'][11:]}. File: {Path(x['file']).name}. "
+        desc = (f"{x['campaign']}. Submit by {x['submit_by'][11:16]}. File: {Path(x['file']).name}. "
                 + (f"Expected ${x['ev_usd']:.2f}." if x["ev_usd"] is not None else "")).replace(",", "\\,").replace(";", "\\;")
         ev += ["BEGIN:VEVENT", f"UID:clipengine-{i}-{ts(x['post_at'])}@local", f"DTSTAMP:{ts(x['post_at'])}",
                f"DTSTART:{ts(x['post_at'])}", f"DTEND:{ts(x['submit_by'])}",
