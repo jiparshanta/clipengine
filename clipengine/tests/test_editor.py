@@ -1,0 +1,269 @@
+"""Video editor: project model, validation, timeline maths, ffmpeg graph, render/export, HTTP endpoints, fonts."""
+import base64
+import json
+import shutil
+import threading
+import time
+from http.client import HTTPConnection
+from pathlib import Path
+
+import pytest
+
+from clipengine import editor as E, fontlib
+
+HAVE_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
+
+
+def _words(n=40, t=1.0):
+    txt = "this is the craziest thing I have ever seen in my entire life and nobody believes me at all".split()
+    out = []
+    for i in range(n):
+        out.append({"word": " " + txt[i % len(txt)], "start": round(t, 2), "end": round(t + 0.35, 2)})
+        t += 0.5
+    return out
+
+
+def _make_run(tmp_path, with_video=False):
+    run = tmp_path / "out" / "r1"
+    (run / "clips").mkdir(parents=True)
+    src = tmp_path / "src.mp4"
+    if with_video:
+        import subprocess
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                        "testsrc2=s=640x360:r=30:d=26", "-f", "lavfi", "-i", "sine=f=300:d=26", "-c:v", "libx264",
+                        "-preset", "ultrafast", "-c:a", "aac", "-shortest", str(src)], check=True)
+    else:
+        src.write_bytes(b"x")
+    tr = tmp_path / "tr.json"
+    tr.write_text(json.dumps({"segments": [{"words": _words()}]}))
+    rows = []
+    for i, (a, b) in enumerate([(4.0, 12.0), (14.0, 20.0)], 1):
+        p = run / "clips" / f"clip_0{i}.mp4"
+        p.write_bytes(b"x")
+        rows.append({"rank": i, "name": f"clip_0{i}", "path": str(p), "start": a, "end": b, "title": "He did WHAT",
+                     "caption": "x", "transcript_path": str(tr), "part_path": str(src),
+                     "layout": [{"t0": 0, "t1": (b - a) / 2, "layout": "track", "cx": 400},
+                                {"t0": (b - a) / 2, "t1": b - a, "layout": "fit"}]})
+    (run / "scores.json").write_text(json.dumps({"clips": rows, "brief": {}, "src_width": 640, "src_height": 360,
+                                                 "render_opts": {"punch_ins": False, "caption_preset": "hormozi"}}))
+    return run
+
+
+def test_fontlib_reads_names_and_licences():
+    cat = fontlib.catalog()
+    names = {r["name"] for r in cat}
+    assert {"Anton", "Montserrat ExtraBold", "Bebas Neue", "Poppins Black", "Mukta ExtraBold"} <= names
+    for r in cat:  # every new font ships with its licence
+        if r["name"] not in ("Anton", "Noto Serif Bold"):
+            assert r["license"], r["name"]
+
+
+def test_presets_use_bundled_fonts():
+    ok = fontlib.names()
+    for name, st in E.caption_presets().items():
+        assert st["font_name"] in ok, (name, st["font_name"])
+
+
+def test_from_clip_reproduces_current_state(tmp_path):
+    run = _make_run(tmp_path)
+    p = E.from_clip(run, "clip_01")
+    s = p["segments"][0]
+    assert (s["in"], s["out"]) == (4.0, 12.0) and p["sources"]["s1"]["window"][0] == 0.0
+    assert p["captions"]["preset"] == "hormozi" and p["captions"]["style"]["font_name"] == "Montserrat ExtraBold"
+    assert p["captions"]["words"] and all(w["src"] == "s1" for w in p["captions"]["words"])
+    lay = p["sources"]["s1"]["layout"]
+    assert lay[0]["t0"] == 4.0 and lay[1]["t1"] == 12.0          # layout moved to source time
+
+
+def test_clean_rejects_paths_and_clamps(tmp_path):
+    run = _make_run(tmp_path)
+    server = E.from_clip(run, "clip_01")
+    evil = json.loads(json.dumps(server))
+    evil["sources"]["s1"]["path"] = "/etc/passwd"
+    evil["sources"]["x"] = {"path": "/etc/shadow"}
+    evil["clip"] = "../../other"
+    evil["segments"][0].update({"speed": 99, "in": -50, "frame": {"mode": "rm -rf", "zoom": 50}})
+    evil["segments"].append({"src": "x", "in": 0, "out": 5})
+    evil["captions"]["style"].update({"font_name": "Comic Sans", "font_color": "red", "effect": "<script>"})
+    evil["images"] = [{"asset": "../../secret.png"}, {"asset": "ok.png", "w": 9}]
+    evil["audio"]["music"]["asset"] = "/tmp/x.mp3"
+    evil["canvas"]["aspect"] = "21:9"
+    evil["texts"] = [{"text": "x" * 1000, "font": "Nope", "size": 9999}]
+    p = E.clean(evil, server)
+    assert p["sources"] == server["sources"] and p["clip"] == "clip_01"
+    assert len(p["segments"]) == 1 and p["segments"][0]["speed"] == 4.0 and p["segments"][0]["in"] == 0.0
+    assert p["segments"][0]["frame"]["mode"] == "auto" and p["segments"][0]["frame"]["zoom"] == 4.0
+    st = p["captions"]["style"]
+    assert st["font_name"] == "Anton" and st["font_color"] == "#FFFFFF" and st["effect"] in E.EFFECTS
+    assert [i["asset"] for i in p["images"]] == ["ok.png"] and p["images"][0]["w"] == 1.5
+    assert p["audio"]["music"]["asset"] is None and p["canvas"]["aspect"] == "9:16"
+    assert len(p["texts"][0]["text"]) == 300 and p["texts"][0]["size"] == 400
+    with pytest.raises(ValueError):
+        E.clean(dict(server, segments=[]), server)
+
+
+def _proj(segs, words=None):
+    return {"segments": [{"id": f"g{i}", "src": "s1", "in": a, "out": b, "speed": sp,
+                          "transition": {"type": tr, "dur": d}} for i, (a, b, sp, tr, d) in enumerate(segs)],
+            "captions": {"words": words or []}}
+
+
+def test_timeline_with_speed_and_transition():
+    p = _proj([(0, 10, 1, "fade", 1.0), (20, 26, 2, "none", 0.4), (30, 31, 1, "fade", 2.0)])
+    rows, total = E.timeline(p)
+    assert [r["start"] for r in rows] == [0, 9, 12]
+    assert [r["dur"] for r in rows] == [10, 3, 1]
+    assert rows[0]["tr"] == 1.0 and rows[1]["tr"] == 0 and rows[2]["tr"] == 0   # the last cut has no next piece
+    assert total == 13
+
+
+def test_caption_words_follow_cuts_and_never_overlap():
+    words = [{"id": "a", "src": "s1", "t0": 2.0, "t1": 2.4, "text": "one", "hidden": False},
+             {"id": "b", "src": "s1", "t0": 9.7, "t1": 9.95, "text": "late", "hidden": False},   # inside the fade
+             {"id": "c", "src": "s1", "t0": 21.2, "t1": 21.6, "text": "two", "hidden": False},
+             {"id": "f", "src": "s1", "t0": 20.1, "t1": 20.5, "text": "early", "hidden": False},  # first half: hidden
+             {"id": "d", "src": "s1", "t0": 22.0, "t1": 22.4, "text": "gone", "hidden": True},
+             {"id": "e", "src": "s1", "t0": 15.0, "t1": 15.4, "text": "cut", "hidden": False}]   # trimmed away
+    p = _proj([(0, 10, 1, "fade", 1.0), (20, 26, 2, "none", 0.4)], words)
+    out = E.caption_words(p)
+    # the 1 s fade runs 9.0-10.0 on the output; piece 1 owns 9.0-9.5, piece 2 from 9.5
+    assert [w["word"] for w in out] == ["one", "two"]
+    assert out[1]["start"] == pytest.approx(9.6) and out[1]["end"] == pytest.approx(9.8)   # 9 + 1.2/2, speed 2
+
+
+def test_build_graph_has_every_feature(tmp_path):
+    run = _make_run(tmp_path)
+    p = E.from_clip(run, "clip_01")
+    p, gid = E.add_source(run, p, "clip_02")
+    assert len(p["sources"]) == 2 and p["segments"][1]["id"] == gid  # each clip brings its own window, layout and words
+    p["segments"][0]["transition"] = {"type": "slideleft", "dur": 0.5}
+    p["segments"][1].update(speed=1.5, frame={"mode": "fill", "cx": 0.3, "cy": 0.5, "zoom": 1.5, "flip": True})
+    p["texts"] = [{"text": "Wait", "start": 0.5, "end": 3, "anim": "typewriter"}]
+    p["look"] = {"preset": "warm", "brightness": 0.1, "contrast": 1.1, "saturation": 1.2, "vignette": 0.4, "sharpen": 0.5}
+    p["video"] = {"fade_in": 0.3, "fade_out": 0.5}
+    adir = E.edits_dir(run) / "assets"
+    adir.mkdir()
+    (adir / "music.mp3").write_bytes(b"ID3x")
+    p["audio"]["music"]["asset"] = "music.mp3"
+    p = E.clean(p, p)
+    b = E.build(p, tmp_path / "o.mp4", preview=False, run_dir=run)
+    f = b["filter"]
+    for needle in ("xfade=transition=slideleft", "acrossfade", "hflip", "atempo=1.50000", "colorbalance", "vignette",
+                   "sidechaincompress", "loudnorm", "fade=t=in", "subtitles=", "split=2"):
+        assert needle in f, needle
+    assert Path(b["overlays"]).read_text(encoding="utf-8-sig").count("\\alpha&HFF&") == 4
+    assert "Bangers" not in Path(b["ass"]).read_text(encoding="utf-8-sig")
+
+
+@pytest.mark.skipif(not HAVE_FFMPEG, reason="needs ffmpeg")
+def test_render_and_export_new_version(tmp_path):
+    run = _make_run(tmp_path, with_video=True)
+    p = E.from_clip(run, "clip_01")
+    p, _ = E.add_source(run, p, "clip_02")
+    p["segments"][0]["transition"] = {"type": "fade", "dur": 0.5}
+    p["canvas"]["aspect"] = "1:1"
+    p["texts"] = [{"text": "Hi", "start": 0, "end": 2}]
+    p = E.clean(p, p)
+    from clipengine.util import ffprobe
+    prog = []
+    E.render(p, tmp_path / "prev.mp4", preview=True, run_dir=run, progress=prog.append)
+    info = ffprobe(tmp_path / "prev.mp4")
+    assert (info["width"], info["height"]) == (540, 540) and abs(info["duration"] - E.timeline(p)[1]) < 0.15
+    assert prog and prog[-1] == 1.0
+    res = E.export(run, p)
+    assert res["version"] == 2 and Path(res["path"]).name == "clip_01.v2.mp4" and Path(res["path"]).exists()
+    d = json.loads((run / "scores.json").read_text())
+    row = d["clips"][0]
+    assert row["version"] == 2 and row["versions"][0]["path"].endswith("clip_01.mp4")
+    snap = row["versions"][1]["state"]["editor_project"]
+    assert (run / snap).exists()
+    # reopening after the draft is gone loads the exported project, not a fresh one
+    E.project_path(run, "clip_01").unlink(missing_ok=True)
+    assert E.load(run, "clip_01")["canvas"]["aspect"] == "1:1"
+    # chat-edit undo still works across editor versions
+    from clipengine import clipedit as CE
+    assert CE.select(run, "clip_01")["version"] == 1
+
+
+# ---------------------------------------------------------------- HTTP
+
+@pytest.fixture
+def ui(tmp_path):
+    from clipengine.webui import STATIC, make_server
+    run = _make_run(tmp_path, with_video=HAVE_FFMPEG)
+    srv = make_server(port=0, repo=tmp_path, briefs=tmp_path, out=tmp_path / "out", launcher=tmp_path / "x", static=STATIC)
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        yield srv.server_address[1], run
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def _req(port, path, body=None):
+    c = HTTPConnection("127.0.0.1", port, timeout=60)
+    try:
+        if body is None:
+            c.request("GET", path)
+        else:
+            c.request("POST", path, body=json.dumps(body), headers={"Content-Type": "application/json"})
+        r = c.getresponse()
+        raw = r.read()
+        return r.status, r.getheader("Content-Type"), raw
+    finally:
+        c.close()
+
+
+def test_editor_page_and_fonts_served(ui):
+    port, _ = ui
+    s, ct, raw = _req(port, "/editor?run=r1&clip=clip_01")
+    assert s == 200 and "text/html" in ct and b"editor.js" in raw
+    assert _req(port, "/editor.js")[0] == 200 and _req(port, "/editor.css")[0] == 200
+    s, ct, raw = _req(port, "/fonts/BebasNeue-Regular.ttf")
+    assert s == 200 and ct == "font/ttf" and len(raw) > 10000
+    assert _req(port, "/fonts/../scores.json")[0] == 404
+    assert _req(port, "/fonts/Bebas-OFL.txt")[0] == 404
+
+
+@pytest.mark.skipif(not HAVE_FFMPEG, reason="needs ffmpeg")
+def test_editor_api_flow(ui):
+    port, run = ui
+    s, _, raw = _req(port, "/api/editor/project?run=r1&clip=clip_01")
+    d = json.loads(raw)
+    assert s == 200 and d["ok"] and d["proxies"]["s1"]["url"].startswith("/runs/r1/edits/proxy_")
+    assert _req(port, d["proxies"]["s1"]["url"])[0] == 200
+    assert any(f["name"] == "Bebas Neue" for f in d["fonts"]) and "beast" in d["presets"]
+    p = d["project"]
+    p["captions"]["style"]["font_name"] = "Bebas Neue"
+    p["sources"]["s1"]["path"] = "/etc/passwd"
+    s, _, raw = _req(port, "/api/editor/save", {"run": "r1", "clip": "clip_01", "project": p})
+    saved = json.loads(raw)["project"]
+    assert s == 200 and saved["captions"]["style"]["font_name"] == "Bebas Neue"
+    assert saved["sources"]["s1"]["path"] != "/etc/passwd"
+    s, _, raw = _req(port, "/api/editor/add_clip", {"run": "r1", "clip": "clip_01", "project": saved, "other": "clip_02"})
+    d2 = json.loads(raw)
+    assert s == 200 and len(d2["project"]["segments"]) == 2 and d2["new_segment"]
+    png = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 100).decode()
+    s, _, raw = _req(port, "/api/editor/upload", {"run": "r1", "name": "my sticker!.png", "data": png})
+    a = json.loads(raw)["asset"]
+    assert s == 200 and a["name"] == "my-sticker.png" and a["kind"] == "image"
+    bad = base64.b64encode(b"#!/bin/sh\n").decode()
+    assert _req(port, "/api/editor/upload", {"run": "r1", "name": "x.png", "data": bad})[0] == 400
+    assert _req(port, "/api/editor/upload", {"run": "r1", "name": "x.sh", "data": bad})[0] == 400
+    pj = d2["project"]
+    pj["hook"].update(enabled=True, text="He did WHAT")
+    s, _, raw = _req(port, "/api/editor/hook", {"run": "r1", "clip": "clip_01", "project": pj})
+    h = json.loads(raw)
+    assert s == 200 and h["url"].startswith("/runs/r1/edits/") and h["w"] > 100
+    s, _, raw = _req(port, "/api/editor/render", {"run": "r1", "clip": "clip_01", "project": pj, "mode": "preview"})
+    assert s == 200
+    for _ in range(240):
+        j = json.loads(_req(port, "/api/editor/job?run=r1&clip=clip_01")[2])["job"]
+        if j["state"] != "running":
+            break
+        time.sleep(0.5)
+    assert j["state"] == "done", j
+    assert _req(port, j["url"].split("?")[0])[0] == 200
+    assert _req(port, "/api/editor/project?run=../../etc&clip=clip_01")[0] == 400
+    assert _req(port, "/api/editor/project?run=r1&clip=..%2Fx")[0] == 400
