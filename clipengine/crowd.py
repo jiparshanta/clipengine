@@ -18,8 +18,8 @@ This module models the herd. For every candidate window it computes:
 
 and then builds a **portfolio** instead of a top-N list:
 
-    sprint  at most a few crowded but strong moments. Worth it only if you post them FAST (the review page and
-            the post plan put them first and say so).
+    sprint  at most a few crowded but strong moments (only ones that would make the plain top-n on score).
+            Worth it only if you post them FAST: the post plan schedules them first and the review page says so.
     deep    strong on craft, low on herd: the moments other clippers will scroll past. These carry the account.
 
 Nothing here calls a model or the network. Off with CLIPENGINE_CROWD=0 (picks stay plain top-N).
@@ -144,8 +144,10 @@ def lane(c: dict) -> str:
 
 
 def portfolio(ranked: list[dict], n: int, clippers: int | None = None, sprint_max: int | None = None) -> list[dict]:
-    """Reorders `ranked` so the first n are the picks: at most `sprint_max` crowded moments (best first), the rest
-    deep cuts by blue_score, then everything else as backfill (for windows the frozen-screen check drops).
+    """Reorders `ranked` so the first n are the picks: at most `sprint_max` crowded moments that are strong (their
+    score would make the plain top n), the rest deep cuts, all ordered by blue_score; then everything else as
+    backfill (for windows the frozen-screen check drops). A weak crowded moment never takes a pick slot ahead of
+    a deep cut, and never ranks above a much stronger clip.
 
     sprint_max default: n//2 with few clippers (<10), 1 with many (>=50), else ~30 % of n."""
     if not ranked:
@@ -160,12 +162,16 @@ def portfolio(ranked: list[dict], n: int, clippers: int | None = None, sprint_ma
     key = lambda c: -c.get("blue_score", c.get("score", 0.0))  # noqa: E731
     sprint = sorted([c for c in ranked if lane(c) == "sprint"], key=lambda c: -c.get("score", 0.0))
     deep = sorted([c for c in ranked if lane(c) != "sprint"], key=key)
-    first = (sprint[:sprint_max] + deep)[:n]
+    scores = sorted((c.get("score", 0.0) for c in ranked), reverse=True)
+    bar = scores[min(n, len(scores)) - 1] if n > 0 else float("inf")
+    strong = [c for c in sprint if c.get("score", 0.0) >= bar]
+    first = (strong[:sprint_max] + deep)[:n]
     if len(first) < n:  # not enough deep cuts: backfill with the next crowded ones
-        first += sprint[sprint_max:][: n - len(first)]
+        got = {id(c) for c in first}
+        first += [c for c in sprint if id(c) not in got][: n - len(first)]
     picked = {id(c) for c in first}
     rest = [c for c in sorted(ranked, key=key) if id(c) not in picked]
-    out = sorted(first, key=lambda c: (lane(c) != "sprint", key(c))) + rest
+    out = sorted(first, key=key) + rest
     for c in out:
         c["lane"] = lane(c)
     return out

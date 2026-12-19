@@ -81,6 +81,21 @@ def test_portfolio_caps_sprint_moments_and_backfills():
     assert CR.portfolio([], 3) == []
 
 
+def test_weak_crowded_moment_never_outranks_strong_clips():
+    # numbers from a real run: one crowded but weak window, three stronger quiet ones
+    ranked = []
+    for i, (score, cp) in enumerate([(1.0, 0.38), (0.94, 0.38), (0.40, 0.82), (0.37, 0.38), (0.13, 0.1), (0.0, 0.1)]):
+        c = _c(i, score=score)
+        c["crowd_p"] = cp
+        ranked.append(c)
+    CR.adjust(ranked, 0.5, 0.45)
+    out = CR.portfolio(ranked, 2, clippers=40)
+    assert [c["score"] for c in out[:2]] == [1.0, 0.94]  # the 0.40 sprint is below the top-2 bar: no slot
+    out = CR.portfolio(ranked, 4, clippers=40)
+    assert [c["score"] for c in out[:2]] == [1.0, 0.94]  # it makes the top 4, but not at #1
+    assert {c["score"] for c in out[:4]} == {1.0, 0.94, 0.40, 0.37}
+
+
 def test_adjust_keeps_score_and_adds_blue_score():
     c = _c(0, score=0.8)
     c["crowd_p"] = 1.0
