@@ -240,6 +240,28 @@ def export_accounts(run_dir: Path, clip: str, accounts: list[str], render: bool 
     return plans
 
 
+def recheck(row: dict, d: dict, run_dir: Path) -> dict:
+    """Recompute one row's originality after an edit, still counting earlier renders from the ledger (read only:
+    no ledger file means nothing to compare against)."""
+    con = None
+    try:
+        from . import ledger as LG
+        if LG.db_path().exists():
+            con = LG.connect()
+    except Exception:
+        con = None
+    try:
+        prior = prior_renders(con, d.get("source_id") or "", row.get("source_start", 0), row.get("source_end", 0),
+                              exclude_run=str(Path(run_dir).resolve()))
+    except Exception:
+        prior = []
+    finally:
+        if con is not None:
+            con.close()
+    row["originality"] = check(row, prior, d.get("campaign"))
+    return row["originality"]
+
+
 def annotate_run(run_dir: Path, con=None) -> list[dict]:
     """Recompute row['originality'] for every clip of a run (uses the ledger when given)."""
     from .util import write_json

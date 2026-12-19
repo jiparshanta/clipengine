@@ -362,6 +362,16 @@ def select(run_dir: Path, clip: str, v: int | None = None) -> dict:
         if not 1 <= target <= len(vs):
             return {"ok": False, "reply": "Nothing to undo." if v is None else "No such version."}
         row["version"] = target
+        tk = (vs[target - 1].get("state") or {}).get("take")
+        if bool(tk) != bool(row.get("take")) or (tk and tk != row.get("take")):
+            # the take belongs to the versions that have it: undo past it and the clip has no take again
+            if tk:
+                row["take"] = tk
+            else:
+                row.pop("take", None)
+            if row.get("originality"):
+                from . import originality as OR
+                OR.recheck(row, d, run_dir)
         write_json(run_dir / "scores.json", d)
         return {"ok": True, "reply": f"Now showing version {target}.", "version": target,
                 "path": vs[target - 1]["path"], "versions": _public(vs, target)}

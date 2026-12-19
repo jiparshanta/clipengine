@@ -136,9 +136,27 @@ def test_take_apply_to_run_adds_version_and_originality(tmp_path):
     d = json.loads((run / "scores.json").read_text())
     row = d["clips"][0]
     assert row["version"] == 2 and row["versions"][1]["path"].endswith("clip_01.v2.mp4")
-    assert row["originality"]["score"] == 100 and (run / "takes" / "clip_01.wav").exists()
+    assert row["originality"]["score"] == 100 and (run / "takes" / "clip_01.v2.wav").exists()
     from clipengine.util import ffprobe
     assert abs(ffprobe(row["versions"][1]["path"])["duration"] - 6.0) < 0.2
+
+
+@pytest.mark.skipif(not HAVE_FFMPEG, reason="needs ffmpeg")
+def test_second_take_replaces_the_first_and_undo_drops_it(tmp_path):
+    from clipengine import clipedit as CE
+    from clipengine.util import ffprobe
+    run, take = _fake_run(tmp_path)
+    TK.apply_to_run(run, "clip_01", take, "pre")
+    info = TK.apply_to_run(run, "clip_01", take, "post")  # recorded again: replaces, never stacks
+    assert abs(info["duration"] - 6.0) < 0.05 and abs(ffprobe(info["path"])["duration"] - 6.0) < 0.2
+    d = json.loads((run / "scores.json").read_text())
+    assert d["clips"][0]["version"] == 3 and d["clips"][0]["take"]["mode"] == "post"
+    CE.select(run, "clip_01", 1)  # back to the original: no take, so no own-voice credit
+    row = json.loads((run / "scores.json").read_text())["clips"][0]
+    assert "take" not in row and row["originality"]["items"][0]["ok"] is False
+    CE.select(run, "clip_01", 3)
+    row = json.loads((run / "scores.json").read_text())["clips"][0]
+    assert row["take"]["mode"] == "post" and row["originality"]["items"][0]["ok"] is True
 
 
 @pytest.mark.skipif(not HAVE_FFMPEG, reason="needs ffmpeg")

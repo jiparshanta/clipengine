@@ -113,6 +113,12 @@ def mix(clip: str | Path, take_audio: str | Path, out: str | Path, mode: str = "
 def apply_to_run(run_dir: Path, clip: str, take_audio: str | Path, mode: str = "pre", text: str | None = None) -> dict:
     """Mix a take into a run's clip, keep it as a new version (so undo works) and record row['take']."""
     from . import clipedit as CE
+    with CE._lock:  # same lock as chat edits: both rewrite scores.json
+        return _apply(run_dir, clip, take_audio, mode, text)
+
+
+def _apply(run_dir: Path, clip: str, take_audio: str | Path, mode: str, text: str | None) -> dict:
+    from . import clipedit as CE
     from .util import write_json
     run_dir = Path(run_dir)
     d = json.loads((run_dir / "scores.json").read_text())
@@ -121,15 +127,35 @@ def apply_to_run(run_dir: Path, clip: str, take_audio: str | Path, mode: str = "
     if not vs:
         vs.append({"v": 1, "path": row["path"], "message": "original", "edits": {},
                    "state": dict(CE._state(row, d.get("render_opts") or {}), path=row["path"])})
-    cur = vs[row.get("version", len(vs)) - 1]
+    cur_i = row.get("version", len(vs)) - 1
+    cur = vs[cur_i]
     src = Path(cur["path"])
     n = len(vs) + 1
     out = Path(row["path"]).with_name(f"{Path(row['path']).stem}.v{n}.mp4")
-    keep = run_dir / "takes" / f"{Path(row['path']).stem}{Path(take_audio).suffix or '.wav'}"
+    tmp_base = None
+    if (cur.get("state") or {}).get("take"):
+        # A new take replaces the old one instead of stacking a second take on top of it.
+        j = cur_i
+        while j > 0 and "take" in (vs[j].get("edits") or {}):
+            j -= 1
+        if not (vs[j].get("state") or {}).get("take"):
+            src = Path(vs[j]["path"])
+        else:  # chat edits came after the old take: re-render this version without it
+            from .edit import _brief
+            tmp_base = out.with_suffix(".base.mp4")
+            st = {k: v for k, v in cur["state"].items() if k != "take"}
+            CE.render_state(d, row, st, tmp_base, _brief(d), d.get("render_opts") or {})
+            src = tmp_base
+    # one file per take (versions keep pointing at their own audio, so undo and later edits stay right)
+    keep = run_dir / "takes" / f"{Path(row['path']).stem}.v{n}{Path(take_audio).suffix or '.wav'}"
     keep.parent.mkdir(parents=True, exist_ok=True)
     if Path(take_audio).resolve() != keep.resolve():
         shutil.copyfile(take_audio, keep)
-    info = mix(src, keep, out, mode, text)
+    try:
+        info = mix(src, keep, out, mode, text)
+    finally:
+        if tmp_base is not None:
+            tmp_base.unlink(missing_ok=True)
     info["audio"] = str(keep)
     max_s = ((d.get("brief") or {}).get("clip") or {}).get("max_seconds")
     if max_s and info["duration"] > float(max_s):
@@ -141,6 +167,6 @@ def apply_to_run(run_dir: Path, clip: str, take_audio: str | Path, mode: str = "
     row["version"] = n
     row["take"] = info
     from . import originality as OR
-    row["originality"] = OR.check(row, campaign=d.get("campaign"))
+    OR.recheck(row, d, run_dir)
     write_json(run_dir / "scores.json", d)
     return info
