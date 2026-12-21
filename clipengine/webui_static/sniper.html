@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campaign sniper · ClipEngine</title>
+<link rel="stylesheet" href="/hub.css">
+<link rel="stylesheet" href="/sniper.css">
+</head>
+<body>
+<header>
+  <a href="/" class="back">&larr; ClipEngine</a>
+  <h1>Campaign sniper</h1>
+  <span id="pulse" class="pulse"></span>
+  <span id="status" class="hint"></span>
+  <button id="checkAll" type="button" style="margin-left:auto">Check everything now</button>
+</header>
+
+<main>
+  <section id="colList">
+    <h2>Campaigns</h2>
+    <p class="hint">A campaign is a brief plus the places its new source videos show up. ClipEngine checks them
+      at a polite pace and starts clipping a new video the moment it finds one.</p>
+    <div id="campaigns"></div>
+    <div class="row gap wrap">
+      <button id="newBtn" type="button" class="primary">New campaign</button>
+      <button id="demoBtn" type="button">Try the demo campaign</button>
+    </div>
+
+    <div id="newForm" class="box hidden">
+      <h3>New campaign</h3>
+      <div class="field"><label for="nName">Name</label><input id="nName" type="text" placeholder="e.g. Founder podcast"></div>
+      <div class="field"><label for="nBrief">Brief (rules ClipEngine checks every clip against)</label>
+        <select id="nBrief"></select></div>
+      <div class="field"><label for="nSources">Where new source videos show up — one link per line</label>
+        <textarea id="nSources" placeholder="https://www.youtube.com/@creator&#10;https://drive.google.com/drive/folders/...&#10;https://docs.google.com/document/d/... (the campaign's rules / available content doc)"></textarea>
+        <p class="hint">YouTube channels or playlists, link-shared Google Drive folders and Docs, RSS feeds and public
+          pages. Whop, TikTok, Instagram and Discord pages can't be watched: add the Doc or Drive link from the
+          campaign's “Available content” instead.</p></div>
+      <div class="field"><label>When a new video appears</label>
+        <label class="block"><input type="radio" name="nMode" value="auto" checked> Start clipping right away</label>
+        <label class="block"><input type="radio" name="nMode" value="ask"> Wait for my OK</label></div>
+      <div class="row gap"><label for="nN">Clips per video</label><input id="nN" type="number" min="1" max="30" value="6" style="width:70px"></div>
+      <div class="row gap"><button id="createBtn" type="button" class="primary">Start watching</button>
+        <button id="cancelNew" type="button">Cancel</button><span id="newErr" class="err"></span></div>
+    </div>
+
+    <div class="box">
+      <h3>Google API key</h3>
+      <p class="hint">YouTube, Drive and Docs sources are read through Google's official APIs, which need a free API key
+        from your own Google Cloud project (YouTube Data API v3 and Drive API turned on). It stays on this computer.</p>
+      <div id="keyState" class="hint"></div>
+      <div class="row"><input id="keyIn" type="password" placeholder="AIza..." class="grow" autocomplete="off">
+        <button id="keySave" type="button">Save</button><button id="keyClear" type="button">Remove</button></div>
+      <span id="keyErr" class="err"></span>
+    </div>
+  </section>
+
+  <section id="colCampaign">
+    <div id="empty" class="hint">Pick a campaign, or try the demo campaign to see how it works.</div>
+    <div id="detail" class="hidden">
+      <div class="row"><h2 id="cName" class="grow"></h2><span id="cChips"></span></div>
+      <div id="demoBar" class="box demo hidden">
+        <b>Demo campaign.</b> Everything here is pretend and nothing is downloaded or clipped: runs show the command
+        they would start. <div class="row gap"><button id="dropBtn" type="button" class="primary">Drop a new demo video</button>
+        <span id="dropMsg" class="hint"></span></div>
+      </div>
+      <div id="rulesBanner" class="box rules hidden"></div>
+
+      <h2>Sources</h2>
+      <table><thead><tr><th>Watching</th><th>Status</th><th>Checks</th><th></th></tr></thead><tbody id="srcRows"></tbody></table>
+      <div class="row gap"><input id="srcIn" type="text" class="grow" placeholder="Add a channel, folder, doc, feed or page">
+        <button id="srcAdd" type="button">Add</button></div>
+      <span id="srcErr" class="err"></span>
+      <div id="sugg"></div>
+
+      <h2>Clip one video now</h2>
+      <div class="row gap"><input id="onceIn" type="text" class="grow" placeholder="A YouTube video, Drive file or .mp4 link">
+        <button id="onceBtn" type="button">Queue it</button></div>
+      <span id="onceErr" class="err"></span>
+
+      <details id="settings" class="settings">
+        <summary>Campaign settings</summary>
+        <div class="grid">
+          <label for="sBrief">Brief</label><select id="sBrief"></select>
+          <label>New videos</label><select id="sMode"><option value="auto">start clipping right away</option><option value="ask">wait for my OK</option></select>
+          <label for="sN">Clips per video</label><input id="sN" type="number" min="1" max="30">
+          <label for="sCaption">Captions</label><select id="sCaption"></select>
+          <label for="sAge">Ignore videos older than (hours)</label><input id="sAge" type="number" min="0">
+          <label for="sBack">When a source is first added, clip the newest</label><input id="sBack" type="number" min="0" max="10">
+          <label for="sInc">Only titles matching</label><input id="sInc" type="text" placeholder="e.g. episode|ep\.">
+          <label for="sExc">Skip titles matching</label><input id="sExc" type="text" placeholder="e.g. trailer|shorts">
+          <label for="sMin">Shorter than (min) is skipped</label><input id="sMin" type="number" min="0">
+          <label for="sMax">Longer than (min) is skipped</label><input id="sMax" type="number" min="0">
+          <label>Rule changes</label><label><input id="sHold" type="checkbox"> hold new runs until I've looked</label>
+          <label>Options</label><div id="sFlags"></div>
+        </div>
+        <div class="row gap"><button id="saveSettings" type="button" class="primary">Save</button>
+          <button id="pauseBtn" type="button"></button>
+          <button id="removeBtn" type="button" class="danger">Remove campaign</button><span id="setErr" class="err"></span></div>
+      </details>
+    </div>
+  </section>
+
+  <section id="colRuns">
+    <h2>Runs</h2>
+    <div id="runs" class="hint">Nothing yet.</div>
+    <h2>What happened</h2>
+    <ul id="events" class="events"></ul>
+  </section>
+</main>
+<script src="/sniper.js"></script>
+</body>
+</html>

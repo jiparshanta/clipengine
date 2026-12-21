@@ -8,6 +8,7 @@
   clipengine posted <clip_NN.mp4> --run <run-dir> [--platform tiktok] [--url ...]
   clipengine ledger list|post|stat|import ...   clipengine pull   clipengine bandit [show|suggest]
   clipengine scout [rank|import --csv f|fetch] [--platform youtube]   clipengine learn-demo
+  clipengine sniper [add|source|list|runs|check|watch|demo|drop|ack|key]  (campaign sniper, also at /sniper)
 """
 from __future__ import annotations
 
@@ -461,6 +462,8 @@ def main(argv=None) -> int:
     add_v3(sp)
     from .hub.cli import add_parsers as add_hub
     add_hub(sp)
+    from .sniper.cli import add_parsers as add_sniper
+    add_sniper(sp)
     a = p.parse_args(argv)
     for k in ("brief", "out", "clip", "run", "run_dir", "ass", "picks", "audio"):
         if getattr(a, k, None):
