@@ -124,14 +124,14 @@ def punch_times(words: list, start: float, end: float, segments: list, title: st
     return sorted(picked)
 
 
-def punch_filter(times: list, zoom: float = 0.10, ease: float = 0.12) -> str | None:
+def punch_filter(times: list, zoom: float = 0.10, ease: float = 0.12, W: int = 1080, H: int = 1920) -> str | None:
     """ffmpeg scale(eval=frame)+crop that eases into a centred `zoom` punch-in over each window."""
     if not times:
         return None
     pulses = "+".join(f"max(0,min(1,(t-{a})/{ease}))*max(0,min(1,({b}-t)/{ease}))" for a, b in times)
     z = f"(1+{zoom}*({pulses}))"
-    return (f"scale=w='trunc(1080*{z}/2)*2':h='trunc(1920*{z}/2)*2':eval=frame:flags=bicubic,"
-            f"crop=1080:1920:(iw-1080)/2:(ih-1920)/2")
+    return (f"scale=w='trunc({W}*{z}/2)*2':h='trunc({H}*{z}/2)*2':eval=frame:flags=bicubic,"
+            f"crop={W}:{H}:(iw-{W})/2:(ih-{H})/2")
 
 
 def _esc(p: str) -> str:

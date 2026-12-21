@@ -58,6 +58,7 @@ function openViewer(clip,src,title){CUR=clip;const m=document.getElementById('vi
   const v=document.getElementById('mv');v.src=src;v.play().catch(()=>{});document.getElementById('mtitle').textContent=title;
   document.getElementById('chatlog').innerHTML='';document.getElementById('chatin').style.display=SERVED&&RUN?'flex':'none';document.getElementById('takebox').style.display=SERVED&&RUN?'flex':'none';
   document.getElementById('nochat').style.display=SERVED&&RUN?'none':'block';loadVers()}
+function openEditor(c){if(!(SERVED&&RUN)){alert('Open this page from the ClipEngine app to use the video editor.');return}(window.top||window).location.href='/editor?run='+encodeURIComponent(RUN)+'&clip='+encodeURIComponent(c)}
 function closeViewer(){document.getElementById('viewer').classList.remove('on');document.getElementById('mv').pause();if(CHANGED)location.reload()}
 let CHANGED=false;
 function say(t,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=t;const l=document.getElementById('chatlog');l.appendChild(d);l.scrollTop=l.scrollHeight}
@@ -162,7 +163,7 @@ def build(run_dir: Path) -> Path:
         rej_html = "".join(f"<li>{_e(r.get('hook', r.get('error','')))} <span class=mut>— {_e('; '.join(r.get('problems', [])))}</span></li>" for r in rej)
         cid = f"cap{k}"
         cards.append(f"""
-<div class=card><div class=row style="padding:8px 12px 0"><button data-clip="{_e(Path(c['path']).stem)}" onclick="openViewer('{_e(Path(c['path']).stem)}','{_e(rel)}','#{c['rank']} {_e(c['title'])}')">Open &amp; edit</button>{(' <span class=kv>v' + str(c.get('version')) + '</span>') if vs else ''}</div><video id=v{k} controls preload=metadata poster='{_e(thumb)}' src='{_e(rel)}'></video>
+<div class=card><div class=row style="padding:8px 12px 0"><button data-clip="{_e(Path(c['path']).stem)}" onclick="openViewer('{_e(Path(c['path']).stem)}','{_e(rel)}','#{c['rank']} {_e(c['title'])}')">Open &amp; edit</button> <button onclick="openEditor('{_e(Path(c['path']).stem)}')">Video editor</button>{(' <span class=kv>v' + str(c.get('version')) + '</span>') if vs else ''}</div><video id=v{k} controls preload=metadata poster='{_e(thumb)}' src='{_e(rel)}'></video>
 <div class=body>
  <div class=row><span class=rank>#{c['rank']}{(' ' + _e(c['variant']['variant_id'])) if c.get('variant') and c.get('name','').endswith(('_A','_B')) else ''}</span><span class='badge {_e(comp.get('status'))}'>{_e(comp.get('status'))}</span>{lane_badge}
   <span class=mut>{c['duration']:.0f}s · {comp.get('fails',0)} fail · {comp.get('warns',0)} warn</span></div>

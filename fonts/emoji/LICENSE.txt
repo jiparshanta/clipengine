@@ -1,0 +1,3 @@
+These PNG pictures are rendered from Noto Color Emoji (https://github.com/googlefonts/noto-emoji),
+Copyright 2013-2017 Google Inc., licensed under the SIL Open Font License 1.1 (font) and Apache-2.0 (images).
+ClipEngine uses them for emoji in burned captions when no colour emoji font is installed.

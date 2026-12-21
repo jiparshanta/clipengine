@@ -22,6 +22,9 @@ DEFAULT_PORT = 8765
 STATIC = Path(__file__).resolve().parent / "webui_static"
 MAX_POST = 1_000_000
 MAX_TAKE_POST = 8_000_000  # a recorded voice take (base64 audio) is bigger than other requests
+MAX_UPLOAD_POST = 82_000_000  # editor upload (a 60 MB video as base64)
+EDITOR_FILES = {"/editor": "editor.html", "/editor.html": "editor.html", "/editor.js": "editor.js",
+                "/editor.css": "editor.css"}
 CAPTION_PRESETS = ("hormozi", "default", "pill", "lime", "oneword", "cine", "clean")
 RUN_FLAGS = {"hook_overlay": "--hook-overlay", "punch_ins": "--punch-ins", "silence_cut": "--silence-cut",
              "variants": "--variants"}
@@ -296,6 +299,23 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
             path = unquote(u.path)
             if path in ("/", "/index.html"):
                 return self._file(static / "index.html", "text/html; charset=utf-8")
+            if path in EDITOR_FILES:
+                f = EDITOR_FILES[path]
+                ctype = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8",
+                         "css": "text/css; charset=utf-8"}[f.rsplit(".", 1)[1]]
+                return self._file(static / f, ctype)
+            if path.startswith("/fonts/"):
+                from .util import FONTS
+                name = path[len("/fonts/"):]
+                if not re.fullmatch(r"[A-Za-z0-9_.-]+\.(ttf|otf)", name):
+                    return self.send_error(HTTPStatus.NOT_FOUND)
+                return self._file(FONTS / name, "font/ttf" if name.endswith(".ttf") else "font/otf")
+            if path.startswith("/api/editor/"):
+                from urllib.parse import parse_qs
+                from . import editor_api as EA
+                q = parse_qs(u.query)
+                status, obj = EA.get(path, q, _safe_run((q.get("run") or [""])[0], out))
+                return self._json(status, obj)
             if path == "/api/briefs":
                 return self._json(200, {"ok": True, "briefs": list_briefs(briefs)})
             if path == "/api/runs":
@@ -346,6 +366,13 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                 if not rel or rel.endswith("/"):
                     rel = (rel + "review.html") if rel else "review.html"
                 target = (run / rel).resolve()
+                if rel == "review.html" and target.is_file() and (run / "scores.json").exists() \
+                        and b"openEditor" not in target.read_bytes():
+                    try:  # pages made before the video editor existed get its button on the next visit
+                        from .review import build as build_review
+                        build_review(run)
+                    except Exception:
+                        pass
                 if not _under(target, run) or not target.is_file():
                     return self.send_error(HTTPStatus.NOT_FOUND)
                 return self._file(target)
@@ -358,7 +385,9 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                 length = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 length = 0
-            if length > (MAX_TAKE_POST if path == "/api/clip/take" else MAX_POST):
+            limit = {"/api/clip/take": MAX_TAKE_POST, "/api/editor/upload": MAX_UPLOAD_POST}.get(
+                path, 4 * MAX_POST if path.startswith("/api/editor/") else MAX_POST)
+            if length > limit:
                 return self._err(413, "body too large")
             raw = self.rfile.read(length) if length else b"{}"
             try:
@@ -367,6 +396,15 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                     raise ValueError("expected an object")
             except (json.JSONDecodeError, ValueError) as e:
                 return self._err(400, f"invalid JSON: {e}")
+
+            if path.startswith("/api/editor/"):
+                from . import editor_api as EA
+                run = _safe_run(str(body.get("run") or ""), out)
+                try:
+                    status, obj = EA.post(path, body, run)
+                except Exception as e:
+                    status, obj = 500, {"ok": False, "error": f"{type(e).__name__}: {e}"[:400]}
+                return self._json(status, obj)
 
             if path == "/api/run":
                 source = windows_path_to_wsl(str(body.get("source") or ""))

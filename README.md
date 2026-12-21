@@ -12,6 +12,10 @@ What makes it different from the generic clip tools (see `docs/PLAN_V3.md`):
 - **Per-account cuts**: a different trim, caption look and hook per account, so no file is posted twice.
 - **Payout planner**: expected $ per post, which account posts what and when, as a calendar file.
 - **Hard spending cap** on every paid model call.
+- **Video editor**: a timeline editor in the local app to finish any clip by hand: trim, split, reorder, mix clips,
+  19 free fonts and 14 caption looks, word-by-word caption fixes, text and picture overlays, transitions, speed,
+  framing, filters, music with ducking, any aspect ratio. Exports as a new version of the clip (`docs/EDITOR.md`,
+  screenshot in `samples/editor.png`).
 
 ## Quick start
 
@@ -21,7 +25,7 @@ ollama pull qwen3:4b && ollama pull qwen3:8b      # free local ranking and hooks
 ollama pull qwen3-vl:4b                            # optional: free vision check
 
 bin/clipengine run "<video url or file>" --brief briefs/<campaign>.yaml -n 6
-bin/clipengine-ui                                   # review page: pick hooks, record your take
+bin/clipengine-ui                                   # review page: pick hooks, record your take, open the video editor
 ```
 
 ## Standout commands
@@ -48,11 +52,13 @@ bin/clipengine budget                                             # paid spend s
 | `CLIPENGINE_SPEND_FILE` | `work/spend.json` | where spend is recorded |
 | `CLIPENGINE_CLOUD_MODEL` | `gemini-3.5-flash-lite` | paid model used under the cap |
 | `GEMINI_API_KEY` | | needed only for paid calls |
+| `CLIPENGINE_EDITOR_HANDLE` | `20` | seconds of source the editor keeps before and after a clip, for extending trims |
 
 ## Docs
 
 - `CLIPENGINE.md`: pipeline, briefs, compliance, Windows + WSL2 setup
 - `docs/PLAN_V3.md`: market research, the angle, features and what is next
+- `docs/EDITOR.md`: the video editor, its project format and what it does not do yet
 - `USAGE-learning-loop.md`: logging posts and learning from views
 - `README_V2.md`: the Gemini-scored v2 pipeline in `v2/`
 
