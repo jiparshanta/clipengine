@@ -127,6 +127,7 @@ def cmd_run(a) -> int:
                 log(f"youtube captions: {yt_meta.get('kind') or 'track'} "
                     f"({yt_meta.get('language') or '?'}, {len(yt_words)} words)")
     words_by, sents_by, sig_by, cands = {}, {}, {}, []
+    tpath_by = {}  # part -> the transcript file actually used (YouTube json3 or whisper), for re-renders
     allowed = K.ranges(brief)
     for pi, part in enumerate(src.parts):
         with T.stage("audio"):
@@ -136,11 +137,13 @@ def cmd_run(a) -> int:
             if yt_words:
                 tr = YT.part_transcript(yt_words, part.offset, part.duration, yt_meta)
                 if tr:
-                    write_json(wd / f"transcript-{pi}-youtube-json3.json", tr)
+                    tpath_by[pi] = wd / f"transcript-{pi}-youtube-json3.json"
+                    write_json(tpath_by[pi], tr)
                     log(f"  part {pi}: youtube captions ({len(tr['segments'])} cues), skipped whisper")
             if tr is None:
                 vocab = _vocab(src.title, brief["campaign"].get("brand", ""), src.uploader)
-                tr = transcribe(part.path, wd / f"transcript-{pi}-{a.whisper}.json", a.whisper, audio=audio, vocab=vocab)
+                tpath_by[pi] = wd / f"transcript-{pi}-{a.whisper}.json"
+                tr = transcribe(part.path, tpath_by[pi], a.whisper, language="en", audio=audio, vocab=vocab)
         words = flat_words(tr)
         with T.stage("signals+candidates"):
             sig = build_signals(audio, words, part.duration, part.offset, src.heatmap, src.chat)
@@ -164,8 +167,25 @@ def cmd_run(a) -> int:
     hm_max = max((float(s["heatmap"].max()) for s in sig_by.values() if len(s["heatmap"])), default=0.0)
     with T.stage("rank"):
         ranked, meta = R.score_all(cands, sents_by, sig_by, words_by, src.title, shortlist=max(a.shortlist, n),
-                                   use_llm=not a.no_llm, model=a.llm, hm_max=hm_max, rounds=a.rounds)
+                                   use_llm=not a.no_llm, model=a.llm, hm_max=hm_max, rounds=a.rounds,
+                                   crowd_ctx={"duration": src.duration,
+                                              "offsets": {i: p.offset for i, p in enumerate(src.parts)},
+                                              "clippers": brief["campaign"].get("clippers")})
+    from . import crowd as CR
     from . import frozen as FZ
+    if "crowd" in meta:
+        ranked = CR.portfolio(ranked, n, clippers=brief["campaign"].get("clippers"))
+        log(f"crowd avoidance: lambda {meta['crowd']['lambda']}, signal coverage {meta['crowd']['coverage']}, "
+            f"{meta['crowd']['deep_slots_added']} deep-cut slot(s) added to the shortlist")
+    from . import vision as VI
+    if not a.no_llm and not a.no_vision and VI.mode() != "off":
+        with T.stage("vision"):
+            vmeta = VI.rerank(ranked, {i: p.path for i, p in enumerate(src.parts)}, k=n + 3, resort="crowd" not in meta)
+        meta["vision"] = vmeta
+        if vmeta.get("used"):
+            log(f"vision check ({vmeta['provider']}) on {vmeta['clips']} pick(s)")
+            if "crowd" in meta:
+                ranked = CR.portfolio(ranked, n, clippers=brief["campaign"].get("clippers"))
     picks = []
     if FZ.enabled():
         for c in ranked:
@@ -244,13 +264,16 @@ def cmd_run(a) -> int:
                "caption": caption, "score": c["score"], "heuristic": c["heuristic"], "features": c["features"],
                "llm_detail": c.get("llm_detail"), "hook_options": c.get("hook_options"), "why": c.get("why", ""),
                "hook_rejected": c.get("hook_rejected"), "text": c["text"], "text_llm": c.get("text_llm"), "part": c["part"],
-               "part_path": part.path, "transcript_path": str(wd / f"transcript-{c['part']}-{a.whisper}.json"),
+               "part_path": part.path, "transcript_path": str(tpath_by[c["part"]]),
                "start": c["start"], "end": c["end"], "duration": round(c["end"] - c["start"], 2),
                "source_start": round(part.offset + c["start"], 2), "source_end": round(part.offset + c["end"], 2),
                "source_ts": f"{fmt_t(part.offset + c['start'])}-{fmt_t(part.offset + c['end'])}",
                "layout": pl["segments"], "first": pl["first"], "face_frames": pl.get("face_frames"),
                "ass": rr["ass"], "hook": rr["hook"], "silence_cut": cutinfo,
-               "punch_ins": rr.get("punch_ins"), "card": str(card) if card else None, "caption_overrides": cap_over}
+               "punch_ins": rr.get("punch_ins"), "card": str(card) if card else None, "caption_overrides": cap_over,
+               "vision": c.get("vision"),
+               "crowd": {k: c.get(k) for k in ("lane", "crowd_p", "herd", "craft", "blue_score", "deep_slot")}
+               if "crowd_p" in c else None}
         with T.stage("compliance"):
             comp = K.check_clip(brief, {"path": str(outp), "title": c["title"], "caption": caption, "transcript": c["text"],
                                         "source_start": row["source_start"], "source_end": row["source_end"],
@@ -268,6 +291,12 @@ def cmd_run(a) -> int:
                         moment_id=moment_id, start_s=row["source_start"],
                         end_s=row["source_end"], duration=row["duration"], hook_text=c["title"],
                         campaign=brief["campaign"]["name"], **feats)
+    from . import originality as OR
+    for row in rows:
+        prior = OR.prior_renders(con, src_id, row["source_start"], row["source_end"], exclude_run=str(run_dir))
+        row["originality"] = OR.check(row, prior, brief["campaign"]["name"])
+        for w in row["originality"]["warnings"]:
+            log(f"  {row['name']}: {w}")
     brief_clean = {k: v for k, v in brief.items() if not k.startswith("_")}
     meta["face_detector_frames"] = dict(F.STATS)
     meta["hook_model"] = (a.hook_llm or a.llm) if not a.no_llm else None
@@ -394,6 +423,8 @@ def main(argv=None) -> int:
     r.add_argument("--variants", action="store_true",
                    help="render 2 bandit-chosen variants (A/B) per moment for the learning loop")
     r.add_argument("--no-ledger", action="store_true", help="don't record clips in the cross-campaign reuse ledger")
+    r.add_argument("--no-vision", action="store_true",
+                   help="skip the vision check on the top picks (local vision model, or Gemini under CLIPENGINE_BUDGET_USD)")
     r.set_defaults(f=cmd_run)
     l = sp.add_parser("lint", help="check any clip against a brief")
     l.add_argument("clip")
@@ -426,10 +457,16 @@ def main(argv=None) -> int:
     po.set_defaults(f=cmd_posted)
     from .learn_cli import add_parsers
     add_parsers(sp)
+    from .standout_cli import add_parsers as add_v3
+    add_v3(sp)
+    from .hub.cli import add_parsers as add_hub
+    add_hub(sp)
     a = p.parse_args(argv)
-    for k in ("brief", "out", "clip", "run", "run_dir", "ass", "picks"):
+    for k in ("brief", "out", "clip", "run", "run_dir", "ass", "picks", "audio"):
         if getattr(a, k, None):
             setattr(a, k, str(Path(getattr(a, k)).expanduser().resolve()))
+    if getattr(a, "run_dirs", None):  # `clipengine plan run1 run2`: resolve before the chdir below
+        a.run_dirs = [str(Path(x).expanduser().resolve()) for x in a.run_dirs]
     if getattr(a, "source", None) and not re.match(r"^https?://", a.source):
         a.source = str(Path(a.source).expanduser().resolve())
     os.chdir(REPO)

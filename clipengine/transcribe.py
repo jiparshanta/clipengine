@@ -25,16 +25,25 @@ def load_audio(path: str, sr: int = 16000) -> np.ndarray:
     return np.frombuffer(raw, np.float32)
 
 
-def transcribe(path: str, cache: Path, model_name: str = "small.en", language: str | None = None,
+def transcribe(path: str, cache: Path, model_name: str = "small.en", language: str | None = "en",
                audio: np.ndarray | None = None, vocab: str = "") -> dict:
-    """vocab: names/brands (video title, brief brand) appended to the prompt so whisper spells them right."""
+    """vocab: names/brands (video title, brief brand) appended to the prompt so whisper spells them right.
+
+    English only: language is always forced to "en" (a multilingual model would otherwise auto-detect
+    and could caption in Arabic, Hindi...). A cached transcript whose language is not English is redone.
+    """
+    if (language or "").split("-")[0].lower() != "en":
+        log(f"transcribe: language {language or 'auto'!r} overridden, captions are English only")
+        language = "en"
     cache = Path(cache)
     prompt = PROMPT + (f" Names: {vocab.strip()}." if vocab.strip() else "")
     if cache.exists():
         d = json.loads(cache.read_text())
         if d.get("model") == model_name and d.get("prompt", PROMPT) == prompt:
-            log(f"transcript cache hit ({cache.name})")
-            return d
+            if (d.get("language") or "").split("-")[0].lower() == "en":
+                log(f"transcript cache hit ({cache.name})")
+                return d
+            log(f"transcript cache ignored ({cache.name}): language {d.get('language') or '?'} is not English")
     from faster_whisper import WhisperModel
     import ctranslate2
     ctranslate2.set_random_seed(42)  # temperature fallback samples: keep runs reproducible

@@ -1,4 +1,5 @@
-"""Local-only ClipEngine browser UI (127.0.0.1). Never posts or uploads."""
+"""Local-only ClipEngine browser UI (127.0.0.1). Posting happens only from the posting hub (/hub), through the
+platforms' official APIs, for accounts you connected yourself; see clipengine/hub and docs/PUBLISHING.md."""
 from __future__ import annotations
 
 import argparse
@@ -21,10 +22,15 @@ HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 STATIC = Path(__file__).resolve().parent / "webui_static"
 MAX_POST = 1_000_000
+MAX_TAKE_POST = 8_000_000  # a recorded voice take (base64 audio) is bigger than other requests
+MAX_UPLOAD_POST = 82_000_000  # editor upload (a 60 MB video as base64)
+EDITOR_FILES = {"/editor": "editor.html", "/editor.html": "editor.html", "/editor.js": "editor.js",
+                "/editor.css": "editor.css"}
 CAPTION_PRESETS = ("hormozi", "default", "pill", "lime", "oneword", "cine", "clean")
 RUN_FLAGS = {"hook_overlay": "--hook-overlay", "punch_ins": "--punch-ins", "silence_cut": "--silence-cut",
              "variants": "--variants"}
 _RUN = re.compile(r"^/runs/([^/]+)(/.*)?$")
+HUB_PAGES = ("/hub", "/hub/", "/hub.js", "/hub.css")
 
 
 def _under(path: Path, root: Path) -> bool:
@@ -290,11 +296,45 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                     self.wfile.write(chunk)
                     left -= len(chunk)
 
+        def _hub(self, path: str) -> bool:
+            return path in HUB_PAGES or path.startswith("/api/hub/") or path.startswith("/hub/callback/")
+
         def do_GET(self):
             u = urlparse(self.path)
             path = unquote(u.path)
+            if self._hub(path):
+                from .hub import api as HA
+                port = self.server.server_address[1]
+                if not HA.host_ok(self.headers, port):
+                    return self.send_error(HTTPStatus.FORBIDDEN)
+                if path in HA.PAGES:
+                    f = HA.PAGES[path]
+                    return self._file(static / f, {"html": "text/html; charset=utf-8",
+                                                   "js": "text/javascript; charset=utf-8",
+                                                   "css": "text/css; charset=utf-8"}[f.rsplit(".", 1)[1]])
+                from urllib.parse import parse_qs
+                status, ctype, raw = HA.get(path, parse_qs(u.query), port, out, lambda n: _safe_run(n, out))
+                self._hdr(status, ctype, len(raw))
+                return self.wfile.write(raw)
             if path in ("/", "/index.html"):
                 return self._file(static / "index.html", "text/html; charset=utf-8")
+            if path in EDITOR_FILES:
+                f = EDITOR_FILES[path]
+                ctype = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8",
+                         "css": "text/css; charset=utf-8"}[f.rsplit(".", 1)[1]]
+                return self._file(static / f, ctype)
+            if path.startswith("/fonts/"):
+                from .util import FONTS
+                name = path[len("/fonts/"):]
+                if not re.fullmatch(r"[A-Za-z0-9_.-]+\.(ttf|otf)", name):
+                    return self.send_error(HTTPStatus.NOT_FOUND)
+                return self._file(FONTS / name, "font/ttf" if name.endswith(".ttf") else "font/otf")
+            if path.startswith("/api/editor/"):
+                from urllib.parse import parse_qs
+                from . import editor_api as EA
+                q = parse_qs(u.query)
+                status, obj = EA.get(path, q, _safe_run((q.get("run") or [""])[0], out))
+                return self._json(status, obj)
             if path == "/api/briefs":
                 return self._json(200, {"ok": True, "briefs": list_briefs(briefs)})
             if path == "/api/runs":
@@ -345,6 +385,13 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                 if not rel or rel.endswith("/"):
                     rel = (rel + "review.html") if rel else "review.html"
                 target = (run / rel).resolve()
+                if rel == "review.html" and target.is_file() and (run / "scores.json").exists() \
+                        and b"openEditor" not in target.read_bytes():
+                    try:  # pages made before the video editor existed get its button on the next visit
+                        from .review import build as build_review
+                        build_review(run)
+                    except Exception:
+                        pass
                 if not _under(target, run) or not target.is_file():
                     return self.send_error(HTTPStatus.NOT_FOUND)
                 return self._file(target)
@@ -357,7 +404,9 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                 length = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 length = 0
-            if length > MAX_POST:
+            limit = {"/api/clip/take": MAX_TAKE_POST, "/api/editor/upload": MAX_UPLOAD_POST}.get(
+                path, 4 * MAX_POST if path.startswith("/api/editor/") else MAX_POST)
+            if length > limit:
                 return self._err(413, "body too large")
             raw = self.rfile.read(length) if length else b"{}"
             try:
@@ -366,6 +415,25 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                     raise ValueError("expected an object")
             except (json.JSONDecodeError, ValueError) as e:
                 return self._err(400, f"invalid JSON: {e}")
+
+            if path.startswith("/api/hub/"):
+                from .hub import api as HA
+                port = self.server.server_address[1]
+                bad = None if HA.host_ok(self.headers, port) else "wrong host"
+                bad = bad or HA.post_ok(self.headers, port)
+                if bad:
+                    return self._err(403, bad)
+                status, obj = HA.post(path, body, port, out, lambda n: _safe_run(n, out))
+                return self._json(status, obj)
+
+            if path.startswith("/api/editor/"):
+                from . import editor_api as EA
+                run = _safe_run(str(body.get("run") or ""), out)
+                try:
+                    status, obj = EA.post(path, body, run)
+                except Exception as e:
+                    status, obj = 500, {"ok": False, "error": f"{type(e).__name__}: {e}"[:400]}
+                return self._json(status, obj)
 
             if path == "/api/run":
                 source = windows_path_to_wsl(str(body.get("source") or ""))
@@ -418,6 +486,45 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                     res["url"] = f"/runs/{run.name}/clips/{Path(res['path']).name}"
                     res.pop("path")
                 return self._json(200, res)
+
+            if path == "/api/clip/take":
+                import base64
+                import re as _re
+                from . import take as TK
+                run = _safe_run(str(body.get("run") or ""), out) or _run_from_referer(self.headers.get("Referer"), out)
+                if not run:
+                    return self._err(400, "open a run first")
+                clip = str(body.get("clip") or "")
+                mode = str(body.get("mode") or "pre")
+                if not _re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", clip) or mode not in TK.MODES:
+                    return self._err(400, "bad clip or mode")
+                ext = str(body.get("ext") or "webm").lower()
+                if ext not in ("webm", "ogg", "wav", "m4a", "mp3", "mp4"):
+                    return self._err(400, "unsupported audio type")
+                try:
+                    audio = base64.b64decode(str(body.get("audio") or ""), validate=True)
+                except Exception:
+                    return self._err(400, "audio must be base64")
+                if len(audio) < 1000:
+                    return self._err(400, "the recording is empty; try again")
+                tdir = run / "takes"
+                tdir.mkdir(exist_ok=True)
+                src = tdir / f"upload_{clip}.{ext}"
+                src.write_bytes(audio)
+                text = str(body.get("text") or "").strip()[:200] or None
+                try:
+                    info = TK.apply_to_run(run, clip, src, mode, text)
+                    from . import clipedit as CE
+                    vs = CE.versions(run, clip)
+                except (KeyError, ValueError) as e:
+                    return self._json(200, {"ok": False, "reply": str(e).strip("'\"")})
+                except Exception as e:
+                    return self._json(500, {"ok": False, "reply": f"mixing failed: {type(e).__name__}: {e}"[:300]})
+                reply = f"Added your {info['take_seconds']:.0f}s take ({mode})."
+                if info.get("warning"):
+                    reply += " " + info["warning"]
+                return self._json(200, {"ok": True, "reply": reply, "versions": vs["versions"],
+                                        "url": f"/runs/{run.name}/clips/{Path(info['path']).name}"})
 
             if path.startswith("/api/ledger/") or path == "/api/scout/import":
                 from . import ledger as L, scout as S
@@ -485,6 +592,11 @@ def main(argv=None) -> int:
         print(e, file=sys.stderr)
         return 1
     print(f"ClipEngine: http://127.0.0.1:{a.port}    (Ctrl+C to stop; local only)")
+    try:  # posts that are due in the posting hub go out while the app is open
+        from .hub import queue as HQ
+        HQ.start_worker()
+    except Exception as e:
+        print(f"posting hub worker not started: {e}", file=sys.stderr)
     sys.stdout.flush()
     try:
         srv.serve_forever()

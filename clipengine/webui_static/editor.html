@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClipEngine editor</title>
+<link rel="stylesheet" href="/editor.css">
+</head>
+<body>
+<header id="top">
+  <a id="back" href="/">← Clips</a>
+  <select id="clipPick" title="Open another clip of this run"></select>
+  <span id="title"></span>
+  <span class="grow"></span>
+  <button id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+  <button id="redo" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
+  <span id="saveState" class="mut">Loading…</span>
+  <div id="job" class="hidden"><div id="jobBar"><i></i></div><span id="jobText"></span><button id="jobCancel">Cancel</button></div>
+  <button id="btnPreview" title="Render a quick exact preview with ffmpeg">Render preview</button>
+  <button id="btnExport" class="primary" title="Render full quality and save as a new version of this clip">Export</button>
+</header>
+
+<main id="main">
+  <section id="left">
+    <div id="stageWrap">
+      <div id="stage">
+        <canvas id="cv"></canvas>
+        <div id="vig"></div>
+        <div id="imgs"></div>
+        <div id="hook"></div>
+        <div id="cap"></div>
+        <div id="texts"></div>
+        <div id="notice" class="hidden"></div>
+      </div>
+    </div>
+    <div id="transport">
+      <button id="tStart" title="Start (Home)">⏮</button>
+      <button id="tBack" title="Back one frame (←)">◀︎</button>
+      <button id="tPlay" title="Play / pause (Space)">▶</button>
+      <button id="tFwd" title="Forward one frame (→)">▶︎</button>
+      <span id="time">0:00.00 / 0:00.00</span>
+      <span class="grow"></span>
+      <span class="mut small" id="hint">Voice effects and noise removal play in Render preview.</span>
+    </div>
+  </section>
+
+  <aside id="right">
+    <nav id="tabs">
+      <button data-tab="clip" class="on">Clip</button>
+      <button data-tab="captions">Captions</button>
+      <button data-tab="words">Words</button>
+      <button data-tab="text">Text</button>
+      <button data-tab="media">Media</button>
+      <button data-tab="look">Look</button>
+      <button data-tab="audio">Audio</button>
+      <button data-tab="export">Export</button>
+    </nav>
+    <div id="panel"></div>
+  </aside>
+</main>
+
+<section id="tl">
+  <div id="tlbar">
+    <button id="bSplit" title="Split the selected piece at the playhead (S)">✂ Split</button>
+    <button id="bDel" title="Delete the selection (Delete)">🗑 Delete</button>
+    <button id="bDup" title="Duplicate the selection (D)">⧉ Duplicate</button>
+    <button id="bLeft" title="Move the piece earlier">⇠</button>
+    <button id="bRight" title="Move the piece later">⇢</button>
+    <select id="addClip"><option value="">+ Add clip…</option></select>
+    <button id="bAddText" title="Add a text at the playhead (T)">＋ Text</button>
+    <span class="grow"></span>
+    <label class="small">Zoom <input id="zoom" type="range" min="0" max="100" value="0"></label>
+  </div>
+  <div id="tlscroll">
+    <div id="tlinner">
+      <div id="ruler"></div>
+      <div class="track" id="trVideo"><span class="tname">Video</span></div>
+      <div class="track" id="trCap"><span class="tname">Captions</span></div>
+      <div class="track" id="trText"><span class="tname">Text</span></div>
+      <div class="track" id="trImg"><span class="tname">Pictures</span></div>
+      <div class="track" id="trPip"><span class="tname">Overlay video</span></div>
+      <div class="track" id="trMusic"><span class="tname">Music</span></div>
+      <div id="playhead"></div>
+    </div>
+  </div>
+</section>
+
+<div id="modal" class="hidden"><div class="box"><div class="row"><b id="mTitle"></b><span class="grow"></span><button id="mClose">✕</button></div>
+  <video id="mVideo" controls playsinline></video><div id="mText" class="mut"></div></div></div>
+<audio id="music" preload="auto"></audio>
+<div id="players" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"></div>
+<script src="/editor.js"></script>
+</body>
+</html>

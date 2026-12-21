@@ -20,11 +20,10 @@ Each run writes `out/<title>-<time>/`:
 
 Everything runs on your machine: no accounts, no cloud APIs, no uploads, $0.
 
-This repo is a local clone of [mutonby/openshorts](https://github.com/mutonby/openshorts) (MIT core).
-ClipEngine lives in `clipengine/` and reuses OpenShorts' torch-free modules: `subtitles.py` (karaoke ASS
-captions), `hooks.py` (hook PNG), `ffmpeg_utils.py`, and `fonts/`. The commercial `cloud/` dir and billing / S3 / SaaS
-files were removed. **OpenShorts' own `app.py` / `main.py` are not used**: they import Ultralytics (AGPL), torch and
-Gemini, and still reference the removed modules.
+ClipEngine started as a local clone of [mutonby/openshorts](https://github.com/mutonby/openshorts) (MIT core) and
+still reuses its torch-free modules: `subtitles.py` (karaoke ASS captions), `hooks.py` (hook PNG), `ffmpeg_utils.py`
+and `fonts/`. The rest of OpenShorts (its SaaS server, React dashboard, cloud and render services, ~120k lines) was
+removed on the `v3-standout` branch because nothing in ClipEngine used it.
 
 ## Pipeline
 
@@ -86,6 +85,18 @@ Gemini, and still reference the removed modules.
 
 Tournament top 5 was identical across three Replit runs; places 6-8 can swap because the shortlist differs slightly
 after the sponsor-read penalty (that is a data change, not randomness). 7B hooks were word-for-word identical across runs.
+
+## v3 standout features (branch `v3-standout`, see docs/PLAN_V3.md)
+
+| Feature | Command / switch | What it does |
+|---|---|---|
+| Crowd avoidance | on by default (`CLIPENGINE_CROWD=0` off); `campaign.clippers` in the brief | Models what every other clipper will cut (heatmap peaks, loud stretches, chat spikes, the opening, the title's words). Picks a portfolio: at most a few crowded **SPRINT** moments (post them first) plus **DEEP CUT** moments strong on their own words. |
+| Originality check | `clipengine originality RUN` (also runs after every `run`) | Scores each clip against the 2026 platform rules (own voice, context, fresh trim and hook, captions, reframing, deep cut), warns when the same cut was already rendered for another campaign, and says what to add. |
+| Your voice take | `clipengine take RUN clip_01 --audio take.m4a [--mode pre/post/over] [--text "..."]`, or **Record** in the review page (`clipengine-ui`) | Mixes 3-20 s of you into the clip on a frozen frame (or ducked over the opening) with a MY TAKE label and your words as a caption. The strongest originality signal. |
+| Per-account cuts | `clipengine accounts RUN clip_01 --accounts main,alt,third` | A different sentence-boundary trim, caption look, hook line and zoom setting per account, so no file is posted twice. |
+| Vision check | on when a local vision model or a budget exists (`--no-vision` off) | A 2x2 contact sheet of each top pick goes to `qwen3-vl:4b` / `gemma4:e4b` (free) or Gemini Flash-Lite (budget-capped); sinks clips that look dead with the sound off. |
+| Hard spending cap | `CLIPENGINE_BUDGET_USD=5`, `clipengine budget` | Paid calls are off until you set a cap. Each call is estimated first and refused if it could pass the cap; real spend goes to `work/spend.json`. |
+| Payout planner | `clipengine plan RUN... --accounts main:tiktok,main:youtube,alt:tiktok` | Expected $ per post (view floor, per-clip cap, your median views), accounts and times (3-5 a day, gap between posts, sprint first), submit-by times; writes `post_plan.md/.json/.ics`. |
 
 ## Picking hooks
 
@@ -188,10 +199,10 @@ curl -L -o models/efficientdet_lite0.tflite \
 # or inside WSL:
 curl -fsSL https://ollama.com/install.sh | sh
 ollama serve > /tmp/ollama.log 2>&1 &        # skip if the Windows app is running
-ollama pull qwen2.5:3b                         # ~1.9 GB
-export CLIPENGINE_LLM=qwen2.5:3b               # put in ~/.bashrc  (tournament judge: many short calls)
-ollama pull qwen2.5:7b                         # optional, ~4.7 GB: better hooks
-export CLIPENGINE_HOOK_LLM=qwen2.5:7b          # used only for the 3 hook options per clip
+ollama pull qwen3:4b                           # ~2.5 GB, tournament judge (picked first when installed)
+ollama pull qwen3:8b                           # optional, ~5.2 GB: better hooks
+ollama pull qwen3-vl:4b                        # optional, ~3.3 GB: free vision check of the top picks
+# Older picks still work: CLIPENGINE_LLM=qwen2.5:3b, CLIPENGINE_HOOK_LLM=qwen2.5:7b
 # (Offline alternative used on the build box: `ollama create clipengine-qwen2.5-3b -f models/Modelfile.qwen3b`
 #  with a local qwen2.5-3b-instruct-q4_k_m.gguf; edit the FROM path in the Modelfile.)
 

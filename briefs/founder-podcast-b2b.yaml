@@ -7,6 +7,7 @@ campaign:
   brand: "Atlas AI"
   talent: []                           # host/guest names for hooks
   cpm_usd: 4.00
+  # clippers: 40          # optional: how many clippers work this campaign (raises the crowd penalty)
   min_payout_views: 5000
   max_payout_usd: 1000
   platforms: [tiktok, instagram, youtube]

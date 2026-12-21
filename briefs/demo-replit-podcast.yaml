@@ -6,6 +6,7 @@ campaign:
   brand: "Replit"
   talent: ["Amjad Masad", "Replit"]   # names hooks may use
   cpm_usd: 2.50
+  # clippers: 40          # optional: how many clippers work this campaign (raises the crowd penalty)
   min_payout_views: 5000
   max_payout_usd: 750
   platforms: [tiktok, instagram, youtube]

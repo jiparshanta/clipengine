@@ -11,6 +11,7 @@ campaign:
   brand: "Expedia"
   talent: ["Kai Cenat", "Kai"]
   cpm_usd: 1.00
+  clippers: 25          # how many clippers work this campaign (raises the crowd penalty); from the notes below
   min_payout_views: 10000
   max_payout_usd: 500
   platforms: [tiktok, instagram, youtube]

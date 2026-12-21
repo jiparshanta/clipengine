@@ -144,11 +144,11 @@ def parse(msg: str, dur: float = 60.0, words: list | None = None, model: str | N
         return e, "rules"
     if model:
         try:
-            from .rank import OLLAMA
+            from .rank import OLLAMA, no_think
             import httpx
             ws = " ".join(f"[{w['t']:.1f}]{w['word']}" for w in (words or [])[:220])
             r = httpx.post(f"{OLLAMA}/api/chat", timeout=90, json={
-                "model": model, "stream": False, "format": "json",
+                "model": model, "stream": False, "format": "json", **no_think(model),
                 "options": {"temperature": 0, "seed": 42, "top_k": 1, "num_predict": 200, "num_ctx": 4096},
                 "messages": [{"role": "user", "content": LLM_PROMPT.format(dur=dur, words=ws, msg=msg[:300])}]})
             r.raise_for_status()
@@ -270,6 +270,13 @@ def render_state(d: dict, row: dict, st: dict, out: Path, brief: dict, opts: dic
         out.rename(body)
         prepend(Path(row["card"]), body, out)
         body.unlink(missing_ok=True)
+    tk = st.get("take")
+    if tk and tk.get("audio") and Path(tk["audio"]).exists():  # keep your voice take through later edits
+        from .take import mix
+        body = out.with_suffix(".notake.mp4")
+        out.rename(body)
+        mix(body, tk["audio"], out, tk.get("mode", "pre"), tk.get("text"))
+        body.unlink(missing_ok=True)
     return rr
 
 
@@ -292,10 +299,42 @@ def apply(run_dir: Path, clip: str, message: str, model: str | None = None, rend
         st = _state(row, opts)
         words = [{"t": round(w["start"] - st["start"], 1), "word": w["word"]}
                  for w in _clip_words(row, st)]
-        edits, how = parse(message, st["end"] - st["start"], words, model)
+        ed_proj = st.get("editor_project")
+        if ed_proj and (run_dir / ed_proj).exists():
+            from . import editor as ED
+            proj = json.loads((run_dir / ed_proj).read_text())
+            words = [{"t": round(w["start"], 1), "word": w["word"]} for w in ED.caption_words(proj)]
+            edits, how = parse(message, ED.timeline(proj)[1], words, model)
+        else:
+            proj = None
+            edits, how = parse(message, st["end"] - st["start"], words, model)
         if not edits:
             return {"ok": False, "reply": "I couldn't turn that into an edit. Try: 'cut the first 3 seconds', 'end at 0:25', "
                                           "'bigger captions', 'use pill captions', 'no zooms', 'change hook to ...'.", "how": how}
+        if proj is not None:  # the current version came from the video editor: edit its project, not the old state
+            from . import editor as ED
+            p2 = ED.apply_chat(proj, edits)
+            if not render:
+                return {"ok": True, "reply": describe(edits), "edits": edits, "how": how, "project": p2}
+    if proj is not None:
+        res = ED.export(run_dir, p2, message=message, edits=edits, reply=describe(edits))
+        ED.save(run_dir, p2)
+        if "hook_text" in edits:
+            with _lock:
+                from .compliance import post_caption
+                from .edit import _brief
+                from .util import write_json
+                d = json.loads((run_dir / "scores.json").read_text())
+                row = _find(d, clip)
+                row["caption"] = post_caption(_brief(d), edits["hook_text"])
+                row["title"] = edits["hook_text"]
+                write_json(run_dir / "scores.json", d)
+        return dict(res, edits=edits, how=how)
+    with _lock:
+        d = json.loads((run_dir / "scores.json").read_text())
+        row = _find(d, clip)
+        opts = d.get("render_opts") or {}
+        st = _state(row, opts)
         new = new_state(st, edits)
         vs = row.setdefault("versions", [])
         if not vs:  # version 1 = the original render, kept as is
@@ -355,6 +394,16 @@ def select(run_dir: Path, clip: str, v: int | None = None) -> dict:
         if not 1 <= target <= len(vs):
             return {"ok": False, "reply": "Nothing to undo." if v is None else "No such version."}
         row["version"] = target
+        tk = (vs[target - 1].get("state") or {}).get("take")
+        if bool(tk) != bool(row.get("take")) or (tk and tk != row.get("take")):
+            # the take belongs to the versions that have it: undo past it and the clip has no take again
+            if tk:
+                row["take"] = tk
+            else:
+                row.pop("take", None)
+            if row.get("originality"):
+                from . import originality as OR
+                OR.recheck(row, d, run_dir)
         write_json(run_dir / "scores.json", d)
         return {"ok": True, "reply": f"Now showing version {target}.", "version": target,
                 "path": vs[target - 1]["path"], "versions": _public(vs, target)}

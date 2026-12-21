@@ -1,0 +1,51 @@
+# Hidden Alpha Radar watchlist. Copy to sources.yaml (git-ignored) and replace the placeholder URLs.
+#   python -m v2.sourcing.alpha_monitor --watchlist sources.yaml --dry-run
+#   python -m v2.sourcing.alpha_monitor --watchlist sources.yaml            # polls every 15 minutes
+defaults:
+  campaign: alpha_radar          # campaign id on every queued job (a source can override it)
+  # brief: briefs/alpha.json     # campaign_brief.json applied to every job
+  brand: founder_war_stories     # a preset from v2/monetization/brand_profiles.yaml
+  max_age_hours: 72              # ignore anything published longer ago
+  backfill: 1                    # first poll of a new source: queue only its newest item
+  limit: 10                      # items listed per source per poll
+  max_render: 5
+
+watch:
+  - name: founder_pod_feed       # obscure founder podcast (RSS with video links or audio enclosures)
+    type: rss
+    url: https://example.com/podcast/feed.xml
+    niche: founders
+
+  - name: earnings_calls         # a YouTube channel (its /videos tab is listed)
+    type: youtube
+    url: https://www.youtube.com/@example-channel
+    niche: finance
+    brand: campaign_burner_1
+
+  - name: yt_channel_feed        # YouTube's own channel feed: cheaper than listing the page
+    type: rss
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCxxxxxxxxxxxxxxxxxxxxxx
+    niche: tech_ai
+
+  - name: deep_tech_talks_de     # a non-English talk channel, subtitled into punchy English
+    type: youtube
+    url: https://www.youtube.com/@example-talks/videos
+    niche: tech_ai
+    brand: ai_cyber_alpha
+    translate_to: en
+    source_lang: de
+
+  - name: twitch_builder         # past broadcasts of a Twitch channel
+    type: twitch
+    url: https://www.twitch.tv/example_channel
+    niche: gaming
+
+  - name: kick_streamer          # Kick VODs (best effort)
+    type: kick
+    url: https://kick.com/example_channel
+    enabled: false
+
+  - name: x_spaces               # Spaces are queued once their replay is up
+    type: x_spaces
+    urls:
+      - https://x.com/i/spaces/1AbCdEfGhIjKl
