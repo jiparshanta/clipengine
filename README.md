@@ -52,7 +52,7 @@ bin/clipengine hub schedule out/<run> clip_01 --accounts main:instagram,main:you
 | `CLIPENGINE_VISION` | `auto` | `auto`, `local`, `gemini` or `0` |
 | `CLIPENGINE_VISION_MODEL` | first installed of `qwen3-vl:4b`, `gemma4:e4b`, ... | local vision model |
 | `CLIPENGINE_VISION_WEIGHT` | `0.15` | how much the vision check moves the order |
-| `CLIPENGINE_BUDGET_USD` | `0` | all-time cap on paid calls; `0` means no paid calls |
+| `CLIPENGINE_BUDGET_USD` | `0` | all-time cap on paid calls, shared by v1 and v2; `0` means no paid calls |
 | `CLIPENGINE_SPEND_FILE` | `work/spend.json` | where spend is recorded |
 | `CLIPENGINE_CLOUD_MODEL` | `gemini-3.5-flash-lite` | paid model used under the cap |
 | `GEMINI_API_KEY` | | needed only for paid calls |

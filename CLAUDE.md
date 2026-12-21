@@ -35,7 +35,8 @@ bin/clipengine-ui                        # review page on 127.0.0.1 only
 ## Rules
 
 - Local and free first. Any paid model call goes through `clipengine/llm.py` so the cap in `CLIPENGINE_BUDGET_USD`
-  applies; with no cap set, paid calls must not happen.
+  applies; with no cap set, paid calls must not happen. v2's Gemini calls all pass through
+  `score_multimodal.GeminiScorer._call`, which wraps each call in `llm.reserve` and `llm.record`.
 - The posting hub never automates apps, emulates phones, spoofs devices or stores passwords; it posts only through
   each platform's official API with an OAuth token, stays under `store.LIMITS` ceilings, and starts in dry run.
 - Everything degrades gracefully: missing Ollama, vision model, mediapipe or API key means a warning, not a crash.

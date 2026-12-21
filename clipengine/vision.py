@@ -118,8 +118,9 @@ def rerank(ranked: list[dict], part_paths: dict, k: int = 8, provider: tuple[str
         try:
             sheet = sheet_fn(part_paths[c["part"]], c["start"], c["end"])
             vj = judge(sheet, c.get("text", ""), c["end"] - c["start"], provider)
-        except L.BudgetExceeded as e:
+        except L.BudgetExceeded as e:   # cap reached: the rest of the top picks keep their free scores
             errors.append(str(e))
+            log(f"vision check: spending cap reached ({e}); the remaining picks keep their free scores")
             break
         except Exception as e:  # fail open, per clip
             errors.append(f"{type(e).__name__}: {e}"[:120])

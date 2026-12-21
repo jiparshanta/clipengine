@@ -19,7 +19,7 @@ class FakeLLM:
     def formatter_models(self):
         return ["formatter"]
 
-    def json(self, prompt, schema, models=None, temperature=0.0):
+    def json(self, prompt, schema, models=None, temperature=0.0, **kw):
         self.prompts.append((prompt, models))
         return models[0], self.answers.pop(0)
 

@@ -220,8 +220,10 @@ tune them later. `pydub` is **not** used: it imports `audioop`, which was remove
 | `gemini-4-hydrogen` | **Yes.** Announced by Google on 12 Nov 2026; Google DeepMind's model card lists text, image, **audio and video** input, 1M-token context, available in the Gemini API. Reported price $1.50 / 1M input, $7.50 / 1M output. | Newer than the cached Gemini API models list I could read (2 Nov), which showed `gemini-4-argon` as the only Gemini 4 model, so I could not see whether Hydrogen is labelled stable or preview. Phase 2 makes the model a config value and checks it with `client.models.get()` at startup. |
 | `gemini-3.5-flash-lite` | **Yes.** Stable on the Gemini API models page; text, image, video, audio, PDF in; structured output supported. | Used for the repair/format pass and as the cheap scorer fallback. |
 
-Fallback chain if a call 404s or is rate-limited: `gemini-4-hydrogen` → `gemini-4-argon` → `gemini-3.8-flash`;
-formatter `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` (the model v1's OpenShorts code already uses).
+**Default changed 21 Dec 2026 (spend guard):** the scorer default is now `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`,
+and every call goes through the spending cap in `clipengine/llm.py` (see README_V2.md, "Spending cap").
+`gemini-4-argon` was retired on 15 Dec 2026, so it is no longer a fallback. Hydrogen stays available by setting
+`V2_SCORER_MODEL=gemini-4-hydrogen`. Formatter `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`.
 
 SDK: `google-genai` 3.x (current: 3.9.0; root `requirements.txt` pins 1.75.0 for the OpenShorts app, which v2 leaves alone
 by keeping its own `v2/requirements.txt`). Calls use `client.models.generate_content` with
@@ -243,7 +245,7 @@ Rough cost: 18 windows × 90 s at low resolution plus audio is on the order of $
 reported Hydrogen price, before output tokens. Concurrency capped (`GEMINI_MAX_CONCURRENCY`, default 4) with v1-style
 retry/backoff.
 
-**Mock mode:** no `GEMINI_API_KEY` (or `V2_MOCK_GEMINI=1`) → `MockScorer` builds deterministic `ClipScore`s from the
+**Mock mode:** no `GEMINI_API_KEY`, no spending cap set, or `V2_MOCK_GEMINI=1` → `MockScorer` builds deterministic `ClipScore`s from the
 scout features and transcript (headline from the highest-energy sentence, cues from numbers/proper nouns in the text).
 The end-to-end test and the dashboard demo run entirely on this.
 
@@ -371,7 +373,7 @@ pytest>=8                     # tests
 
 ### `.env` keys (`v2/.env.example`)
 
-`GEMINI_API_KEY`, `V2_SCORER_MODEL=gemini-4-hydrogen`, `V2_FORMATTER_MODEL=gemini-3.5-flash-lite`,
+`GEMINI_API_KEY`, `CLIPENGINE_BUDGET_USD=0`, `V2_SCORER_MODEL=gemini-3.5-flash-lite`, `V2_FORMATTER_MODEL=gemini-3.5-flash-lite`, `V2_MAX_OUTPUT_TOKENS=8192`,
 `V2_MOCK_GEMINI=0`, `V2_TENSION_KEEP=7.5`, `V2_TENSION_RENDER=8.0`, `SCOUT_TOP_K=18`, `SCOUT_MIN_S=60`,
 `SCOUT_MAX_S=90`, `CHAT_SPIKE_FACTOR=3.0`, `GEMINI_MAX_CONCURRENCY=4`, `LIVE_SEGMENT_SECONDS=900`,
 `LIVE_MIN_FREE_GB=5`, `V2_OUTPUT_DIR=output`, `V2_DASHBOARD_PORT=8770`, `KICK_USER_AGENT`.

@@ -49,8 +49,9 @@ def ctx(tmp_path):
                              retention_notes="- A result-first beat B headline on 3-second hold (70% vs 55%).")
 
 
-def scorer(settings, monkeypatch, script):
+def scorer(settings, monkeypatch, script, budget_usd="5"):
     monkeypatch.setattr(sm.time, "sleep", lambda s: None)
+    monkeypatch.setenv("CLIPENGINE_BUDGET_USD", budget_usd)
     settings.gemini_api_key = "test-key"
     s = sm.GeminiScorer(settings)
     s.client = SimpleNamespace(models=FakeModels(script), files=None)
@@ -75,7 +76,7 @@ def test_scores_validate_to_the_source_timeline_and_are_cached(settings, monkeyp
     s = scorer(settings, monkeypatch, [good()])
     d = cache_dir(tmp_path)
     r = s.score(CAND, ctx, d)
-    assert r.kept and r.model == "gemini-4-hydrogen"
+    assert r.kept and r.model == "gemini-3.5-flash-lite"
     assert (r.score.setup_start, r.score.climax_start, r.score.payoff_end) == (100.5, 104.5, 140.0)
     call_model, contents, cfg = s.client.models.calls[0]
     assert cfg.response_schema is sm.GeminiClipScore and cfg.response_mime_type == "application/json"
@@ -85,12 +86,12 @@ def test_scores_validate_to_the_source_timeline_and_are_cached(settings, monkeyp
 
 
 def test_missing_model_falls_back_and_rate_limits_retry(settings, monkeypatch, ctx, tmp_path):
-    s = scorer(settings, monkeypatch, [api_error(404, "models/gemini-4-hydrogen is not found"), api_error(429),
+    s = scorer(settings, monkeypatch, [api_error(404, "models/gemini-3.5-flash-lite is not found"), api_error(429),
                                        good()])
     r = s.score(CAND, ctx, cache_dir(tmp_path))
     models = [c[0] for c in s.client.models.calls]
-    assert models == ["gemini-4-hydrogen", "gemini-4-argon", "gemini-4-argon"]
-    assert r.model == "gemini-4-argon" and "gemini-4-hydrogen" in s._dead_models
+    assert models == ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite"]
+    assert r.model == "gemini-3.1-flash-lite" and "gemini-3.5-flash-lite" in s._dead_models
 
 
 def test_invalid_answer_is_repaired_by_the_formatter_model(settings, monkeypatch, ctx, tmp_path):

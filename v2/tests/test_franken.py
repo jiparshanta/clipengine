@@ -112,7 +112,7 @@ def test_repair_pass_uses_the_formatter(settings, tmp_path):
         def formatter_models(self):
             return ["formatter"]
 
-        def json(self, prompt, schema, models=None, temperature=0.0):
+        def json(self, prompt, schema, models=None, temperature=0.0, **kw):
             self.calls.append(models[0])
             bad = len(self.calls) == 1
             return models[0], board(setup_clip={"source_id": "zz", "start": 0, "end": 20}) if bad else board()

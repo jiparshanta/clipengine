@@ -38,9 +38,11 @@ def _b(name: str, default: bool = False) -> bool:
 class Settings:
     # Gemini
     gemini_api_key: str | None = field(default_factory=lambda: os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
-    scorer_model: str = field(default_factory=lambda: os.environ.get("V2_SCORER_MODEL", "gemini-4-hydrogen"))
+    # Flash-Lite by default: every call is paid and capped by CLIPENGINE_BUDGET_USD (clipengine/llm.py). Set
+    # V2_SCORER_MODEL=gemini-4-hydrogen (about 5x the price) only if it clearly picks better clips for you.
+    scorer_model: str = field(default_factory=lambda: os.environ.get("V2_SCORER_MODEL", "gemini-3.5-flash-lite"))
     scorer_fallbacks: list[str] = field(default_factory=lambda: [m.strip() for m in os.environ.get(
-        "V2_SCORER_FALLBACKS", "gemini-4-argon,gemini-3.8-flash").split(",") if m.strip()])
+        "V2_SCORER_FALLBACKS", "gemini-3.1-flash-lite").split(",") if m.strip()])
     formatter_model: str = field(default_factory=lambda: os.environ.get("V2_FORMATTER_MODEL", "gemini-3.5-flash-lite"))
     formatter_fallbacks: list[str] = field(default_factory=lambda: [m.strip() for m in os.environ.get(
         "V2_FORMATTER_FALLBACKS", "gemini-3.1-flash-lite").split(",") if m.strip()])
@@ -48,6 +50,8 @@ class Settings:
     gemini_concurrency: int = field(default_factory=lambda: _i("GEMINI_MAX_CONCURRENCY", 4))
     gemini_timeout_s: float = field(default_factory=lambda: _f("GEMINI_TIMEOUT", 180))
     media_resolution: str = field(default_factory=lambda: os.environ.get("V2_MEDIA_RESOLUTION", "low"))
+    # ceiling on one answer (thinking included); the cap reserves this much output per call before sending it
+    max_output_tokens: int = field(default_factory=lambda: _i("V2_MAX_OUTPUT_TOKENS", 8192))
     # thresholds
     tension_keep: float = field(default_factory=lambda: _f("V2_TENSION_KEEP", 7.5))
     tension_render: float = field(default_factory=lambda: _f("V2_TENSION_RENDER", 8.0))
@@ -98,7 +102,19 @@ class Settings:
 
     @property
     def use_mock(self) -> bool:
-        return self.mock_gemini or not self.gemini_api_key
+        return self.mock_reason is not None
+
+    @property
+    def mock_reason(self) -> str | None:
+        """Why paid Gemini calls are off (None = they are on). With no spending cap set, paid calls never happen."""
+        if self.mock_gemini:
+            return "V2_MOCK_GEMINI=1"
+        if not self.gemini_api_key:
+            return "no GEMINI_API_KEY"
+        from clipengine import llm
+        if llm.cap() <= 0:
+            return "paid models are off: set CLIPENGINE_BUDGET_USD (e.g. 5) to allow them"
+        return None
 
     @property
     def live_chunks(self) -> Path:

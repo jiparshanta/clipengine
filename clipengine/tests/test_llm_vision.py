@@ -28,7 +28,7 @@ def _gemini(payload, usage=(700, 40), status=200, seen=None):
 def test_prices_and_unknown_models_billed_high():
     assert L.cost("gemini-3.5-flash-lite", 1_000_000, 0) == 0.30
     assert L.price("gemini-3.5-flash-lite-001") == (0.30, 2.50)
-    assert L.price("some-new-model") == L.PRICES["gemini-4-hydrogen"]
+    assert L.price("some-new-model") == max(L.PRICES.values(), key=sum)
 
 
 def test_paid_calls_off_without_a_budget(spend):

@@ -1,7 +1,7 @@
 """Cross-language arbitrage: `--translate-to <lang>`.
 
 For every rendered clip, the transcript lines between setup and payoff go to the scorer model
-(`gemini-4-hydrogen`) with one instruction: rewrite each line as natural, punchy SPOKEN <lang> that a native
+(`V2_SCORER_MODEL`, default `gemini-3.5-flash-lite`) with one instruction: rewrite each line as natural, punchy SPOKEN <lang> that a native
 creator would say, short enough to read in the time the speaker takes to say the original. The answer is a strict
 JSON list (same line ids, same count) so nothing drifts out of sync.
 
@@ -124,7 +124,7 @@ def translate_lines(lines: list[dict], target: str, settings: Settings, *, cache
         model = "mock"
     else:
         prompt = build_prompt(lines, target, topic=topic, talent=talent)
-        model, raw = c.json(prompt, Translation, models=c.scorer_models(), temperature=0.5)
+        model, raw = c.json(prompt, Translation, models=c.scorer_models(), temperature=0.5, purpose="v2 translate")
         try:
             got = _validate(raw, lines)
         except (ValidationError, ValueError) as e:
@@ -134,7 +134,8 @@ def translate_lines(lines: list[dict], target: str, settings: Settings, *, cache
                    f"{{\"lines\": [{{\"id\", \"text\"}}]}}.\n\nOriginal lines:\n"
                    + json.dumps([{"id": l["id"], "text": l["text"]} for l in lines], ensure_ascii=False)
                    + "\n\nTranslation JSON:\n" + json.dumps(raw, ensure_ascii=False))
-            model, raw = c.json(fix, Translation, models=c.formatter_models(), temperature=0.0)
+            model, raw = c.json(fix, Translation, models=c.formatter_models(), temperature=0.0,
+                                purpose="v2 translate repair")
             got = _validate(raw, lines)
     if cache:
         cache.parent.mkdir(parents=True, exist_ok=True)
