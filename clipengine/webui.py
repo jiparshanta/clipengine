@@ -299,9 +299,39 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
         def _hub(self, path: str) -> bool:
             return path in HUB_PAGES or path.startswith("/api/hub/") or path.startswith("/hub/callback/")
 
+        def _sniper(self, path: str) -> bool:
+            return path in ("/sniper", "/sniper/", "/sniper.js", "/sniper.css") or path.startswith("/api/sniper/")
+
+        def _sniper_call(self, method: str, path: str, body: dict | None = None):
+            from .sniper import api as SA, store as ST
+            port = self.server.server_address[1]
+            if not SA.host_ok(self.headers, port):
+                return self.send_error(HTTPStatus.FORBIDDEN)
+            if method == "GET" and path in SA.PAGES:
+                f = SA.PAGES[path]
+                return self._file(static / f, {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8",
+                                               "css": "text/css; charset=utf-8"}[f.rsplit(".", 1)[1]])
+            if method == "POST":
+                bad = SA.post_ok(self.headers, port)
+                if bad:
+                    return self._err(403, bad)
+            con = ST.connect()
+            try:
+                if method == "GET":
+                    status, obj = SA.get(con, path, out, lambda n: _safe_run(n, out), briefs)
+                else:
+                    status, obj = SA.post(con, path, body or {}, briefs)
+            except Exception as e:
+                status, obj = 500, {"ok": False, "error": f"{type(e).__name__}: {e}"[:400]}
+            finally:
+                con.close()
+            return self._json(status, obj)
+
         def do_GET(self):
             u = urlparse(self.path)
             path = unquote(u.path)
+            if self._sniper(path):
+                return self._sniper_call("GET", path)
             if self._hub(path):
                 from .hub import api as HA
                 port = self.server.server_address[1]
@@ -416,6 +446,9 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
             except (json.JSONDecodeError, ValueError) as e:
                 return self._err(400, f"invalid JSON: {e}")
 
+            if path.startswith("/api/sniper/"):
+                return self._sniper_call("POST", path, body)
+
             if path.startswith("/api/hub/"):
                 from .hub import api as HA
                 port = self.server.server_address[1]
@@ -456,6 +489,10 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                     if n < 1 or n > 30:
                         return self._err(400, "number of clips must be between 1 and 30")
                 flags = [f for k, f in RUN_FLAGS.items() if body.get(k) is True]
+                from .sniper.watch import RUNNER as SNIPER
+                if SNIPER.busy():
+                    return self._err(409, "The campaign sniper is clipping a new source video right now; this run "
+                                          "can start once it finishes (see /sniper).")
                 err = job.start(source, brief, n, flags, str(body.get("caption") or "hormozi"))
                 if err:
                     return self._err(409 if "already running" in err else 500, err)
@@ -577,7 +614,9 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
 
             self.send_error(HTTPStatus.NOT_FOUND)
 
-    return ThreadingHTTPServer((host, port), Handler)
+    srv = ThreadingHTTPServer((host, port), Handler)
+    srv.job = job
+    return srv
 
 
 def main(argv=None) -> int:
@@ -597,6 +636,11 @@ def main(argv=None) -> int:
         HQ.start_worker()
     except Exception as e:
         print(f"posting hub worker not started: {e}", file=sys.stderr)
+    try:  # the campaign sniper checks its sources and starts runs while the app is open
+        from .sniper import watch as SW
+        SW.start_worker(other_busy=lambda: srv.job.snapshot()["state"] == "running")
+    except Exception as e:
+        print(f"campaign sniper not started: {e}", file=sys.stderr)
     sys.stdout.flush()
     try:
         srv.serve_forever()

@@ -19,6 +19,9 @@ What makes it different from the generic clip tools (see `docs/PLAN_V3.md`):
 - **Posting hub**: connect Instagram, Facebook Page, TikTok and YouTube accounts through their official APIs, then
   schedule clip versions to them with per-account captions, hashtags and a pace well under each platform's limits;
   dry run and demo accounts to try it safely (`docs/PUBLISHING.md`, screenshot in `samples/hub.png`).
+- **Campaign sniper**: watches a campaign's YouTube channel, Drive folder, rules Doc, feed or page, and starts clipping
+  a new source video minutes after it goes up; flags rule changes as a diff and holds runs until you've looked.
+  Official APIs and robots.txt only, demo campaign included (`docs/SNIPER.md`, screenshot in `samples/sniper.png`).
 
 ## Quick start
 
@@ -40,6 +43,7 @@ bin/clipengine accounts out/<run> clip_01 --accounts main,alt,third
 bin/clipengine plan out/<run> --accounts main:tiktok,main:youtube,alt:tiktok --per-day 4
 bin/clipengine budget                                             # paid spend so far and what is left
 bin/clipengine hub schedule out/<run> clip_01 --accounts main:instagram,main:youtube   # posting hub queue
+bin/clipengine sniper add "Pod" --brief briefs/<campaign>.yaml --source https://www.youtube.com/@creator   # watch drops
 ```
 
 ## Settings
@@ -58,6 +62,10 @@ bin/clipengine hub schedule out/<run> clip_01 --accounts main:instagram,main:you
 | `GEMINI_API_KEY` | | needed only for paid calls |
 | `CLIPENGINE_HUB_DIR` | `~/.clipengine/hub` | posting hub accounts, encrypted tokens and queue |
 | `CLIPENGINE_HUB_WORKER` | `1` | post due jobs while the app is open (`0`: use `clipengine hub worker` instead) |
+| `CLIPENGINE_SNIPER_DIR` | `~/.clipengine/sniper` | campaign sniper state and Google API key |
+| `CLIPENGINE_SNIPER_WORKER` | `1` | check campaign sources while the app is open (`0`: use `clipengine sniper watch`) |
+| `CLIPENGINE_GOOGLE_API_KEY` | | free key for YouTube Data API + Drive API sources (or save it on /sniper) |
+| `CLIPENGINE_YT_DAILY_UNITS` | `3000` | most of YouTube's free daily quota the sniper may use |
 | `CLIPENGINE_EDITOR_HANDLE` | `20` | seconds of source the editor keeps before and after a clip, for extending trims |
 
 ## Docs
@@ -65,6 +73,7 @@ bin/clipengine hub schedule out/<run> clip_01 --accounts main:instagram,main:you
 - `CLIPENGINE.md`: pipeline, briefs, compliance, Windows + WSL2 setup
 - `docs/PLAN_V3.md`: market research, the angle, features and what is next
 - `docs/EDITOR.md`: the video editor, its project format and what it does not do yet
+- `docs/SNIPER.md`: the campaign sniper, where campaigns drop source videos, its manners and the Google API key
 - `docs/PUBLISHING.md`: the posting hub, each platform's API rules and limits, setup, and why there is no phone farm
 - `USAGE-learning-loop.md`: logging posts and learning from views
 - `README_V2.md`: the Gemini-scored v2 pipeline in `v2/`
