@@ -173,8 +173,12 @@ def cmd_run(a) -> int:
                                               "clippers": brief["campaign"].get("clippers")})
     from . import crowd as CR
     from . import frozen as FZ
+    from . import mix as MX
+    import zlib
+    mixp = MX.for_run(n, brief["campaign"]["name"], a.account, off=a.no_mix, seed=zlib.crc32(f"{src_id}#mix".encode()))
+    log("smarter mix: " + (mixp["why"] if mixp.get("active") else "off, " + mixp["reason"]))
     if "crowd" in meta:
-        ranked = CR.portfolio(ranked, n, clippers=brief["campaign"].get("clippers"))
+        ranked = CR.portfolio(ranked, n, clippers=brief["campaign"].get("clippers"), sprint_max=mixp.get("sprint_max"))
         log(f"crowd avoidance: lambda {meta['crowd']['lambda']}, signal coverage {meta['crowd']['coverage']}, "
             f"{meta['crowd']['deep_slots_added']} deep-cut slot(s) added to the shortlist")
     from . import vision as VI
@@ -185,7 +189,8 @@ def cmd_run(a) -> int:
         if vmeta.get("used"):
             log(f"vision check ({vmeta['provider']}) on {vmeta['clips']} pick(s)")
             if "crowd" in meta:
-                ranked = CR.portfolio(ranked, n, clippers=brief["campaign"].get("clippers"))
+                ranked = CR.portfolio(ranked, n, clippers=brief["campaign"].get("clippers"),
+                                      sprint_max=mixp.get("sprint_max"))
     picks = []
     if FZ.enabled():
         for c in ranked:
@@ -225,6 +230,14 @@ def cmd_run(a) -> int:
         feats = {"hook_style": VR.hook_style(c["title"]), "hook_format": HF.format_id(c["title"]) or c.get("opening_format") or HF.NONE,
                  "start_mode": "picked", "length_mode": "full",
                  "caption_style": "default", "context_card": "none", "variant_id": "A"}
+        mixed = None
+        if spec is None and mixp.get("active") and i <= len(mixp["lengths"]):
+            want = mixp["lengths"][i - 1]
+            st, en, used = MX.apply_length(c, sents_by[c["part"]], want, cl["min_seconds"])
+            if (st, en) != (c["start"], c["end"]):
+                log(f"  mix: trimmed to {en - st:.0f}s for a {want} slot")
+            c.update(start=st, end=en)
+            mixed = {"slot": want, "used": used}
         cap_over = VR.caption_overrides(a.caption_preset) if a.caption_preset else None
         if a.caption_preset:
             feats["caption_style"] = a.caption_preset
@@ -271,7 +284,7 @@ def cmd_run(a) -> int:
                "layout": pl["segments"], "first": pl["first"], "face_frames": pl.get("face_frames"),
                "ass": rr["ass"], "hook": rr["hook"], "silence_cut": cutinfo,
                "punch_ins": rr.get("punch_ins"), "card": str(card) if card else None, "caption_overrides": cap_over,
-               "vision": c.get("vision"),
+               "vision": c.get("vision"), "mix": mixed,
                "crowd": {k: c.get(k) for k in ("lane", "crowd_p", "herd", "craft", "blue_score", "deep_slot")}
                if "crowd_p" in c else None}
         with T.stage("compliance"):
@@ -290,7 +303,8 @@ def cmd_run(a) -> int:
             LG.add_clip(con, path=str(outp), run_dir=str(run_dir), source=src_id,
                         moment_id=moment_id, start_s=row["source_start"],
                         end_s=row["source_end"], duration=row["duration"], hook_text=c["title"],
-                        campaign=brief["campaign"]["name"], **feats)
+                        campaign=brief["campaign"]["name"], lane=c.get("lane"), take_mode="none",
+                        account=a.account, **feats)
     from . import originality as OR
     for row in rows:
         prior = OR.prior_renders(con, src_id, row["source_start"], row["source_end"], exclude_run=str(run_dir))
@@ -311,6 +325,7 @@ def cmd_run(a) -> int:
            "brief_warning": brief_warning, "llm_warning": llm_warning,
            "render_opts": {"hook_overlay": bool(a.hook_overlay), "punch_ins": bool(a.punch_ins),
                            "silence_cut": bool(a.silence_cut), "caption_preset": a.caption_preset},
+           "mix": {k: mixp.get(k) for k in ("active", "reason", "why", "lengths", "sprint_max", "take_mode", "n_scored")},
            "candidates": len(cands), "shortlist": len(ranked), "rank_meta": meta, "timings": timings, "clips": rows,
            "runners_up": [{k: c.get(k) for k in ("part", "start", "end", "score", "heuristic", "title", "text")}
                           for c in ranked[n:]]}
@@ -423,6 +438,9 @@ def main(argv=None) -> int:
     r.add_argument("--variants", action="store_true",
                    help="render 2 bandit-chosen variants (A/B) per moment for the learning loop")
     r.add_argument("--no-ledger", action="store_true", help="don't record clips in the cross-campaign reuse ledger")
+    r.add_argument("--account", help="the account these clips are for: the smarter mix uses what it learned there")
+    r.add_argument("--no-mix", action="store_true",
+                   help="ignore what the smarter mix learned (lengths, sprint/deep split) for this run")
     r.add_argument("--no-vision", action="store_true",
                    help="skip the vision check on the top picks (local vision model, or Gemini under CLIPENGINE_BUDGET_USD)")
     r.set_defaults(f=cmd_run)

@@ -194,6 +194,10 @@ def build(run_dir: Path) -> Path:
         warns.append("Hooks were scored by simple rules, not the local AI model (it wasn't reachable for this run).")
     warn_html = "".join(f"<div class=warnbar>⚠ {_e(w)}</div>" for w in warns)
     tim = " · ".join(f"{k} {v:.0f}s" for k, v in t.get("stages", {}).items())
+    learned = (d.get("mix") or {}).get("take_mode")
+    take_opts = "".join(f"<option value={m}{' selected' if m == learned else ''}>{lab}"
+                        f"{' (earns most so far)' if m == learned else ''}</option>"
+                        for m, lab in (("pre", "before the clip"), ("post", "after the clip"), ("over", "over the opening")))
     page = f"""<!doctype html><html><head><meta charset=utf-8><title>ClipEngine review: {_e(d.get('title'))}</title>
 <style>{CSS}</style><script>{JS}</script></head><body>
 <header><h1>{_e(d.get('title'))}</h1>
@@ -212,7 +216,7 @@ def build(run_dir: Path) -> Path:
 <div class=chatlog id=chatlog></div>
 <div id=nochat class=hint2>Open this page from the ClipEngine app (Make Clips → this run) to edit by chat.</div>
 <div class=take id=takebox><b>Your take</b> <span class=kv>5 to 20 seconds in your own voice: why this moment matters. Platforms count this as original work.</span>
-<div class=row><button onclick="recTake(this)">Record</button><select id=takemode><option value=pre>before the clip</option><option value=post>after the clip</option><option value=over>over the opening</option></select>
+<div class=row><button onclick="recTake(this)">Record</button><select id=takemode>{take_opts}</select>
 <button id=takeadd disabled onclick="addTake(this)">Add to clip</button></div>
 <audio id=takeprev controls style="display:none;width:100%"></audio>
 <input id=taketext class=custom placeholder="what you said (shown as a caption, optional)"></div>

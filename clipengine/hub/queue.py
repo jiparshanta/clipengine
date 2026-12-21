@@ -425,7 +425,7 @@ def _post_one(con, jid: str, a: dict, transport_factory, sleep, poll: dict, ledg
         _set(con, jid, status=status, remote_id=res.get("remote_id"), url=real_url,
              note=note, log=json.dumps(t.calls[-40:]), finished=time.time(), last_error=None)
         if status == "posted" and res.get("url") and not j["demo"]:
-            _ledger(j, res["url"], a["platform"], ledger_db)
+            _ledger(j, res["url"], a["platform"], ledger_db, a.get("name"))
     except PostError as e:
         attempts = j["attempts"] + 1
         log = json.dumps(t.calls[-40:])
@@ -456,12 +456,15 @@ def _token(a: dict, j: dict, t) -> dict:
     return tok
 
 
-def _ledger(j: dict, url: str, platform: str, ledger_db) -> None:
+def _ledger(j: dict, url: str, platform: str, ledger_db, account: str | None = None) -> None:
+    """Record the post in the learning ledger, with the account it went out on (the smarter mix learns per
+    account). The full path is tried first: a per-account cut has the same file name as the original."""
     try:
         from .. import ledger as L
         con = L.connect(ledger_db)
         try:
-            L.log_post(con, Path(j["file"]).name, url, platform)
+            ref = j["file"] if L.find_clip(con, j["file"]) is not None else Path(j["file"]).name
+            L.log_post(con, ref, url, platform, account=account)
         finally:
             con.close()
     except Exception:

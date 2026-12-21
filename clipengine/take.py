@@ -169,4 +169,21 @@ def _apply(run_dir: Path, clip: str, take_audio: str | Path, mode: str, text: st
     from . import originality as OR
     OR.recheck(row, d, run_dir)
     write_json(run_dir / "scores.json", d)
+    _ledger_version(row["path"], out, mode, info["duration"])
     return info
+
+
+def _ledger_version(parent: str, out: Path, mode: str, duration: float) -> None:
+    """Record the take version in the results ledger (when there is one) so the smarter mix can learn which take
+    style earns the most. Posting the .vN file then credits its results to this take."""
+    try:
+        from . import ledger as L
+        if not L.db_path().exists():
+            return
+        con = L.connect()
+        try:
+            L.add_version(con, str(parent), str(out), take_mode=mode, duration=round(float(duration), 2))
+        finally:
+            con.close()
+    except Exception:
+        pass   # learning never blocks an edit

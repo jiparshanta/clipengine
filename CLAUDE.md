@@ -23,6 +23,8 @@ bin/clipengine-ui                        # review page on 127.0.0.1 only
   `crowd.py` (crowd avoidance), `vision.py`, render, `compliance.py`, `originality.py`, `review.py`.
 - `take.py` voice takes, `originality.py` per-account cuts, `payout.py` posting plan, `llm.py` model router and
   spending cap, `ledger.py` SQLite learning ledger, `bandit.py` Thompson sampling.
+- `mix.py` smarter mix: learns which clip length, lane and take style earn most (payout first, per account and campaign,
+  partial pooling) and steers runs, takes and the post plan; `mix_sim.py` its fake-world demo. See `docs/MIX.md`.
 - `editor.py` video editor: project JSON (segments, captions, overlays, look, audio), validation, ffmpeg graph,
   export as a clip version; `editor_api.py` its HTTP routes; `webui_static/editor.*` the page; `fontlib.py` the
   font picker (every OFL / Apache font in `fonts/`, with its licence file next to it). See `docs/EDITOR.md`.

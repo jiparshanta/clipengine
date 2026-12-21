@@ -1,4 +1,4 @@
-"""CLI for the learning loop: ledger, stat pulls, bandit beliefs, campaign scout, and a dry-run demo."""
+"""CLI for the learning loop: ledger, stat pulls, bandit beliefs, smarter mix, campaign scout, and dry-run demos."""
 from __future__ import annotations
 
 import json
@@ -31,10 +31,11 @@ def cmd_ledger(a) -> int:
     if a.action == "add":
         cid = L.add_clip(con, path=a.path, source=a.source, campaign=a.campaign, hook_text=a.hook,
                          duration=a.duration, hook_style=a.hook_style, caption_style=a.caption_style,
-                         context_card=a.context_card, start_mode="picked", length_mode="full", variant_id="A")
+                         context_card=a.context_card, start_mode="picked", length_mode="full", variant_id="A",
+                         lane=a.lane, take_mode=a.take or "none", account=a.account)
         print(cid)
     elif a.action == "post":
-        print(L.log_post(con, a.clip, a.url, a.platform))
+        print(L.log_post(con, a.clip, a.url, a.platform, account=a.account))
     elif a.action == "stat":
         r = L.find_clip(con, a.clip)
         if not r:
@@ -48,8 +49,26 @@ def cmd_ledger(a) -> int:
     else:
         rows = L.latest(con, posted_only=not a.all)
         print(json.dumps(L.summary(con)))
-        print(_table(rows, ["id", "variant_id", "hook_style", "caption_style", "context_card", "platform", "views",
-                            "watch_pct", "payout", "url"]))
+        print(_table(rows, ["id", "account", "length_bucket", "lane", "take_mode", "variant_id", "hook_style",
+                            "platform", "views", "watch_pct", "payout", "url"]))
+    return 0
+
+
+def cmd_mix(a) -> int:
+    from . import mix as M
+    if a.action == "demo":
+        from . import mix_sim as MS
+        d = Path(a.db or (Path(L.WORK) / "mix-demo"))
+        d.mkdir(parents=True, exist_ok=True)
+        dbs = [d / "mix.db", d / "fixed.db"]
+        for x in dbs:
+            x.unlink(missing_ok=True)
+        print(MS.text(MS.run(str(dbs[0]), str(dbs[1]), a.rounds, seed=a.seed)))
+        print(f"\n(demo ledgers in {d}; your real ledger was not touched)")
+        return 0
+    con = L.connect(a.db)
+    rep = M.report(L.latest(con), a.campaign, a.account, n=a.n)
+    print(json.dumps(rep, indent=1) if a.json else M.format_report(rep))
     return 0
 
 
@@ -171,6 +190,9 @@ def add_parsers(sp) -> None:
     lg.add_argument("--caption-style", default="default")
     lg.add_argument("--context-card", default="none")
     lg.add_argument("--all", action="store_true", help="list unposted clips too")
+    lg.add_argument("--account", help="the account the clip was posted from (the smarter mix learns per account)")
+    lg.add_argument("--lane", choices=["sprint", "deep"])
+    lg.add_argument("--take", choices=["none", "pre", "post", "over"])
     lg.set_defaults(f=cmd_ledger)
     pu = sp.add_parser("pull", help="pull stats for posted clips (YouTube Data API v3 / Instagram Graph API; skips without keys)")
     pu.add_argument("--db")
@@ -187,6 +209,16 @@ def add_parsers(sp) -> None:
     sc.add_argument("--top", type=int, default=15)
     sc.add_argument("--db")
     sc.set_defaults(f=cmd_scout)
+    mx = sp.add_parser("mix", help="smarter mix: which clip length, lane and take style earn the most (show | demo)")
+    mx.add_argument("action", choices=["show", "demo"], nargs="?", default="show")
+    mx.add_argument("--account", help="show what it learned for one account")
+    mx.add_argument("--campaign", help="show what it learned for one campaign")
+    mx.add_argument("-n", type=int, default=6, help="clips in the next-run preview")
+    mx.add_argument("--json", action="store_true")
+    mx.add_argument("--db", help="ledger (show) or demo folder (demo)")
+    mx.add_argument("--rounds", type=int, default=12, help="demo rounds")
+    mx.add_argument("--seed", type=int, default=5, help="demo seed")
+    mx.set_defaults(f=cmd_mix)
     de = sp.add_parser("learn-demo", help="dry run of the learning loop on fake results (separate demo DB)")
     de.add_argument("--db")
     de.add_argument("--rounds", type=int, default=12)
