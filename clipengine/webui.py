@@ -1,4 +1,5 @@
-"""Local-only ClipEngine browser UI (127.0.0.1). Never posts or uploads."""
+"""Local-only ClipEngine browser UI (127.0.0.1). Posting happens only from the posting hub (/hub), through the
+platforms' official APIs, for accounts you connected yourself; see clipengine/hub and docs/PUBLISHING.md."""
 from __future__ import annotations
 
 import argparse
@@ -29,6 +30,7 @@ CAPTION_PRESETS = ("hormozi", "default", "pill", "lime", "oneword", "cine", "cle
 RUN_FLAGS = {"hook_overlay": "--hook-overlay", "punch_ins": "--punch-ins", "silence_cut": "--silence-cut",
              "variants": "--variants"}
 _RUN = re.compile(r"^/runs/([^/]+)(/.*)?$")
+HUB_PAGES = ("/hub", "/hub/", "/hub.js", "/hub.css")
 
 
 def _under(path: Path, root: Path) -> bool:
@@ -294,9 +296,26 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                     self.wfile.write(chunk)
                     left -= len(chunk)
 
+        def _hub(self, path: str) -> bool:
+            return path in HUB_PAGES or path.startswith("/api/hub/") or path.startswith("/hub/callback/")
+
         def do_GET(self):
             u = urlparse(self.path)
             path = unquote(u.path)
+            if self._hub(path):
+                from .hub import api as HA
+                port = self.server.server_address[1]
+                if not HA.host_ok(self.headers, port):
+                    return self.send_error(HTTPStatus.FORBIDDEN)
+                if path in HA.PAGES:
+                    f = HA.PAGES[path]
+                    return self._file(static / f, {"html": "text/html; charset=utf-8",
+                                                   "js": "text/javascript; charset=utf-8",
+                                                   "css": "text/css; charset=utf-8"}[f.rsplit(".", 1)[1]])
+                from urllib.parse import parse_qs
+                status, ctype, raw = HA.get(path, parse_qs(u.query), port, out, lambda n: _safe_run(n, out))
+                self._hdr(status, ctype, len(raw))
+                return self.wfile.write(raw)
             if path in ("/", "/index.html"):
                 return self._file(static / "index.html", "text/html; charset=utf-8")
             if path in EDITOR_FILES:
@@ -396,6 +415,16 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                     raise ValueError("expected an object")
             except (json.JSONDecodeError, ValueError) as e:
                 return self._err(400, f"invalid JSON: {e}")
+
+            if path.startswith("/api/hub/"):
+                from .hub import api as HA
+                port = self.server.server_address[1]
+                bad = None if HA.host_ok(self.headers, port) else "wrong host"
+                bad = bad or HA.post_ok(self.headers, port)
+                if bad:
+                    return self._err(403, bad)
+                status, obj = HA.post(path, body, port, out, lambda n: _safe_run(n, out))
+                return self._json(status, obj)
 
             if path.startswith("/api/editor/"):
                 from . import editor_api as EA
@@ -563,6 +592,11 @@ def main(argv=None) -> int:
         print(e, file=sys.stderr)
         return 1
     print(f"ClipEngine: http://127.0.0.1:{a.port}    (Ctrl+C to stop; local only)")
+    try:  # posts that are due in the posting hub go out while the app is open
+        from .hub import queue as HQ
+        HQ.start_worker()
+    except Exception as e:
+        print(f"posting hub worker not started: {e}", file=sys.stderr)
     sys.stdout.flush()
     try:
         srv.serve_forever()

@@ -27,11 +27,17 @@ bin/clipengine-ui                        # review page on 127.0.0.1 only
   export as a clip version; `editor_api.py` its HTTP routes; `webui_static/editor.*` the page; `fontlib.py` the
   font picker (every OFL / Apache font in `fonts/`, with its licence file next to it). See `docs/EDITOR.md`.
 - `standout_cli.py` holds the take / accounts / originality commands; `docs/PLAN_V3.md` explains why they exist.
+- `hub/` posting hub (official APIs only): `store.py` accounts, app credentials, encrypted tokens and pacing limits
+  (~/.clipengine/hub); `platforms.py` OAuth + publish for Instagram, Facebook Page, TikTok, YouTube; `queue.py` SQLite
+  queue, pacing, one-file-one-brand rule, retries, dry run, worker; `mock.py` the four APIs mocked (dry runs, demo
+  accounts, tests); `api.py` the /hub routes; `webui_static/hub.*` the page. See `docs/PUBLISHING.md`.
 
 ## Rules
 
 - Local and free first. Any paid model call goes through `clipengine/llm.py` so the cap in `CLIPENGINE_BUDGET_USD`
   applies; with no cap set, paid calls must not happen.
+- The posting hub never automates apps, emulates phones, spoofs devices or stores passwords; it posts only through
+  each platform's official API with an OAuth token, stays under `store.LIMITS` ceilings, and starts in dry run.
 - Everything degrades gracefully: missing Ollama, vision model, mediapipe or API key means a warning, not a crash.
 - The repo is public: no hosts, IPs, server paths, account names, earnings or customer data in code, docs or commits.
 - Keep both test suites green; add tests with every feature.
