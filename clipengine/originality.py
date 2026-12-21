@@ -237,7 +237,31 @@ def export_accounts(run_dir: Path, clip: str, accounts: list[str], render: bool 
                 CE.render_state(d, row, CE.new_state(st0, p["edits"]), out, brief, opts)
     row["account_exports"] = plans
     write_json(run_dir / "scores.json", d)
+    if render:
+        _ledger_accounts(row, plans)
     return plans
+
+
+def _ledger_accounts(row: dict, plans: list[dict]) -> None:
+    """Record each account's cut in the results ledger (when there is one), tagged with the account, so the smarter
+    mix can learn per account. The ledger's newest match wins for a bare file name, so posts are credited right."""
+    try:
+        from . import ledger as LG
+        if not LG.db_path().exists():
+            return
+        con = LG.connect()
+        try:
+            take = ((row.get("take") or {}).get("mode")) or "none"
+            for p in plans:
+                if p.get("same_as_original"):
+                    continue
+                cut = p.get("cut") or [row["start"], row["end"]]
+                LG.add_version(con, str(row["path"]), str(p["path"]), account=p["account"], take_mode=take,
+                               duration=round(float(cut[1]) - float(cut[0]), 2))
+        finally:
+            con.close()
+    except Exception:
+        pass
 
 
 def recheck(row: dict, d: dict, run_dir: Path) -> dict:

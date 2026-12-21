@@ -22,6 +22,9 @@ Everything runs locally. Nothing posts, uploads, or logs in anywhere. The UI sta
    - `bin/clipengine ledger import --csv stats.csv`, where the header is `clip` or `url`, then `views,watch_pct,likes,payout`. This also works for TikTok, which has no stats API for apps it hasn't audited.
 4. **See what it learned.** Run `bin/clipengine bandit show`, or open the Learning tab. The next `--variants` run uses the updated beliefs automatically.
 
+The **smarter mix** (`docs/MIX.md`) learns from the same ledger which clip length, lane and voice-take style earn the
+most per account, and steers every run, not just `--variants` runs: `bin/clipengine mix show`.
+
 How it learns: there is one Thompson-sampling bandit (mabwiser) per setting. When A and B of the same moment differ in a setting, the one with more views wins that setting. That's a clean A/B test, because the moment is the same. Every other setting is scored by whether the clip beat its campaign's median views.
 
 Dry run on fake data, which uses a separate DB: `bin/clipengine learn-demo`. Sample output is in `samples/learning-demo.txt`.

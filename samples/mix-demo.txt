@@ -1,0 +1,47 @@
+FAKE world: main (TikTok) wants short clips, alt (YouTube) wants long ones, reels (Instagram) short/mid;
+deep cuts beat sprint moments everywhere; a take after the clip beats the other take styles.
+The mix stays out of the way until 8 clips have results, then learns per account.
+
+round  main_short_%  alt_long_%  deep_%  take_post_%   mix_$  fixed_$
+    1            25          25      75            0  101.81   104.81
+    2             0          25      42           38   108.7   111.54
+    3            50          25      50           80   98.98    77.43
+    4            25          50      33           67  128.09   120.99
+    5            50           0      58            0    87.7    91.56
+    6            50           0      83           60  111.27    94.35
+    7            75          50      50           86  110.11    73.85
+    8            50          75      83          100  151.33   115.15
+    9            25          75      83           60  124.62    98.74
+   10            75          25      75           33  102.17    76.71
+   11            75          25      75          100  115.44    97.89
+   12           100          25      92           43  136.45   106.53
+
+Total payout over 12 rounds: mix $1376.67 vs fixed $1169.55 (+18 %)
+
+Smarter mix: 144 clips with results (demo)
+judged by payout on 144
+
+Clip length  (144 clips)
+  option                     clips  avg views   avg $  vs usual  P(best)
+  mid (30 to 50 s)              62      10092    9.64     x1.02     0.56
+  short (30 s or less)          52       9585    9.81     x1.05     0.27
+  long (over 50 s)              30       9127    8.95     x0.89     0.17
+
+Lane  (144 clips)
+  option                     clips  avg views   avg $  vs usual  P(best)
+  deep cut                      96      10396   10.59     x1.14     0.92
+  sprint (crowded, post fast)    48       8333    7.51     x0.77     0.08
+
+Your voice take  (144 clips)
+  option                     clips  avg views   avg $  vs usual  P(best)
+  take after                    40      13019   13.29     x1.32     0.66
+  take before                   23       9530    9.09     x1.08     0.21
+  take over the opening         10       7227    7.71     x0.94     0.11
+  no take                       71       8250    7.87     x0.84     0.02
+
+By account (leader, P(best), views vs usual)
+  alt             48 clips  length: long 0.38 x1.07  lane: deep 0.79 x1.20  take: post 0.77 x1.55
+  main            48 clips  length: short 0.62 x1.20  lane: deep 0.81 x1.13  take: post 0.52 x1.18
+  reels           48 clips  length: mid 0.75 x1.13  lane: deep 0.85 x1.12  take: pre 0.52 x1.34
+
+Next run: about 3 mid, 2 short, 1 long; 0 sprint, 6 deep; suggested take: post

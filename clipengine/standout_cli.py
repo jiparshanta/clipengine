@@ -7,7 +7,11 @@ from pathlib import Path
 
 def cmd_take(a) -> int:
     from .take import apply_to_run
-    info = apply_to_run(Path(a.run_dir), a.clip, a.audio, a.mode, a.text)
+    mode = a.mode
+    if mode == "auto":
+        mode, why = _learned_take(Path(a.run_dir), getattr(a, "account", None))
+        print(f"take style: {mode} ({why})")
+    info = apply_to_run(Path(a.run_dir), a.clip, a.audio, mode, a.text)
     print(f"added your {info['take_seconds']:.1f}s take ({info['mode']}): {Path(info['path']).name}, "
           f"{info['duration']:.1f}s long")
     if info.get("warning"):
@@ -15,6 +19,22 @@ def cmd_take(a) -> int:
     from .review import build
     build(Path(a.run_dir))
     return 0
+
+
+def _learned_take(run_dir: Path, account: str | None) -> tuple[str, str]:
+    """The take style the smarter mix has learned earns most here (campaign of this run, account if given)."""
+    from . import ledger as LG, mix as MX
+    try:
+        camp = json.loads((run_dir / "scores.json").read_text()).get("campaign")
+    except Exception:
+        camp = None
+    if not LG.db_path().exists():
+        return "pre", "no results ledger yet, so the default"
+    con = LG.connect()
+    try:
+        return MX.take_mode(LG.latest(con), camp, account)
+    finally:
+        con.close()
 
 
 def cmd_accounts(a) -> int:
@@ -104,8 +124,10 @@ def add_parsers(sp) -> None:
     t.add_argument("run_dir")
     t.add_argument("clip", help="clip name, e.g. clip_01")
     t.add_argument("--audio", required=True, help="your recorded take (wav, m4a, mp3, webm...), 1 to 20 seconds")
-    t.add_argument("--mode", choices=["pre", "post", "over"], default="pre",
-                   help="pre: freeze frame + your take before the clip (default); post: after; over: over the opening")
+    t.add_argument("--mode", choices=["auto", "pre", "post", "over"], default="auto",
+                   help="pre: freeze frame + your take before the clip; post: after; over: over the opening; "
+                        "auto (default): the style the smarter mix learned earns most, or pre until it knows")
+    t.add_argument("--account", help="the account this version is for (auto mode uses what it learned there)")
     t.add_argument("--text", help="what you say, burned in as a caption during the take")
     t.set_defaults(f=cmd_take)
     ac = sp.add_parser("accounts", help="render a different cut of one clip for each of your accounts")

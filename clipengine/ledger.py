@@ -1,7 +1,8 @@
 """Results ledger (SQLite): every clip we render, its features, where it was posted, and its stats over time.
 
 The learning loop reads this: bandit.py turns results into beliefs about which hook style, hook format, length,
-caption style and context card win. Local file only (work/learning.db, or CLIPENGINE_LEDGER_DB).
+caption style and context card win, and mix.py learns which clip length, lane (sprint / deep) and voice-take style
+earn the most, per account and campaign. Local file only (work/learning.db, or CLIPENGINE_LEDGER_DB).
 """
 from __future__ import annotations
 
@@ -36,6 +37,10 @@ CREATE TABLE IF NOT EXISTS clips (
   start_mode TEXT,             -- 'picked' (as ranked) | 'late' (open on the 2nd sentence, cold-open style)
   length_mode TEXT,            -- 'full' | 'trim' (cut to <=30s at a sentence end)
   variant_id TEXT,             -- A / B ...
+  lane TEXT,                   -- 'sprint' (crowded moment) | 'deep' (deep cut) | NULL (crowd avoidance off)
+  take_mode TEXT,              -- your voice take: 'none' | 'pre' | 'post' | 'over'
+  account TEXT,                -- account name it was posted from (posting hub, per-account cut or `ledger post --account`)
+  parent_id TEXT,              -- the clip this file is a version of (a take, a per-account cut)
   campaign TEXT,
   platform TEXT,
   url TEXT,
@@ -66,8 +71,10 @@ def connect(path: str | Path | None = None) -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
     cols = {r[1] for r in con.execute("PRAGMA table_info(clips)")}
-    if "hook_format" not in cols:
-        con.execute("ALTER TABLE clips ADD COLUMN hook_format TEXT")
+    added = [c for c in ("hook_format", "lane", "take_mode", "account", "parent_id") if c not in cols]
+    for c in added:  # ledgers made by older versions
+        con.execute(f"ALTER TABLE clips ADD COLUMN {c} TEXT")
+    if added:
         con.commit()
     return con
 
@@ -95,11 +102,12 @@ def add_clip(con, **f) -> str:
 
 _CLIP_COLS = {"path", "run_dir", "source", "moment_id", "start_s", "end_s", "duration", "hook_text", "hook_style",
               "hook_format", "length_bucket", "caption_style", "context_card", "start_mode", "length_mode", "variant_id", "campaign", "platform", "url",
-              "posted_at", "created_at"}
+              "posted_at", "created_at", "lane", "take_mode", "account", "parent_id"}
 
 
 def find_clip(con, ref: str):
-    """By id, exact path, path suffix (clip_01.mp4 / run/clips/clip_01_B.mp4) or url."""
+    """By id, exact path, path suffix (clip_01.mp4 / run/clips/clip_01_B.mp4) or url. A suffix that matches a
+    per-account cut and the original (same file name in another folder) prefers the newest match."""
     r = con.execute("SELECT * FROM clips WHERE id=? OR path=? OR url=?", (ref, ref, ref)).fetchone()
     if r:
         return r
@@ -107,14 +115,31 @@ def find_clip(con, ref: str):
     return rows[0] if rows else None
 
 
-def log_post(con, ref: str, url: str, platform: str | None = None, posted_at: str | None = None) -> str:
+def log_post(con, ref: str, url: str, platform: str | None = None, posted_at: str | None = None,
+             account: str | None = None) -> str:
     r = find_clip(con, ref)
     if not r:
         raise KeyError(f"no clip in the ledger matches {ref!r}")
     platform = platform or guess_platform(url)
-    con.execute("UPDATE clips SET url=?, platform=?, posted_at=? WHERE id=?", (url, platform, posted_at or now(), r["id"]))
+    con.execute("UPDATE clips SET url=?, platform=?, posted_at=?, account=COALESCE(?, account) WHERE id=?",
+                (url, platform, posted_at or now(), account, r["id"]))
     con.commit()
     return r["id"]
+
+
+def add_version(con, parent_ref: str, path: str, **f) -> str | None:
+    """Record a new file made from a ledger clip (your voice take, a per-account cut) as its own clip row: same
+    moment and features as its parent, plus what changed. Returns None when the parent is not in the ledger."""
+    p = find_clip(con, parent_ref)
+    if not p:
+        return None
+    old = con.execute("SELECT id FROM clips WHERE path=?", (str(path),)).fetchone()
+    base = {k: p[k] for k in _CLIP_COLS if k in p.keys() and k not in ("path", "url", "posted_at", "created_at",
+                                                                        "length_bucket")}
+    base.update(f, path=str(path), parent_id=p["id"])
+    if old:
+        base["id"] = old["id"]
+    return add_clip(con, **base)
 
 
 def guess_platform(url: str) -> str | None:
@@ -149,7 +174,7 @@ def _float(v):
 
 def import_csv(con, text: str) -> dict:
     """CSV with a header. Rows are matched to clips by `clip` (id / path / file name) or `url`.
-    Columns used: views, watch_pct, likes, comments, shares, payout, pulled_at, platform, posted_at.
+    Columns used: views, watch_pct, likes, comments, shares, payout, pulled_at, platform, posted_at, account.
     A url on a matched clip that has none is recorded as its post."""
     n, missing = 0, []
     for row in csv.DictReader(io.StringIO(text)):
@@ -162,7 +187,10 @@ def import_csv(con, text: str) -> dict:
             missing.append(ref)
             continue
         if row.get("url") and not r["url"]:
-            log_post(con, r["id"], row["url"], row.get("platform") or None, row.get("posted_at") or None)
+            log_post(con, r["id"], row["url"], row.get("platform") or None, row.get("posted_at") or None,
+                     row.get("account") or None)
+        elif row.get("account") and not r["account"]:
+            con.execute("UPDATE clips SET account=? WHERE id=?", (row["account"], r["id"]))
         add_result(con, r["id"], row.get("views"), row.get("watch_pct"), row.get("likes"), row.get("comments"),
                    row.get("shares"), row.get("payout"), "csv", row.get("pulled_at") or None)
         n += 1

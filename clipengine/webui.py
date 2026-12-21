@@ -318,6 +318,8 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                 return self.wfile.write(raw)
             if path in ("/", "/index.html"):
                 return self._file(static / "index.html", "text/html; charset=utf-8")
+            if path == "/mix.js":
+                return self._file(static / "mix.js", "text/javascript; charset=utf-8")
             if path in EDITOR_FILES:
                 f = EDITOR_FILES[path]
                 ctype = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8",
@@ -365,6 +367,16 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                     rows = L.latest(con, posted_only=False)[:300]
                     return self._json(200, {"ok": True, "summary": L.summary(con), "clips": rows,
                                             "beliefs": B.beliefs(rows=L.latest(con)), "next": B.suggest(con)})
+                finally:
+                    con.close()
+            if path == "/api/mix":
+                from urllib.parse import parse_qs
+                from . import ledger as L, mix as MX
+                q = parse_qs(u.query)
+                arg = lambda k: ((q.get(k) or [""])[0].strip()[:80] or None)  # noqa: E731
+                con = L.connect(ledger_db)
+                try:
+                    return self._json(200, {"ok": True, **MX.report(L.latest(con), arg("campaign"), arg("account"))})
                 finally:
                     con.close()
             if path == "/api/scout":
@@ -534,7 +546,9 @@ def make_server(port: int = DEFAULT_PORT, repo: Path | None = None, briefs: Path
                         url = str(body.get("url") or "").strip()
                         if not re.match(r"^https?://", url):
                             return self._err(400, "paste the post's full URL")
-                        cid = L.log_post(con, str(body.get("clip") or ""), url, body.get("platform") or None)
+                        acct = str(body.get("account") or "").strip()[:80] or None
+                        cid = L.log_post(con, str(body.get("clip") or ""), url, body.get("platform") or None,
+                                         account=acct)
                         return self._json(200, {"ok": True, "id": cid})
                     if path == "/api/ledger/stat":
                         r = L.find_clip(con, str(body.get("clip") or ""))

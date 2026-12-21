@@ -125,6 +125,7 @@
 </header>
 <section id="learning">
   <div class="cards" id="lsum"></div>
+  <div id="mix"></div>
   <h2>What the loop believes</h2>
   <p class="hint">Each row: wins / trials, and P(best) = how often that option wins in samples from the bandit's beliefs. It only learns from clips with stats.</p>
   <div class="dims" id="ldims"></div>
@@ -134,6 +135,7 @@
   <div class="inline">
     <input id="pClip" type="text" placeholder="clip file (clip_01_A.mp4) or id">
     <input id="pUrl" type="text" placeholder="post URL (YouTube / Instagram / TikTok)">
+    <input id="pAcct" type="text" placeholder="account (optional, e.g. main)">
     <button class="btn" id="pPost" type="button">Log post</button>
   </div>
   <div class="inline" style="margin-top:8px">
@@ -363,9 +365,10 @@ async function loadLearning() {
       <span class="barbox"><div class="bar" style="width:${Math.round(a.p_best*100)}%"></div></span><span>${a.wins}/${a.trials} · ${a.p_best.toFixed(2)}</span></div>`).join("")}</div>`).join("");
     $("lnext").innerHTML = d.next.map(v => `<b>${v.variant_id}</b>: ${esc(v.hook_style)} hook · ${esc(v.start_mode)} start · ${esc(v.length_mode)} · ${esc(v.caption_style)} captions · card ${esc(v.context_card)}${v.tests ? ` <i>(tests ${esc(v.tests)})</i>` : ""}`).join("<br>")
       + `<br><span>Based on ${d.beliefs.n_rewards} scored clips. Run with <code>--variants</code> to render these.</span>`;
-    const cols = ["variant_id","hook_style","start_mode","length_mode","caption_style","context_card","platform","views","watch_pct","payout"];
+    const cols = ["account","length_bucket","lane","take_mode","variant_id","hook_style","caption_style","context_card","platform","views","watch_pct","payout"];
     $("lclips").innerHTML = `<tr><th>clip</th>${cols.map(c => `<th>${c}</th>`).join("")}<th>url</th></tr>` + d.clips.map(r =>
       `<tr><td title="${esc(r.id)}">${esc((r.path||r.id).split("/").pop())}</td>${cols.map(c => `<td>${esc(r[c])}</td>`).join("")}<td>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">open</a>` : ""}</td></tr>`).join("");
+    if (window.loadMix) await window.loadMix();
     await loadScout();
   } catch (e) { $("lerr").textContent = e.message; }
 }
@@ -377,7 +380,7 @@ async function loadScout() {
 }
 const post = (p, b) => api(p, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(b)});
 const guard = (fn) => async () => { $("lerr").textContent = ""; try { await fn(); await loadLearning(); } catch (e) { $("lerr").textContent = e.message; } };
-$("pPost").onclick = guard(() => post("/api/ledger/post", {clip: $("pClip").value, url: $("pUrl").value}));
+$("pPost").onclick = guard(() => post("/api/ledger/post", {clip: $("pClip").value, url: $("pUrl").value, account: $("pAcct").value}));
 $("sSave").onclick = guard(() => post("/api/ledger/stat", {clip: $("pClip").value, views: $("sViews").value, watch_pct: $("sWatch").value, likes: $("sLikes").value, payout: $("sPay").value}));
 $("csvGo").onclick = guard(async () => { const r = await post("/api/ledger/import", {csv: $("csvStats").value}); if (r.unmatched.length) throw new Error("unmatched: " + r.unmatched.join(", ")); });
 $("csvCampGo").onclick = guard(() => post("/api/scout/import", {csv: $("csvCamps").value}));
@@ -396,5 +399,6 @@ $("brief").addEventListener("change", showBrief);
   } catch (e) { $("err").textContent = e.message; }
 })();
 </script>
+<script src="/mix.js"></script>
 </body>
 </html>

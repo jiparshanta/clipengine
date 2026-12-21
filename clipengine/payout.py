@@ -8,7 +8,9 @@ Clipping pays per view with a floor and a cap, so the money is in the shape of t
 
 So expected $ per clip = E[ payout(V) ] with V lognormal around your median views, payout(v) = 0 below the
 floor, min(cap, realized_rate x v / 1000) above it. Originality and lane move the median: a crowded "sprint" moment
-is worth more only if it goes out first, a re-upload-risk clip gets less reach.
+is worth more only if it goes out first, a re-upload-risk clip gets less reach. Once the smarter mix (mix.py) has
+results, the median is also scaled by how clips of this length and lane do on each account, so a clip goes to the
+account where its kind earns most.
 
 The plan then spreads clips over your accounts: only platforms the campaign pays for, at most N posts per account
 per day (3 to 5 is the usual safe pace), a minimum gap between posts, sprint clips first, never the same file on
@@ -83,6 +85,14 @@ def expected_payout(median_views: float, cpm: float, floor_views: float | None =
     return {"ev": round(tot / n, 2), "p_floor": round(p_floor, 3), "p_cap": round(hit_cap / n, 3)}
 
 
+def _latest(con) -> list[dict]:
+    from .ledger import latest
+    try:
+        return latest(con)
+    except Exception:
+        return []
+
+
 def ledger_views(con, platform: str | None = None) -> tuple[float, float]:
     """(median views, sigma of log views) from your own posted clips; falls back to the defaults."""
     if con is None:
@@ -132,12 +142,21 @@ def candidates(run_dirs: list[Path], con=None, p_approve: float | None = None) -
                         "cap": camp.get("max_payout_usd"), "window": window,
                         "moment": f"{d.get('source_id')}@{row.get('source_start')}",
                         "lane": (row.get("crowd") or {}).get("lane"),
+                        "length_bucket": _bucket_of(row),
                         "originality": (row.get("originality") or {}).get("score"),
                         "reach": reach_factor(row),
                         "p_ok": approval(row) * (P_APPROVE if p_approve is None else p_approve),
                         "exports": {x["account"]: x["path"] for x in row.get("account_exports") or []
                                     if Path(x.get("path", "")).exists()}})
     return out
+
+
+def _bucket_of(row: dict) -> str:
+    vs = row.get("versions") or []
+    st = (vs[row.get("version", len(vs)) - 1].get("state") or {}) if vs else {}
+    d = (st["end"] - st["start"]) if "start" in st and "end" in st else row.get("duration") or 0
+    d += ((row.get("take") or {}).get("take_seconds") or 0) if (row.get("take") or {}).get("mode") in ("pre", "post") else 0
+    return "short" if d <= 30 else ("mid" if d <= 50 else "long")
 
 
 def _slot_times(day: dt.date, tz) -> list[dt.datetime]:
@@ -153,6 +172,8 @@ def plan(cands: list[dict], accounts: list[Account], start: dt.datetime, days: i
     """Greedy schedule by expected $ (sprint clips first). Returns {posts, skipped, total_ev}."""
     tz = start.tzinfo
     views = {a.platform: ledger_views(con, a.platform) for a in accounts}
+    from . import mix as MX
+    learned = MX.rewards(_latest(con)) if con is not None else []
     options = []
     for c in cands:
         for a in accounts:
@@ -160,9 +181,12 @@ def plan(cands: list[dict], accounts: list[Account], start: dt.datetime, days: i
                 continue
             med, sig = views[a.platform]
             # no pay rate in the brief: still rank and schedule, by expected views at a $1 placeholder rate
-            e = expected_payout(med * c["reach"], c["cpm"] or 1.0, c["floor"], c["cap"], sig)
+            # how this clip's length and lane have done on this account (1.0 until the smarter mix knows)
+            fit = MX.fit(learned, a.name, c.get("length_bucket"), c.get("lane"))
+            e = expected_payout(med * c["reach"] * fit, c["cpm"] or 1.0, c["floor"], c["cap"], sig)
             ev = round(e["ev"] * c["p_ok"], 2)
-            options.append({"c": c, "a": a, "ev": ev, "known": bool(c["cpm"]), **{k: e[k] for k in ("p_floor", "p_cap")}})
+            options.append({"c": c, "a": a, "ev": ev, "fit": fit, "known": bool(c["cpm"]),
+                            **{k: e[k] for k in ("p_floor", "p_cap")}})
     options.sort(key=lambda o: (o["c"]["lane"] != "sprint", -o["ev"]))
     path_owner: dict[str, str] = {}          # file -> account name (one person may cross-post to their own platforms)
     moment_accts: dict[str, set] = {}        # moment -> {(account, platform)}
@@ -193,7 +217,8 @@ def plan(cands: list[dict], accounts: list[Account], start: dt.datetime, days: i
                       "submit_by": (slot + dt.timedelta(minutes=c["window"])).isoformat(timespec="minutes"),
                       "account": a.name, "platform": a.platform, "clip": c["name"], "file": path,
                       "unique_cut": unique_cut, "campaign": c["campaign"], "lane": c["lane"],
-                      "originality": c["originality"], "ev_usd": o["ev"] if o["known"] else None, "p_floor": o["p_floor"],
+                      "originality": c["originality"], "fit": o["fit"],
+                      "ev_usd": o["ev"] if o["known"] else None, "p_floor": o["p_floor"],
                       "p_cap": o["p_cap"], "caption": c["caption"], "moment": c["moment"]})
     posts.sort(key=lambda p: p["post_at"])
     return {"posts": posts, "skipped": skipped, "total_ev": round(sum(p["ev_usd"] or 0 for p in posts), 2),
@@ -220,16 +245,18 @@ def to_markdown(p: dict) -> str:
     lines = [f"# Post plan · expected ${p['total_ev']:.2f}", "",
              "Expected $ uses your ledger's median views per platform (or the default), the campaign's floor and cap, "
              f"and a {p['assumptions']['realization']:.0%} realized rate. It is a planning number, not a promise.", "",
+             *(["Fit = how clips of this length and lane have done on that account (the smarter mix); it scales the "
+                "expected views.", ""] if any(x.get("fit", 1.0) != 1.0 for x in p["posts"]) else []),
              *([f"{p['unpriced']} post(s) have no pay rate in their brief (add campaign.cpm_usd): they are ordered by "
                 "expected views and show n/a.", ""] if p.get("unpriced") else []),
-             "| Post at | Submit by | Account | Clip | Lane | Originality | Exp. $ | Reach floor |",
-             "|---|---|---|---|---|---|---|---|"]
+             "| Post at | Submit by | Account | Clip | Lane | Originality | Fit | Exp. $ | Reach floor |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for x in p["posts"]:
         pa, sb = dt.datetime.fromisoformat(x["post_at"]), dt.datetime.fromisoformat(x["submit_by"])
         sb_s = sb.strftime("%H:%M") if sb.date() == pa.date() else sb.strftime("%a %b %d %H:%M")
         lines.append(f"| {pa.strftime('%a %b %d %H:%M')} | {sb_s} | {x['account']} ({x['platform']}) | "
                      f"{x['clip']}{' (own cut)' if x['unique_cut'] else ''} | {x['lane'] or '-'} | "
-                     f"{x['originality'] if x['originality'] is not None else '-'} | "
+                     f"{x['originality'] if x['originality'] is not None else '-'} | x{x.get('fit', 1.0):.2f} | "
                      f"{'n/a' if x['ev_usd'] is None else format(x['ev_usd'], '.2f')} | {x['p_floor']:.0%} |")
     if p["skipped"]:
         lines += ["", "Not scheduled:", ""] + [f"- {s['clip']} on {s['account']} ({s['platform']}): {s['why']}"
