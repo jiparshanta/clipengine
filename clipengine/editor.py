@@ -79,6 +79,8 @@ DENOISE = "afftdn=nf=-25:tn=1"
 ENHANCE = ("highpass=f=80,acompressor=threshold=0.125:ratio=3:attack=10:release=150:makeup=1.6,"
            "equalizer=f=3200:t=q:w=1.4:g=3,equalizer=f=200:t=q:w=1:g=-2")
 MAX_KEYS = 20
+# green screen: key colour presets and the despill type for each dominant channel
+KEY_PRESETS = {"green": "#00FF00", "blue": "#0047BB"}
 _lock = threading.Lock()
 
 
@@ -322,10 +324,14 @@ def clean(p: dict, server: dict) -> dict:
                      "frame": {"mode": _choice(fr.get("mode"), FRAME_MODES, "auto"),
                                "cx": round(_num(fr.get("cx"), 0.0, 1.0, 0.5), 4),
                                "cy": round(_num(fr.get("cy"), 0.0, 1.0, 0.5), 4),
-                               "zoom": round(_num(fr.get("zoom"), 1.0, 4.0, 1.0), 3), "flip": bool(fr.get("flip"))},
+                               "zoom": round(_num(fr.get("zoom"), 1.0, 4.0, 1.0), 3), "flip": bool(fr.get("flip")),
+                               "keys": _frame_keys(fr.get("keys"), lo, hi)},
                      "transition": {"type": _choice(tr.get("type"), TRANSITIONS, "none"),
                                     "dur": round(_num(tr.get("dur"), 0.1, 2.0, 0.4), 3)},
                      "ramp": _ramp(s.get("ramp"))})
+    for sg in segs:  # camera keyframes move a fill crop, so a keyed piece in auto framing becomes fill
+        if sg["frame"]["keys"] and sg["frame"]["mode"] == "auto":
+            sg["frame"]["mode"] = "fill"
     if not segs:
         raise ValueError("the timeline needs at least one piece of video")
     out["segments"] = segs
@@ -396,7 +402,8 @@ def clean(p: dict, server: dict) -> dict:
                        "end": round(max(a + 0.1, _num(im.get("end"), 0, 3600, a + 3)), 3),
                        "x": round(_num(im.get("x"), 0, 1, 0.5), 4), "y": round(_num(im.get("y"), 0, 1, 0.5), 4),
                        "w": round(_num(im.get("w"), 0.02, 1.5, 0.4), 4),
-                       "opacity": round(_num(im.get("opacity"), 0, 1, 1), 2), "fade": bool(im.get("fade", True))})
+                       "opacity": round(_num(im.get("opacity"), 0, 1, 1), 2), "fade": bool(im.get("fade", True)),
+                       "key": _chroma(im.get("key"))})
         images[-1]["keys"] = _keys(im.get("keys"), images[-1]["end"] - images[-1]["start"])
     out["images"] = images
     pips = []
@@ -422,7 +429,8 @@ def clean(p: dict, server: dict) -> dict:
                      "x": round(_num(v.get("x"), 0, 1, 0.75), 4), "y": round(_num(v.get("y"), 0, 1, 0.25), 4),
                      "w": round(_num(v.get("w"), 0.1, 1.0, 0.4), 4), "volume": round(_num(v.get("volume"), 0, 3, 1), 3),
                      "mute": bool(v.get("mute", True)), "border": int(_num(v.get("border"), 0, 30, 6)),
-                     "border_color": _color(v.get("border_color"), "#FFFFFF"), "cover": bool(v.get("cover"))})
+                     "border_color": _color(v.get("border_color"), "#FFFFFF"), "cover": bool(v.get("cover")),
+                     "key": _chroma(v.get("key"))})
     out["pips"] = pips
     h = p.get("hook") or {}
     pos = str(h.get("position") or "auto")
@@ -490,6 +498,51 @@ def _keys(ks, dur: float) -> list:
         else:
             dedup.append(k)
     return dedup
+
+
+def _frame_keys(ks, lo: float, hi: float) -> list:
+    """Camera keyframes of a piece: t in SOURCE seconds (so trims and splits carry them), crop centre cx / cy as
+    fractions of the source frame, zoom. Between keys the crop glides in a straight line."""
+    out = []
+    for k in (ks if isinstance(ks, list) else [])[:MAX_KEYS]:
+        if not isinstance(k, dict):
+            continue
+        t = _num(k.get("t"), -1e9, 1e9, None)
+        if t is None or not lo - 1e-6 <= t <= hi + 1e-6:   # a key outside the source window is dropped, not moved
+            continue
+        out.append({"t": round(t, 3), "cx": round(_num(k.get("cx"), 0, 1, 0.5), 4),
+                    "cy": round(_num(k.get("cy"), 0, 1, 0.5), 4), "zoom": round(_num(k.get("zoom"), 1, 4, 1), 3)})
+    out.sort(key=lambda k: k["t"])
+    dedup = []
+    for k in out:
+        if dedup and abs(dedup[-1]["t"] - k["t"]) < 1e-3:
+            dedup[-1] = k
+        else:
+            dedup.append(k)
+    return dedup
+
+
+def _chroma(c) -> dict:
+    """Green screen settings of an overlay: key colour, similarity (how far from the colour still goes clear),
+    blend (soft edge) and spill removal."""
+    c = c if isinstance(c, dict) else {}
+    return {"on": bool(c.get("on")), "color": _color(c.get("color"), KEY_PRESETS["green"]),
+            "similarity": round(_num(c.get("similarity"), 0.01, 0.6, 0.15), 3),
+            "blend": round(_num(c.get("blend"), 0.0, 0.5, 0.08), 3), "despill": bool(c.get("despill"))}
+
+
+def chroma_filter(key: dict, out_fmt: str = "yuva420p") -> str:
+    """ffmpeg chain that turns the key colour clear (chromakey works on YUV, like the preview's maths) and, if
+    asked, pulls the leftover colour cast off the edges (despill). Empty when the key is off."""
+    if not key or not key.get("on"):
+        return ""
+    col = key["color"]
+    r, g, b = (int(col[i:i + 2], 16) for i in (1, 3, 5))
+    chain = (f"format=yuva444p,chromakey=color=0x{col[1:]}:similarity={key['similarity']:g}"
+             f":blend={key['blend']:g}")
+    if key.get("despill") and (g > max(r, b) or b > max(r, g)):
+        chain += f",format=gbrap,despill=type={'green' if g >= b else 'blue'}:mix=0.5:expand=0"
+    return chain + f",format={out_fmt}"
 
 
 def _asset_ok(name, exts) -> bool:
@@ -851,7 +904,7 @@ def _pieces(p: dict, seg: dict, W: int, H: int) -> list[dict]:
     src = p["sources"][seg["src"]]
     a, b = seg["in"], seg["out"]
     lay = src.get("layout") or []
-    if seg["frame"]["mode"] != "auto" or (W, H) != (1080, 1920) or not lay:
+    if seg["frame"]["mode"] != "auto" or seg["frame"].get("keys") or (W, H) != (1080, 1920) or not lay:
         return [{"a": a, "b": b, "lay": None}]
     out = []
     lay = sorted(lay, key=lambda x: x["t0"])
@@ -876,6 +929,8 @@ def _frame_filter(p: dict, seg: dict, piece: dict, W: int, H: int, lin: str, lou
         f = segment_filter(piece["lay"], sw, sh, lin, lout, k)
         return f[:-len(f"[{lout}]")] + f"{flip}[{lout}]" if flip else f
     mode = fr["mode"]
+    if fr.get("keys") and mode in ("fill", "auto"):
+        return _keyed_fill(fr, piece["a"], sw, sh, W, H, lin, lout, flip)
     if mode == "auto":  # no layout to follow (or another aspect): a centred fill, tracking the face if we know it
         cx = next((L.get("cx") for L in src.get("layout") or [] if L.get("layout") == "track" and L.get("cx")), None)
         fr = dict(fr, cx=cx if cx else 0.5)
@@ -901,6 +956,40 @@ def _frame_filter(p: dict, seg: dict, piece: dict, W: int, H: int, lin: str, lou
                 f"[{k}c][{k}f]overlay=x=(W-w)/2+{dx}:y=(H-h)/2+{dy}:shortest=1,setsar=1[{lout}]")
     return (f"[{lin}]split=2[{k}a][{k}b];[{k}a]{blurred_backdrop(W, H, 40)}{flip}[{k}g];[{k}b]{fg}[{k}f];"
             f"[{k}g][{k}f]overlay=x=(W-w)/2+{dx}:y=(H-h)/2+{dy},setsar=1[{lout}]")
+
+
+def frame_key_at(keys: list, st: float) -> dict:
+    """Camera framing (cx, cy, zoom) at source time st: linear between keyframes, held before the first and
+    after the last. Same maths as the preview and as the ffmpeg expressions below."""
+    if st <= keys[0]["t"]:
+        return keys[0]
+    for a, b in zip(keys, keys[1:]):
+        if st <= b["t"]:
+            f = (st - a["t"]) / max(1e-6, b["t"] - a["t"])
+            return {k: a[k] + (b[k] - a[k]) * f for k in ("cx", "cy", "zoom")} | {"t": st}
+    return keys[-1]
+
+
+def _keyed_fill(fr: dict, t0: float, sw: int, sh: int, W: int, H: int, lin: str, lout: str, flip: str) -> str:
+    """A fill crop that moves and zooms between camera keyframes. The `perspective` filter maps the crop window,
+    re-evaluated every frame, onto the whole frame; a plain scale then fixes the aspect. Unlike scale+overlay this
+    never upscales the full source, so a 4x zoom costs the same as no zoom. `in` counts frames from the piece
+    start (30 fps), so source time is t0 + in/30."""
+    keys = fr["keys"]
+    var = f"({t0:.4f}+in/{FPS})"
+    zx = _piecewise(keys, "zoom", 0.0, var=var)
+    cx = _piecewise(keys, "cx", 0.0, sw, var=var)
+    cy = _piecewise(keys, "cy", 0.0, sh, var=var)
+    base = min(sw, sh * W / H)
+    cw = f"({base:.4f}/({zx}))"
+    ch = f"({cw}*{H / W:.6f})"
+    # ffmpeg's clip() gives NaN when max < min, and sh - ch can be a hair below 0 at zoom 1
+    x0 = f"clip({cx}-{cw}/2,0,max(0,{sw}-{cw}))"
+    y0 = f"clip({cy}-{ch}/2,0,max(0,{sh}-{ch}))"
+    x1, y1 = f"({x0}+{cw})", f"({y0}+{ch})"
+    q = lambda e: "'" + e + "'"
+    return (f"[{lin}]perspective=x0={q(x0)}:y0={q(y0)}:x1={q(x1)}:y1={q(y0)}:x2={q(x0)}:y2={q(y1)}"
+            f":x3={q(x1)}:y3={q(y1)}:interpolation=linear:eval=frame,scale={W}:{H}:flags=lanczos{flip},setsar=1[{lout}]")
 
 
 def _look_filter(lk: dict) -> str:
@@ -1020,10 +1109,15 @@ def build(p: dict, out: Path, preview: bool = False, run_dir: Path | None = None
             fades = (f",fade=t=in:st={im['start']:.3f}:d={fd:.3f}:alpha=1,"
                      f"fade=t=out:st={im['end'] - fd:.3f}:d={fd:.3f}:alpha=1")
         keys = im.get("keys") or []
+        ck = chroma_filter(im.get("key"), "rgba")
+        src_v = f"[{ix}:v]"
+        if ck:
+            fg.append(f"[{ix}:v]{ck}[imk{i}]")
+            src_v = f"[imk{i}]"
         if keys:
             sc = _piecewise(keys, "scale", im["start"])
             rot = _piecewise(keys, "rot", im["start"], math.pi / 180)
-            chain = (f"[{ix}:v]format=rgba,scale=w='trunc({tw}*({sc})/2)*2':h=-2:eval=frame,"
+            chain = (f"{src_v}format=rgba,scale=w='trunc({tw}*({sc})/2)*2':h=-2:eval=frame,"
                      f"rotate=a='{rot}':c=none:ow='hypot(iw,ih)':oh=ow")
             if any(k["opacity"] < 0.999 for k in keys):
                 op = _piecewise(keys, "opacity", im["start"], var="T")
@@ -1034,7 +1128,7 @@ def build(p: dict, out: Path, preview: bool = False, run_dir: Path | None = None
             fg.append(f"[{last}][im{i}]overlay=x='{xs}-w/2':y='{ys}-h/2':eval=frame"
                       f":enable='between(t,{im['start']:.3f},{im['end']:.3f})':eof_action=pass[ov{i}]")
         else:
-            fg.append(f"[{ix}:v]scale={tw}:-2,format=rgba,colorchannelmixer=aa={im['opacity']:g}{fades}[im{i}]")
+            fg.append(f"{src_v}scale={tw}:-2,format=rgba,colorchannelmixer=aa={im['opacity']:g}{fades}[im{i}]")
             fg.append(f"[{last}][im{i}]overlay=x={im['x'] * W:.0f}-w/2:y={im['y'] * H:.0f}-h/2"
                       f":enable='between(t,{im['start']:.3f},{im['end']:.3f})':eof_action=pass[ov{i}]")
         last = f"ov{i}"
@@ -1060,16 +1154,18 @@ def build(p: dict, out: Path, preview: bool = False, run_dir: Path | None = None
         ix = n_in
         n_in += 1
         tw = max(2, int(W * v["w"]) // 2 * 2)
-        b = v["border"]
+        ck = chroma_filter(v.get("key"))
+        b = 0 if ck else v["border"]           # a keyed cut-out has no rectangle to frame
         bc = v["border_color"].replace("#", "0x")
         pad = f",pad=iw+{2 * b}:ih+{2 * b}:{b}:{b}:color={bc}" if b else ""
         if v.get("cover"):  # full-frame B-roll: fill the canvas, crop the rest
             fg.append(f"[{ix}:v]setpts=PTS-STARTPTS+{v['start']:.3f}/TB,fps={FPS},"
-                      f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},format=yuva420p[pip{i}]")
+                      f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},"
+                      f"{(ck + ',') if ck else ''}format=yuva420p[pip{i}]")
             pos = "x=0:y=0"
         else:
             fg.append(f"[{ix}:v]setpts=PTS-STARTPTS+{v['start']:.3f}/TB,fps={FPS},scale={tw}:-2:flags=lanczos{pad},"
-                      f"format=yuva420p[pip{i}]")
+                      f"{(ck + ',') if ck else ''}format=yuva420p[pip{i}]")
             pos = f"x={v['x'] * W:.0f}-w/2:y={v['y'] * H:.0f}-h/2"
         fg.append(f"[{last}][pip{i}]overlay={pos}"
                   f":enable='between(t,{v['start']:.3f},{v['start'] + d:.3f})':eof_action=pass[pv{i}]")

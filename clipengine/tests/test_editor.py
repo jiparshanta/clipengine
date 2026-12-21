@@ -220,6 +220,8 @@ def test_editor_page_and_fonts_served(ui):
     s, ct, raw = _req(port, "/editor?run=r1&clip=clip_01")
     assert s == 200 and "text/html" in ct and b"editor.js" in raw
     assert _req(port, "/editor.js")[0] == 200 and _req(port, "/editor.css")[0] == 200
+    s, ct, raw = _req(port, "/editor-fx.js")
+    assert s == 200 and "javascript" in ct and b"registerProcessor('ce-fx'" in raw
     s, ct, raw = _req(port, "/fonts/BebasNeue-Regular.ttf")
     assert s == 200 and ct == "font/ttf" and len(raw) > 10000
     assert _req(port, "/fonts/../scores.json")[0] == 404
@@ -384,3 +386,123 @@ def test_full_feature_render(tmp_path):
     E.render(p, tmp_path / "all.mp4", preview=True, run_dir=run)
     from clipengine.util import ffprobe
     assert abs(ffprobe(tmp_path / "all.mp4")["duration"] - E.timeline(p)[1]) < 0.2
+
+
+def _gs_assets(run):
+    """A red square on green: a short video and a picture, for green screen tests."""
+    import subprocess
+    adir = E.edits_dir(run) / "assets"
+    adir.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                    "color=c=0x00FF00:s=320x240:r=30:d=4", "-vf", "drawbox=x=110:y=70:w=100:h=100:color=red:t=fill",
+                    "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv444p", str(adir / "gs.mp4")], check=True)
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=0x00FF00:s=200x200",
+                    "-frames:v", "1", "-vf", "drawbox=x=50:y=50:w=100:h=100:color=yellow:t=fill", str(adir / "gs.png")], check=True)
+
+
+def _rgb(path, t, x, y):
+    """The RGB pixel at (x, y) of the frame at t seconds."""
+    import subprocess
+    raw = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{t}", "-i", str(path), "-frames:v", "1",
+                          "-vf", f"crop=2:2:{x // 2 * 2}:{y // 2 * 2},format=rgb24", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True,
+                         check=True).stdout
+    return tuple(raw[:3])
+
+
+def test_camera_keyframes_model_and_graph(tmp_path):
+    run = _make_run(tmp_path)
+    p = E.from_clip(run, "clip_01")
+    p["segments"][0]["frame"] = {"mode": "auto", "keys": [
+        {"t": 9, "cx": 0.9, "cy": 0.4, "zoom": 2}, {"t": 5, "cx": 0.1, "cy": 0.5, "zoom": 1}, {"t": 5.0001, "cx": 0.2},
+        {"t": 999, "cx": 0.5}, {"t": "x"}, "junk"]}
+    p = E.clean(p, p)
+    fr = p["segments"][0]["frame"]
+    assert fr["mode"] == "fill"                                    # keys replace auto framing
+    assert [k["t"] for k in fr["keys"]] == [5.0, 9.0] and fr["keys"][0]["cx"] == 0.2   # sorted, de-duplicated
+    assert E.frame_key_at(fr["keys"], 7.0)["zoom"] == pytest.approx(1.5)
+    assert E.frame_key_at(fr["keys"], 2.0)["cx"] == 0.2 and E.frame_key_at(fr["keys"], 11.0)["cx"] == 0.9
+    b = E.build(p, tmp_path / "o.mp4", run_dir=run)
+    f = b["filter"]
+    assert "perspective=" in f and "eval=frame" in f and "(4.0000+in/30)" in f
+    assert f.count("-i") == 0 and b["cmd"].count(str(Path(p["sources"]["s1"]["path"]))) == 1   # one piece, no layout split
+    # a trim keeps the keys on the same moments of the source
+    q = E.apply_chat(p, {"trim_start": 2.0})
+    assert q["segments"][0]["in"] == 6.0 and [k["t"] for k in q["segments"][0]["frame"]["keys"]] == [5.0, 9.0]
+
+
+def test_green_screen_model_and_graph(tmp_path):
+    run = _make_run(tmp_path)
+    p = E.from_clip(run, "clip_01")
+    adir = E.edits_dir(run) / "assets"
+    adir.mkdir(parents=True)
+    (adir / "gs.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
+    (adir / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    p["pips"] = [{"asset": "gs.mp4", "in": 0, "out": 2, "start": 0, "border": 8,
+                  "key": {"on": True, "color": "#0047BB", "similarity": 5, "blend": -1, "despill": True}}]
+    p["images"] = [{"asset": "logo.png", "start": 0, "end": 2, "key": {"on": True, "color": "red"}},
+                   {"asset": "logo.png", "start": 0, "end": 2}]
+    p = E.clean(p, p)
+    k = p["pips"][0]["key"]
+    assert k == {"on": True, "color": "#0047BB", "similarity": 0.6, "blend": 0.0, "despill": True}
+    assert p["images"][0]["key"]["color"] == "#00FF00" and not p["images"][1]["key"]["on"]
+    f = E.build(p, tmp_path / "o.mp4", run_dir=run)["filter"]
+    assert "chromakey=color=0x0047BB:similarity=0.6:blend=0" in f and "despill=type=blue" in f
+    assert "pad=" not in f                                        # a keyed cut-out gets no border box
+    assert f.count("chromakey") == 2                              # the second picture is not keyed
+    assert E.chroma_filter({"on": False}) == "" and "despill" not in E.chroma_filter(p["images"][0]["key"])
+
+
+@pytest.mark.skipif(not HAVE_FFMPEG, reason="needs ffmpeg")
+def test_camera_keyframes_and_green_screen_render(tmp_path):
+    run = _make_run(tmp_path, with_video=True)
+    _gs_assets(run)
+    base = E.from_clip(run, "clip_01")
+    p = E.clean(dict(base, segments=[dict(base["segments"][0], frame={"mode": "fill", "keys": [
+        {"t": 5, "cx": 0.1, "cy": 0.5, "zoom": 1}, {"t": 9, "cx": 0.9, "cy": 0.5, "zoom": 2.5}]})],
+        pips=[{"asset": "gs.mp4", "in": 0, "out": 3, "start": 0, "x": 0.5, "y": 0.5, "w": 0.5, "key": {"on": True}}],
+        images=[{"asset": "gs.png", "start": 0, "end": 8, "x": 0.5, "y": 0.85, "w": 0.3, "key": {"on": True}}],
+        captions=dict(base["captions"], enabled=False)), base)
+    out = tmp_path / "k.mp4"
+    E.render(p, out, run_dir=run)
+    from clipengine.util import ffprobe
+    assert abs(ffprobe(out)["duration"] - 8.0) < 0.2
+    # green is gone around the red square of the overlay video and around the yellow square of the picture
+    assert _rgb(out, 1.0, 540, 960)[0] > 180 and _rgb(out, 1.0, 540, 960)[1] < 80        # the red square stays
+    for t, x, y in ((1.0, 540 - 230, 960), (1.0, 540 - 140, 1632)):
+        r, g, b = _rgb(out, t, x, y)
+        assert not (g > 200 and r < 60 and b < 60), (t, x, y, (r, g, b))
+    r, g, b = _rgb(out, 1.0, 540, 1632)
+    assert r > 200 and g > 200 and b < 80                                                 # the yellow square stays
+    # the camera follows the keys: the same frame as a static fill at the keyed framing
+    for t, k in ((0.5, {"cx": 0.1, "zoom": 1}), (6.0, E.frame_key_at(p["segments"][0]["frame"]["keys"], 10.0))):
+        ref = E.clean(dict(p, pips=[], images=[], segments=[dict(p["segments"][0], frame={
+            "mode": "fill", "cx": k["cx"], "cy": 0.5, "zoom": k["zoom"]})]), base)
+        E.render(ref, tmp_path / "ref.mp4", run_dir=run)
+        for x, y in ((100, 300), (900, 1200)):                   # spots no overlay covers
+            a, want = _rgb(out, t, x, y), _rgb(tmp_path / "ref.mp4", t, x, y)
+            assert max(abs(i - j) for i, j in zip(a, want)) < 40, (t, x, y, a, want)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_live_voice_effects_dsp():
+    """The preview's AudioWorklet maths, run in Node: pitch shifts land on the right note, robot buzzes at the
+    export's 375 Hz frame rate, the noise gate pulls quiet noise down and leaves speech alone."""
+    import subprocess
+    fx = Path(__file__).resolve().parents[1] / "webui_static" / "editor-fx.js"
+    js = r"""
+const fx = require(process.argv[1]); const sr = 48000, n = sr;
+const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = 0.5 * Math.sin(2 * Math.PI * 220 * i / sr);
+const run = (f, inp) => { const y = new Float32Array(n); for (let o = 0; o < n; o += 128) f.process(inp.subarray(o, o + 128), y.subarray(o, o + 128)); return y; };
+const freq = y => { let c = 0; for (let i = n / 2 + 1; i < n; i++) if (y[i - 1] < 0 && y[i] >= 0) c++; return c * 2; };
+const out = {};
+for (const r of [0.8, 1.45, 1.8]) out[r] = freq(run(fx.makeFx('pitch', r, sr), x));
+out.robot = freq(run(fx.makeFx('robot', 1, sr), x));
+const nz = new Float32Array(n); for (let i = 0; i < n; i++) nz[i] = (i < n / 2 ? 0.003 : 0.3) * Math.sin(i * 0.1);
+const g = run(fx.makeFx('gate', 1, sr), nz); out.quiet = Math.abs(g[n / 2 - 7]) / Math.abs(nz[n / 2 - 7]); out.loud = Math.abs(g[n - 7]) / Math.abs(nz[n - 7]);
+console.log(JSON.stringify(out));
+"""
+    r = subprocess.run(["node", "-e", js, str(fx)], capture_output=True, text=True, check=True)
+    o = json.loads(r.stdout)
+    assert abs(o["0.8"] - 176) <= 4 and abs(o["1.45"] - 319) <= 4 and abs(o["1.8"] - 396) <= 4
+    assert abs(o["robot"] - 375) <= 4
+    assert o["quiet"] < 0.3 and o["loud"] > 0.95

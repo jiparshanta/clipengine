@@ -100,3 +100,4 @@ input[type=color]{width:34px;height:26px;padding:0;border:none;background:none}
 .ramp{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:4px 0}
 .wrow{grid-template-columns:52px 1fr 34px 24px 24px 24px 24px 20px}
 .wrow .em{padding:1px 0;font-size:13px;text-align:center}
+.blk.seg .fk{position:absolute;bottom:0;font-size:9px;font-style:normal;color:#ffd400;transform:translateX(-50%);pointer-events:none}
