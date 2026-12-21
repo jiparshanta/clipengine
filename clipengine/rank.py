@@ -168,8 +168,18 @@ def ollama_ok(model: str) -> bool:
         return False
 
 
-RANK_PREFS = ["clipengine-qwen2.5-3b", "qwen2.5:3b", "clipengine-qwen2.5-7b", "qwen2.5:7b", "llama3.2:3b"]
-HOOK_PREFS = ["clipengine-qwen2.5-7b", "qwen2.5:7b", "clipengine-qwen2.5-3b", "qwen2.5:3b", "llama3.2:3b"]
+# Newer small models first (used only once you `ollama pull` them), then the 2025 Qwen 2.5 builds.
+# qwen3:4b ranks as well as 8B models on CPU; gemma4:e4b and qwen3:8b write better hooks (see docs/PLAN_V3.md).
+RANK_PREFS = ["qwen3:4b", "gemma4:e4b", "clipengine-qwen2.5-3b", "qwen2.5:3b", "clipengine-qwen2.5-7b", "qwen2.5:7b",
+              "llama3.2:3b"]
+HOOK_PREFS = ["qwen3:8b", "gemma4:e4b", "clipengine-qwen2.5-7b", "qwen2.5:7b", "qwen3:4b", "clipengine-qwen2.5-3b",
+              "qwen2.5:3b", "llama3.2:3b"]
+
+
+def no_think(model: str) -> dict:
+    """Qwen3 models 'think' before answering by default: slow on CPU and it eats num_predict. Turn it off for them
+    only (older Ollama builds and other models never see the field)."""
+    return {"think": False} if (model or "").lower().startswith(("qwen3", "clipengine-qwen3")) else {}
 
 
 def ollama_models() -> list[str] | None:
@@ -193,14 +203,14 @@ def resolve_model(wanted: str | None, prefs: list[str], models: list[str] | None
             return m, None
     if not models:
         return None, (f"Ollama at {OLLAMA} has no models: hooks and ranking used simple rules. "
-                      f"Run: ollama pull qwen2.5:3b && ollama pull qwen2.5:7b")
+                      f"Run: ollama pull qwen3:4b && ollama pull qwen3:8b")
     return models[0], None
 
 
 def _chat(model: str, prompt: str, temperature: float = 0.0, timeout: float = 180, num_predict: int = 160,
           seed: int = SEED) -> dict:
     r = httpx.post(f"{OLLAMA}/api/chat", timeout=timeout, json={
-        "model": model, "stream": False, "format": "json",
+        "model": model, "stream": False, "format": "json", **no_think(model),
         "options": {"temperature": temperature, "seed": seed, "top_k": 1 if temperature == 0 else 40,
                     "num_predict": num_predict, "num_ctx": 4096},
         "messages": [{"role": "user", "content": prompt}]})
@@ -466,14 +476,34 @@ def llm_hooks(c: dict, title: str, names: list[str], model: str) -> dict:
 
 def score_all(cands: list, sents_by_part: dict, sig_by_part: dict, words_by_part: dict, title: str,
               shortlist: int = 16, use_llm: bool = True, model: str = DEFAULT_MODEL, w_llm: float = 0.6,
-              hm_max: float = 0.0, rounds: int = 4) -> tuple[list, dict]:
-    from .candidates import nms
+              hm_max: float = 0.0, rounds: int = 4, crowd_ctx: dict | None = None) -> tuple[list, dict]:
+    """crowd_ctx = {"duration": source seconds, "offsets": {part: offset}, "clippers": int|None} turns on crowd
+    avoidance (crowd.py): every candidate gets herd / crowd_p / craft, a few shortlist slots go to deep cuts the
+    heuristic shortlist would miss, and the shortlist gets a blue_score next to its score."""
+    from . import crowd as CR
+    from .candidates import nms, overlap_frac
     for c in cands:
         p = c["part"]
         ws = [w for w in words_by_part[p] if w["start"] >= c["start"] - 0.01 and w["end"] <= c["end"] + 0.01]
         c.update(heuristic(c, sents_by_part[p], sig_by_part[p], ws, hm_max))
         c["text_llm"] = annotate(ws, sig_by_part[p]) or c["text"]
-    short = nms(cands, "heuristic", max_overlap=0.2, limit=shortlist)
+    crowd_meta = None
+    if crowd_ctx is not None and CR.enabled() and cands:
+        crowd_meta = CR.annotate(cands, title, crowd_ctx.get("duration") or 0, crowd_ctx.get("offsets"))
+        deep_slots = min(int(CR._f("CLIPENGINE_DEEP_SLOTS", 4)), max(0, shortlist // 3))
+        short = nms(cands, "heuristic", max_overlap=0.2, limit=max(1, shortlist - deep_slots))
+        added = 0
+        in_short = {id(c) for c in short}
+        for c in CR.deep_pool([c for c in cands if id(c) not in in_short], len(cands)):
+            if added >= deep_slots:
+                break
+            if all(c.get("part", 0) != s.get("part", 0) or overlap_frac(c, s) <= 0.2 for s in short):
+                c["deep_slot"] = True
+                short.append(c)
+                added += 1
+        crowd_meta["deep_slots_added"] = added
+    else:
+        short = nms(cands, "heuristic", max_overlap=0.2, limit=shortlist)
     meta = {"llm_used": False, "llm_model": None, "llm_seconds": 0.0, "method": "heuristic"}
     hs = np.array([c["heuristic"] for c in short]) if short else np.zeros(0)
     hn = (hs - hs.min()) / (hs.max() - hs.min() + 1e-9) if len(hs) else hs
@@ -494,6 +524,10 @@ def score_all(cands: list, sents_by_part: dict, sig_by_part: dict, words_by_part
                     llm_seconds=round(time.time() - t0, 1), seed=SEED, temperature=0)
     elif use_llm:
         log(f"Ollama model '{model}' not reachable at {OLLAMA}: using heuristic-only scoring")
+    if crowd_meta is not None:
+        lam = CR.penalty(crowd_ctx.get("clippers"))
+        CR.adjust(short, lam, crowd_meta["coverage"])
+        meta["crowd"] = {**crowd_meta, "lambda": round(lam, 3)}
     short.sort(key=lambda c: (-c["score"], c["start"]))
     return short, meta
 
@@ -552,7 +586,7 @@ def rubric_score(c: dict, opts: list, model: str | None) -> None:
         try:
             hooks = "\n".join(f"{i}. {o['text']}" for i, o in enumerate(opts, 1))
             r = httpx.post(f"{OLLAMA}/api/chat", timeout=120, json={
-                "model": model, "stream": False, "format": "json",
+                "model": model, "stream": False, "format": "json", **no_think(model),
                 "options": {"temperature": 0, "seed": SEED, "top_k": 1, "num_predict": 80 + 110 * len(opts), "num_ctx": 4096},
                 "messages": [{"role": "user", "content": RUBRIC_PROMPT.format(text=c["text"][:1500], hooks=hooks)}]})
             r.raise_for_status()
