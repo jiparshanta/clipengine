@@ -1,8 +1,15 @@
 """Plain JSON calls to Gemini for the stages that send text only (translation, storyboards, pitch DMs).
-Same client, model fallbacks and retries as the scorer (`score_multimodal.GeminiScorer._call`)."""
+Same client, model fallbacks, retries and spending cap as the scorer (`score_multimodal.GeminiScorer._call`).
+When the cap refuses every model, `json` logs it and raises `BudgetExceeded`; each stage then falls back to its
+free path (mock storyboard, original-language captions, template DM)."""
 from __future__ import annotations
 
+from clipengine.llm import BudgetExceeded
+
+from .. import log
 from ..config import Settings
+
+__all__ = ["BudgetExceeded", "TextLLM", "make"]
 
 
 class TextLLM:
@@ -13,9 +20,14 @@ class TextLLM:
         if client is not None:
             self._sc.client = client
 
-    def json(self, prompt: str, schema, *, models: list[str], temperature: float = 0.4) -> tuple[str, dict]:
+    def json(self, prompt: str, schema, *, models: list[str], temperature: float = 0.4,
+             purpose: str = "v2 text") -> tuple[str, dict]:
         from .score_multimodal import _response_json
-        model, resp = self._sc._call(models, [prompt], schema, temperature)
+        try:
+            model, resp = self._sc._call(models, [prompt], schema, temperature, purpose=purpose)
+        except BudgetExceeded as e:
+            log.warn(f"spending cap: {e}. {purpose}: using the free fallback")
+            raise
         return model, _response_json(resp)
 
     def scorer_models(self) -> list[str]:
@@ -26,5 +38,5 @@ class TextLLM:
 
 
 def make(settings: Settings) -> TextLLM | None:
-    """None means "use the offline mock" (no API key, or V2_MOCK_GEMINI=1)."""
+    """None means "use the offline mock" (no API key, no spending cap set, or V2_MOCK_GEMINI=1)."""
     return None if settings.use_mock else TextLLM(settings)

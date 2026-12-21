@@ -8,7 +8,7 @@
 
 Steps:
  1. ingest + transcribe each source range (the same ingest and Whisper as a normal run);
- 2. gemini-4-hydrogen (the scorer model) writes a storyboard: `setup_clip` (source A, the claim),
+ 2. the scorer model (default gemini-3.5-flash-lite) writes a storyboard: `setup_clip` (source A, the claim),
     `receipt_overlay` (the dated headline that proves or breaks it), optional `bridge_clips`, `payoff_clip`
     (source B, the explanation), `transition_type` (cut | whoosh), plus the hook headline, the comment bait and the
     captions. Bad answers get one repair pass through the formatter model; offline it is a deterministic mock;
@@ -316,7 +316,11 @@ def make_storyboard(req: FrankenRequest, ex: dict[str, Excerpt], brief: Campaign
         d = json.loads(cache.read_text())
         raw, model = d["raw"], d["model"]
     else:
-        model, raw = c.json(prompt, GeminiStoryboard, models=c.scorer_models(), temperature=0.5)
+        try:
+            model, raw = c.json(prompt, GeminiStoryboard, models=c.scorer_models(), temperature=0.5,
+                                purpose="v2 storyboard")
+        except llm.BudgetExceeded:          # spending cap: the free storyboard, nothing cached
+            c, raw, model = None, mock_storyboard(req, ex, brief), "mock"
     try:
         sb = resolve(raw, req, ex, model)
     except (ValidationError, ValueError) as e:
@@ -331,8 +335,12 @@ def make_storyboard(req: FrankenRequest, ex: dict[str, Excerpt], brief: Campaign
                f"most 12 words; pinned_comment_bait is a question of at most {MAX_BAIT_WORDS} words; caption_copy has "
                f"non-empty tiktok, reels, shorts (max 100 characters) and x (max 280).\n"
                f"Validation error: {str(e)[:600]}\n\nJSON:\n{json.dumps(raw, ensure_ascii=False)}")
-        model, raw = c.json(fix, GeminiStoryboard, models=c.formatter_models(), temperature=0.0)
-        model += "+repair"
+        try:
+            model, raw = c.json(fix, GeminiStoryboard, models=c.formatter_models(), temperature=0.0,
+                                purpose="v2 storyboard repair")
+            model += "+repair"
+        except llm.BudgetExceeded:
+            c, raw, model = None, mock_storyboard(req, ex, brief), "mock"
         sb = resolve(raw, req, ex, model)
     if c is not None:
         cache.write_text(json.dumps({"prompt": prompt, "raw": raw, "model": model}, ensure_ascii=False, indent=1))

@@ -16,10 +16,19 @@ System: Python 3.11–3.13, `ffmpeg` and `ffprobe` on PATH, and `libegl1` + `lib
 ```bash
 python -m venv .venv-ce && . .venv-ce/bin/activate
 pip install -r requirements-clipengine.txt -r v2/requirements.txt
-cp v2/.env.example .env        # then set GEMINI_API_KEY
+cp v2/.env.example .env        # then set GEMINI_API_KEY and CLIPENGINE_BUDGET_USD
 ```
 
-With no `GEMINI_API_KEY` (or with `--mock` / `V2_MOCK_GEMINI=true`) the scorer is a deterministic mock, so the whole pipeline runs offline at no cost. Use it to check a setup before spending API calls.
+With no `GEMINI_API_KEY`, no spending cap (`CLIPENGINE_BUDGET_USD` unset or 0), or with `--mock` / `V2_MOCK_GEMINI=true`, the scorer is a deterministic mock, so the whole pipeline runs offline at no cost. Use it to check a setup before spending API calls.
+
+### Spending cap
+
+Every Gemini call in v2 (scoring, JSON repairs, storyboards, translations, pitch DMs) goes through the same cap as v1 (`clipengine/llm.py`):
+
+- `CLIPENGINE_BUDGET_USD` is an all-time total in USD, shared by v1 and v2 and recorded in `work/spend.json`. Check it with `bin/clipengine budget`.
+- Before each call the worst-case cost (prompt and media tokens in, `V2_MAX_OUTPUT_TOKENS` out, at list price) is reserved; calls already running count too, so 4 windows scored in parallel cannot pass the cap together. The real cost from the answer's token counts is recorded after.
+- The default model is `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`). If you choose a dearer scorer and it no longer fits, the call moves to the next cheaper fallback.
+- When nothing fits, nothing is sent: the log says `spending cap: ...`, the remaining windows are scored by the free offline scorer (model `mock` in `scores.json`), storyboards use the free storyboard, pitch DMs use the template, and translated captions fall back to the original language.
 
 ## Running
 

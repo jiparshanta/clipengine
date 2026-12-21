@@ -24,7 +24,7 @@ pytestmark = [needs("ffmpeg"), needs("ffprobe")]
 
 
 class FakeGeminiModels:
-    """Answers like gemini-4-hydrogen would: a strict JSON score for the clip it was shown."""
+    """Answers like the scorer model would: a strict JSON score for the clip it was shown."""
 
     def __init__(self):
         self.calls = []
@@ -60,6 +60,7 @@ def media(tmp_path_factory):
 def test_dry_run_renders_three_variants_without_ffmpeg_errors(media, settings, monkeypatch):
     mp4, words = media
     settings.gemini_api_key = "test-key"
+    monkeypatch.setenv("CLIPENGINE_BUDGET_USD", "5")
     settings.gemini_concurrency = 1
     settings.scout_top_k = 2
     settings.x264_preset = "ultrafast"
@@ -78,7 +79,7 @@ def test_dry_run_renders_three_variants_without_ffmpeg_errors(media, settings, m
                                                  transcript_fixture=str(words)), settings)
 
     assert res.errors == []
-    assert fake.calls and set(fake.calls) == {"gemini-4-hydrogen"}
+    assert fake.calls and set(fake.calls) == {"gemini-3.5-flash-lite"}
     assert 1 <= len(res.candidates) <= 2
     for c in res.candidates:
         assert 40 <= c.duration <= 55                    # brief max 30 + 15 s headroom, snapped to turns

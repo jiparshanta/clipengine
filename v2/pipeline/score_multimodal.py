@@ -1,14 +1,20 @@
 """Multimodal tension scoring with Gemini.
 
 For each scout window the scorer cuts a small proxy clip (~480p, 24 fps, a few MB; a WAV slice for audio-only
-sources) and sends it to the scorer model (`V2_SCORER_MODEL`, default `gemini-4-hydrogen`) with the window's
+sources) and sends it to the scorer model (`V2_SCORER_MODEL`, default `gemini-3.5-flash-lite`) with the window's
 transcript, the campaign brief and any retention notes from `retention_report.md`. Gemini must answer with the
 exact JSON schema in `schemas.GeminiClipScore` (structured output). The answer is validated as a `ClipScore`
 (Pydantic: headline <= 7 words, setup < climax < payoff inside the window, cues inside the clip). If it does not
 validate, the formatter model (`V2_FORMATTER_MODEL`, default `gemini-3.5-flash-lite`) repairs the JSON once.
 
-Clips under `V2_TENSION_KEEP` (7.5) are discarded. With no `GEMINI_API_KEY` (or `V2_MOCK_GEMINI=1`) the
-`MockScorer` produces deterministic scores from the audio features, so the whole pipeline runs offline.
+Clips under `V2_TENSION_KEEP` (7.5) are discarded. With no `GEMINI_API_KEY`, no spending cap
+(`CLIPENGINE_BUDGET_USD`) or `V2_MOCK_GEMINI=1` the `MockScorer` produces deterministic scores from the audio
+features, so the whole pipeline runs offline.
+
+Every Gemini call (scoring, repairs and the text stages in `llm.py`) goes through `GeminiScorer._call`, which
+reserves the call's worst-case cost under the cap in `clipengine/llm.py` before sending it and records the real
+cost from the answer's token counts. A model the cap refuses moves to the next (cheaper) fallback; when none fits,
+`score_all` scores the remaining windows with the free `MockScorer` and says so in the log.
 """
 from __future__ import annotations
 
@@ -16,12 +22,15 @@ import hashlib
 import json
 import re
 import subprocess
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from pydantic import ValidationError
+
+from clipengine import llm as budget
 
 from .. import log
 from ..config import Settings
@@ -32,6 +41,11 @@ from .transcribe import text_between, timed_text, words_between
 
 PROMPT_VERSION = "v2.2"
 INLINE_LIMIT = 18 * 1024 * 1024   # above this the proxy goes through the Files API
+# Input tokens per second of media, a little above Google's published rates (video: 66 tokens a frame at low
+# resolution, 258 otherwise, at 1 frame a second, plus 32 a second of audio). Only used to reserve the worst case
+# before a call; the ledger records the real counts from the answer.
+VIDEO_TOKENS_PER_S = {"low": 70, "medium": 140, "high": 270}
+AUDIO_TOKENS_PER_S = 35
 HARD_HEADLINE_PROBLEMS = ("invented quote", "number not in transcript", "unsupported time/claim", "profanity")
 
 SYSTEM = """You are the senior editor of a short-form clipping agency. You watch one window of a long stream or
@@ -236,29 +250,93 @@ class GeminiScorer:
             f = self.client.files.get(name=f.name)
         return t.Part.from_uri(file_uri=f.uri, mime_type=mime)
 
-    def _call(self, models: list[str], contents, schema, temperature: float):
-        """generate_content with model fallbacks (a missing/retired model moves to the next one) and retries."""
+    def media_tokens(self, seconds: float, mime: str) -> tuple[int, int]:
+        """(input tokens, of which audio) for `seconds` of media, rounded up."""
+        audio = int(seconds * AUDIO_TOKENS_PER_S) + 1
+        if mime.startswith("audio/"):
+            return audio, audio
+        frames = VIDEO_TOKENS_PER_S.get(self.s.media_resolution.lower(), VIDEO_TOKENS_PER_S["high"])
+        return int(seconds * frames) + 1 + audio, audio
+
+    def _call(self, models: list[str], contents, schema, temperature: float, *, media_tokens: int = 0,
+              audio_tokens: int = 0, purpose: str = ""):
+        """generate_content under the spending cap, with model fallbacks and retries.
+
+        Before each model is tried, its worst-case cost (text + media tokens in, max_output_tokens out) is reserved
+        with clipengine/llm.py; the cap refusing a model moves on to the next fallback, and if every model is
+        refused the BudgetExceeded is raised (nothing was sent). A missing/retired model also moves on."""
         from google.genai import errors
         t = self.types
+        max_out = int(self.s.max_output_tokens)
         cfg = t.GenerateContentConfig(response_mime_type="application/json", response_schema=schema,
-                                      temperature=temperature, media_resolution=self._media_res())
-        last = None
+                                      temperature=temperature, media_resolution=self._media_res(),
+                                      max_output_tokens=max_out)
+        est_in = sum(len(c) for c in contents if isinstance(c, str)) // 3 + 50 + int(media_tokens)
+        refused = None
         for model in [m for m in models if m not in self._dead_models]:
-            for attempt in range(4):
-                try:
-                    return model, self.client.models.generate_content(model=model, contents=contents, config=cfg)
-                except errors.APIError as e:
-                    last = e
-                    code = getattr(e, "code", 0) or 0
-                    if code in (404,) or (code == 400 and "model" in str(e).lower() and "not" in str(e).lower()):
-                        log.warn(f"model {model} unavailable ({code}); trying the next fallback")
-                        self._dead_models.add(model)
-                        break
-                    if code in (429, 500, 502, 503, 504) and attempt < 3:
-                        time.sleep(min(60, 4 * 2 ** attempt))
+            try:
+                with budget.reserve(model, est_in, max_out, audio_tokens):
+                    resp = self._attempts(model, contents, cfg, errors)
+                    if resp is None:        # model missing: next fallback
                         continue
-                    raise
-        raise RuntimeError(f"no Gemini model answered ({last})")
+                    self._record(model, resp, est_in, audio_tokens, purpose)
+                    return model, resp
+            except budget.BudgetExceeded as e:
+                refused = e
+                if budget.cap() <= 0:       # paid models are off altogether: no point trying the fallbacks
+                    break
+                log.warn(f"{model}: {e}; trying the next fallback")
+        if refused is not None:
+            raise refused
+        raise RuntimeError(f"no Gemini model answered ({self._last_error})")
+
+    _last_error = None
+
+    def _fits_any(self, models: list[str], est_in: int, audio: int) -> None:
+        """Raise BudgetExceeded if no model could run under the cap, so nothing is uploaded for nothing."""
+        err = None
+        for m in models:
+            try:
+                budget.check(m, est_in, int(self.s.max_output_tokens), audio)
+                return
+            except budget.BudgetExceeded as e:
+                err = e
+        if err is not None:
+            raise err
+
+    def _attempts(self, model: str, contents, cfg, errors):
+        """Up to 4 tries of one model. Returns the response, or None when the model is missing/retired."""
+        for attempt in range(4):
+            try:
+                return self.client.models.generate_content(model=model, contents=contents, config=cfg)
+            except errors.APIError as e:
+                self._last_error = e
+                code = getattr(e, "code", 0) or 0
+                if code in (404,) or (code == 400 and "model" in str(e).lower() and "not" in str(e).lower()):
+                    log.warn(f"model {model} unavailable ({code}); trying the next fallback")
+                    self._dead_models.add(model)
+                    return None
+                if code in (429, 500, 502, 503, 504) and attempt < 3:
+                    time.sleep(min(60, 4 * 2 ** attempt))
+                    continue
+                raise
+        return None
+
+    @staticmethod
+    def _record(model: str, resp, est_in: int, est_audio: int, purpose: str) -> float:
+        """Write the real cost to the shared ledger (work/spend.json) from the answer's usage metadata. With no
+        usage metadata the estimate is recorded instead, so spend is never under-counted for input."""
+        u = getattr(resp, "usage_metadata", None)
+        t_in = getattr(u, "prompt_token_count", None) if u is not None else None
+        if t_in is None:
+            text = getattr(resp, "text", None) or ""
+            return budget.record(model, est_in, len(text) // 3 + 1, purpose, audio_in=est_audio)
+        t_out = int(getattr(u, "candidates_token_count", 0) or 0) + int(getattr(u, "thoughts_token_count", 0) or 0)
+        audio = 0
+        for d in getattr(u, "prompt_tokens_details", None) or []:
+            if "AUDIO" in str(getattr(d, "modality", "")).upper():
+                audio += int(getattr(d, "token_count", 0) or 0)
+        return budget.record(model, int(t_in), t_out, purpose, audio_in=audio)
 
     def score(self, cand: Candidate, ctx: ScoringContext, cache_dir: Path) -> ScoreResult:
         t0 = time.time()
@@ -270,7 +348,10 @@ class GeminiScorer:
             raw, model = d["raw"], d["model"]
         else:
             path, mime = proxy_for(cand, ctx.src, cache_dir / "proxies")
-            model, resp = self._call(models, [self._media_part(path, mime), prompt], GeminiClipScore, 0.3)
+            media, audio = self.media_tokens(cand.duration, mime)
+            self._fits_any(models, len(prompt) // 3 + 50 + media, audio)   # before any upload
+            model, resp = self._call(models, [self._media_part(path, mime), prompt], GeminiClipScore, 0.3,
+                                     media_tokens=media, audio_tokens=audio, purpose=f"v2 score {cand.id}")
             raw = _response_json(resp)
             cache.write_text(json.dumps({"raw": raw, "model": model, "prompt_version": PROMPT_VERSION}))
         res = self._validate(cand, raw, model, ctx, t0)
@@ -287,7 +368,7 @@ class GeminiScorer:
                f"question of at most {MAX_BAIT_WORDS} words; caption_copy has non-empty tiktok, reels, shorts and x "
                f"(x at most 280 characters, shorts at most 100).\n"
                f"Validation error: {err}\n\nJSON:\n{json.dumps(raw) if not isinstance(raw, str) else raw}")
-        _, resp = self._call(models, [msg], GeminiClipScore, 0.0)
+        _, resp = self._call(models, [msg], GeminiClipScore, 0.0, purpose=f"v2 repair {cand.id}")
         return _response_json(resp)
 
     def _validate(self, cand: Candidate, raw: dict, model: str, ctx: ScoringContext, t0: float) -> ScoreResult:
@@ -298,6 +379,8 @@ class GeminiScorer:
             try:
                 raw = self.repair(raw, str(e)[:800], cand)
                 sc = ClipScore.from_gemini(raw, cand, model + "+repair")
+            except budget.BudgetExceeded:
+                raise                       # score_all falls back to the free scorer for this window
             except Exception as e2:
                 return ScoreResult(cand, None, False, f"invalid score after repair: {e2}"[:500], raw, model, time.time() - t0)
         sc = ground_headline(sc, ctx.transcripts.get(cand.id) or {}, ctx.brief, cand)
@@ -370,7 +453,7 @@ def mock_captions(headline: str, brief: CampaignBrief) -> dict:
 
 def make_scorer(settings: Settings):
     if settings.use_mock:
-        log.warn("no GEMINI_API_KEY (or V2_MOCK_GEMINI=1): using the offline mock scorer")
+        log.warn(f"{settings.mock_reason}: using the free offline scorer (no Gemini calls)")
         return MockScorer(settings)
     return GeminiScorer(settings)
 
@@ -380,10 +463,25 @@ def score_all(cands: list[Candidate], ctx: ScoringContext, settings: Settings, o
     scorer = scorer or make_scorer(settings)
     cache_dir = out_dir / "scores"
     cache_dir.mkdir(parents=True, exist_ok=True)
+    free = scorer if isinstance(scorer, MockScorer) else MockScorer(settings)
+    capped: list[str] = []          # set once the spending cap refuses a call
+    lock = threading.Lock()
 
     def one(c: Candidate) -> ScoreResult:
         try:
-            r = scorer.score(c, ctx, cache_dir)
+            if capped:
+                r = free.score(c, ctx, cache_dir)
+            else:
+                try:
+                    r = scorer.score(c, ctx, cache_dir)
+                except budget.BudgetExceeded as e:
+                    with lock:
+                        first = not capped
+                        capped.append(str(e))
+                    if first:
+                        log.warn(f"spending cap: {e}. Scoring this and the remaining windows with the free offline "
+                                 f"scorer (model 'mock'); raise CLIPENGINE_BUDGET_USD to keep using Gemini.")
+                    r = free.score(c, ctx, cache_dir)
         except Exception as e:  # one bad window never stops the run
             log.warn(f"{c.id}: scoring failed: {type(e).__name__}: {e}"[:400])
             return ScoreResult(c, None, False, f"{type(e).__name__}: {e}"[:500])

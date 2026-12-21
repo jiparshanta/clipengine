@@ -223,8 +223,13 @@ def run(opts: RunOptions, settings: Settings, on_stage=None) -> RunResult:
                     tx = transcripts.get(r.candidate.id) or {}
                     override = None
                     if loc is not None:
-                        override = loc.for_clip(name, tx, min(sc.setup_start, sc.climax_start) - 0.5,
-                                                sc.payoff_end + 0.5, prof.caption_style() if prof else None)
+                        from . import llm as _llm
+                        try:
+                            override = loc.for_clip(name, tx, min(sc.setup_start, sc.climax_start) - 0.5,
+                                                    sc.payoff_end + 0.5, prof.caption_style() if prof else None)
+                        except _llm.BudgetExceeded as e:   # cap reached: original-language captions, still rendered
+                            log.warn(f"{name}: not translated, spending cap reached; keeping the original captions")
+                            res.errors.append(f"{name}: not translated (spending cap: {e})"[:400])
                     vs = split_hooks.render_clip(sc, src, ov, tx, opts.brief, settings, run_dir / "clips", name=name,
                                                  kinds=opts.kinds, loop=opts.loop, compliance=opts.compliance,
                                                  brand=prof, captions_override=override)

@@ -14,8 +14,9 @@ if str(REPO) not in sys.path:
 @pytest.fixture()
 def settings(tmp_path, monkeypatch):
     """Settings pointed at a temp dir, mock-free defaults, no API key."""
-    for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "V2_MOCK_GEMINI"):
+    for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "V2_MOCK_GEMINI", "CLIPENGINE_BUDGET_USD"):
         monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("CLIPENGINE_SPEND_FILE", str(tmp_path / "spend.json"))   # never the real ledger
     monkeypatch.setenv("V2_OUTPUT_DIR", str(tmp_path / "output"))
     monkeypatch.setenv("V2_WORK_DIR", str(tmp_path / "work"))
     monkeypatch.setenv("V2_QUEUE_DIR", str(tmp_path / "queue"))

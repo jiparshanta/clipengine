@@ -186,7 +186,7 @@ def write_copy(target: str, title: str, facts: list[dict], settings: Settings, s
         return template_copy(target, title, facts, sender), "template", []
     try:
         model, raw = c.json(build_prompt(target, title, facts, sender), PitchCopy, models=c.scorer_models(),
-                            temperature=0.6)
+                            temperature=0.6, purpose="v2 pitch copy")
         copy = PitchCopy.model_validate(raw)
     except (ValidationError, ValueError, RuntimeError) as e:
         log.warn(f"pitch copy failed ({type(e).__name__}: {str(e)[:200]}); using the template")

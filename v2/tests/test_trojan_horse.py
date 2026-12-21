@@ -25,7 +25,7 @@ class FakeLLM:
     def scorer_models(self):
         return ["scorer"]
 
-    def json(self, prompt, schema, models=None, temperature=0.0):
+    def json(self, prompt, schema, models=None, temperature=0.0, **kw):
         if isinstance(self.answer, Exception):
             raise self.answer
         return models[0], self.answer
