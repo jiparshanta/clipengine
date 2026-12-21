@@ -24,7 +24,8 @@ bin/clipengine-ui                        # review page on 127.0.0.1 only
 - `take.py` voice takes, `originality.py` per-account cuts, `payout.py` posting plan, `llm.py` model router and
   spending cap, `ledger.py` SQLite learning ledger, `bandit.py` Thompson sampling.
 - `editor.py` video editor: project JSON (segments, captions, overlays, look, audio), validation, ffmpeg graph,
-  export as a clip version; `editor_api.py` its HTTP routes; `webui_static/editor.*` the page; `fontlib.py` the
+  export as a clip version; `editor_api.py` its HTTP routes; `webui_static/editor.*` the page (`editor-fx.js` the live
+  voice-effect AudioWorklet); `fontlib.py` the
   font picker (every OFL / Apache font in `fonts/`, with its licence file next to it). See `docs/EDITOR.md`.
 - `standout_cli.py` holds the take / accounts / originality commands; `docs/PLAN_V3.md` explains why they exist.
 - `hub/` posting hub (official APIs only): `store.py` accounts, app credentials, encrypted tokens and pacing limits

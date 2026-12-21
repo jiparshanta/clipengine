@@ -182,7 +182,7 @@ const players = {};
 function player(key, url) {
   let v = players[key];
   if (v && v.dataset.url === url) return v;
-  if (!v) { v = document.createElement('video'); v.preload = 'auto'; v.playsInline = true; v.crossOrigin = 'anonymous'; $('#players').appendChild(v); players[key] = v; v.addEventListener('loadeddata', () => { drawNeeded = true; }); v.addEventListener('seeked', () => { drawNeeded = true; }); }
+  if (!v) { v = document.createElement('video'); v.preload = 'auto'; v.playsInline = true; v.crossOrigin = 'anonymous'; $('#players').appendChild(v); players[key] = v; v.addEventListener('loadeddata', () => { drawNeeded = true; }); v.addEventListener('seeked', () => { drawNeeded = true; }); route(key, v); }
   v.dataset.url = url; v.src = url; return v;
 }
 function rowPlayer(r) {
@@ -201,6 +201,62 @@ function buildVideos() {
   $('#notice').classList.toggle('hidden', !notes.length); $('#notice').textContent = notes.join(' ');
 }
 
+// ------------------------------------------------------------------ live voice effects (Web Audio)
+// The clip's own sound (main video players) goes through a chain built from P.audio (denoise, enhance, voice), in
+// the export's order; overlay videos and music skip it, as in the render. Pitch, robot and noise removal run in
+// editor-fx.js (an AudioWorklet); radio, phone, megaphone, echo, hall and clarity are built from Web Audio nodes.
+// Web Audio's compressor adds its own make-up gain, so where the export has acompressor's makeup the preview has a
+// trim instead, chosen so the level lands near the export's.
+let AC = null, fxIn = null, fxOut = null, fxNodes = [], fxKey = '', workletOK = false;
+function audioInit() {
+  if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return AC; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; return null; }
+  fxIn = AC.createGain(); fxOut = AC.createGain(); fxOut.connect(AC.destination);
+  for (const [k, v] of Object.entries(players)) route(k, v);
+  const ready = AC.audioWorklet ? AC.audioWorklet.addModule('/editor-fx.js').then(() => true, () => false) : Promise.resolve(false);
+  ready.then(ok => { workletOK = ok; fxKey = ''; applyFx(); });
+  applyFx();
+  return AC;
+}
+function route(key, v) {
+  if (!AC || v._gain) return;
+  try { const src = AC.createMediaElementSource(v); const g = AC.createGain(); src.connect(g); g.connect(key.startsWith('s:') ? fxIn : AC.destination); v._gain = g; } catch (e) {}
+}
+function fxChain() {
+  const a = P.audio; const n = [];
+  const bq = (type, f, q, g) => { const b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q != null) b.Q.value = q; if (g != null) b.gain.value = g; return b; };
+  const comp = (thr, ratio, att, rel) => { const c = AC.createDynamicsCompressor(); c.threshold.value = 20 * Math.log10(thr); c.ratio.value = ratio; c.knee.value = 6; c.attack.value = att; c.release.value = rel; return c; };
+  const gain = g => { const x = AC.createGain(); x.gain.value = g; return x; };
+  const wk = (mode, ratio) => new AudioWorkletNode(AC, 'ce-fx', {processorOptions: {mode, ratio}});
+  const echo = (inG, outG, taps) => { const i = gain(inG), o = gain(outG); i.connect(o); for (const [ms, dec] of taps) { const d = AC.createDelay(1); d.delayTime.value = ms / 1000; const g = gain(dec); i.connect(d); d.connect(g); g.connect(o); } return {inp: i, out: o}; };
+  const crush = bits => { const w = AC.createWaveShaper(); const L = 2 ** (bits - 1), c = new Float32Array(4096); for (let i = 0; i < c.length; i++) { const x = i / (c.length - 1) * 2 - 1; c[i] = Math.round(x * L) / L; } w.curve = c; return w; };
+  if (a.denoise && workletOK) n.push(wk('gate'));
+  if (a.enhance) n.push(bq('highpass', 80), comp(0.125, 3, 0.01, 0.15), gain(0.85), bq('peaking', 3200, 1.4, 3), bq('peaking', 200, 1, -2));
+  const v = a.voice || 'none';
+  if (workletOK && v === 'deep') n.push(wk('pitch', 0.8));
+  if (workletOK && v === 'high') n.push(wk('pitch', 1.45));
+  if (workletOK && v === 'chipmunk') n.push(wk('pitch', 1.8));
+  if (workletOK && v === 'robot') n.push(wk('robot'));
+  if (v === 'radio') n.push(bq('highpass', 300), bq('lowpass', 3400), comp(0.1, 6, 0.02, 0.25), gain(0.63));
+  if (v === 'phone') n.push(bq('highpass', 500), bq('lowpass', 2800), crush(10), gain(1.4));
+  if (v === 'megaphone') n.push(bq('highpass', 700), bq('lowpass', 3200), comp(0.05, 10, 0.02, 0.25), gain(0.48));
+  if (v === 'echo') n.push(echo(0.8, 0.85, [[140, 0.35], [280, 0.18]]));
+  if (v === 'hall') n.push(echo(0.8, 0.9, [[50, 0.35], [90, 0.28], [130, 0.21], [170, 0.14], [210, 0.08]]));
+  return n;
+}
+function fxLive() { const v = P.audio.voice || 'none'; return workletOK || !['deep', 'high', 'chipmunk', 'robot'].includes(v); }
+function applyFx() {
+  if (!AC || !P) return;
+  const key = [P.audio.voice, P.audio.denoise, P.audio.enhance, workletOK].join('|');
+  if (key === fxKey) return; fxKey = key;
+  try { fxIn.disconnect(); } catch (e) {}
+  for (const x of fxNodes) { try { (x.out || x).disconnect(); } catch (e) {} }
+  try { fxNodes = fxChain(); } catch (e) { fxNodes = []; }
+  let cur = fxIn;
+  for (const x of fxNodes) { cur.connect(x.inp || x); cur = x.out || x; }
+  cur.connect(fxOut);
+}
+
 function activeRows(t) { return rows.filter(r => t >= r.start - 1e-6 && t < r.start + r.dur); }
 function follow(v, pt, rate, audible, vol) {
   if (!v) return;
@@ -214,7 +270,8 @@ function follow(v, pt, rate, audible, vol) {
     if (!v.paused) v.pause();
     if (Math.abs(v.currentTime - pt) > 0.02) v.currentTime = pt;
   }
-  v.muted = !audible; if (audible) v.volume = clamp(vol, 0, 1);
+  v.muted = !audible;
+  if (audible) { if (v._gain) { v.volume = 1; v._gain.gain.value = clamp(vol, 0, 4); } else v.volume = clamp(vol, 0, 1); }
 }
 function sync() {
   const used = new Set(); const main = rows[rowAt(T)];
@@ -228,11 +285,11 @@ function sync() {
     follow(v, pipTime(pv, T), 1, !pv.mute, pv.volume * P.audio.master);
   }
   for (const v of Object.values(players)) if (!used.has(v) && !v.paused) v.pause();
-  syncAudio();
+  applyFx(); syncAudio();
 }
 let clock = null;
 function seek(t) { T = clamp(t, 0, total); curRow = rowAt(T); if (playing) clock = {t0: performance.now(), T0: T}; sync(); syncAudio(true); drawNeeded = true; draw(); }
-function play() { if (T >= total - 0.05) T = 0; playing = true; clock = {t0: performance.now(), T0: T}; $('#tPlay').textContent = '❚❚'; sync(); syncAudio(true); }
+function play() { audioInit(); if (T >= total - 0.05) T = 0; playing = true; clock = {t0: performance.now(), T0: T}; $('#tPlay').textContent = '❚❚'; sync(); syncAudio(true); }
 function pause() { playing = false; $('#tPlay').textContent = '▶'; for (const v of Object.values(players)) v.pause(); $('#music').pause(); sync(); }
 function applyVolume() { sync(); }
 function syncAudio(force) {
@@ -289,12 +346,18 @@ function drawCover(ctx, v, sw, sh, blur) {
   try { ctx.drawImage(v, (W - sw * s) / 2, (H - sh * s) / 2, sw * s, sh * s); } catch (e) {}
   ctx.restore();
 }
+function frameKeyAt(ks, st) {  // as editor.frame_key_at
+  if (st <= ks[0].t) return ks[0];
+  for (let j = 0; j < ks.length - 1; j++) { const a = ks[j], b = ks[j + 1]; if (st <= b.t) { const f = (st - a.t) / Math.max(1e-6, b.t - a.t); return {t: st, cx: a.cx + (b.cx - a.cx) * f, cy: a.cy + (b.cy - a.cy) * f, zoom: a.zoom + (b.zoom - a.zoom) * f}; } }
+  return ks[ks.length - 1];
+}
 function drawRow(ctx, r) {
   const v = rowPlayer(r); if (!v || v.readyState < 2) return;
-  const src = P.sources[r.seg.src]; const sw = src.w, sh = src.h; const fr = r.seg.frame; const st = srcTime(r, T);
+  const src = P.sources[r.seg.src]; const sw = src.w, sh = src.h; let fr = r.seg.frame; const st = srcTime(r, T);
   ctx.save();
   if (fr.flip) { ctx.translate(W, 0); ctx.scale(-1, 1); }
   let mode = fr.mode;
+  if ((fr.keys || []).length && mode !== 'fit') { fr = Object.assign({}, fr, frameKeyAt(fr.keys, st)); mode = 'fill'; }
   const L = mode === 'auto' ? layoutAt(r, st) : null;
   const nine = W === 1080 && H === 1920;
   if (mode === 'auto' && L && nine) {
@@ -366,14 +429,47 @@ function punchZoom() {
   for (const [a, b] of punchTimes()) pulse += clamp((T - a) / 0.12, 0, 1) * clamp((b - T) / 0.12, 0, 1);
   return 1 + 0.10 * pulse;
 }
+// green screen, as ffmpeg's chromakey: distance of a pixel's U/V from the key colour's U/V, similarity and blend
+function rgbUV(r, g, b) { return [-0.1687 * r - 0.3313 * g + 0.5 * b + 128, 0.5 * r - 0.4187 * g - 0.0813 * b + 128]; }
+function keyPixels(px, key) {
+  const n = parseInt(key.color.slice(1), 16); const kr = n >> 16 & 255, kg = n >> 8 & 255, kb = n & 255; const [ku, kv] = rgbUV(kr, kg, kb);
+  const sim = key.similarity, bl = key.blend; const green = kg >= kb;
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i], g = px[i + 1], b = px[i + 2]; const [u, v] = rgbUV(r, g, b);
+    const diff = Math.sqrt(((u - ku) ** 2 + (v - kv) ** 2) / (255 * 255 * 2));
+    const a = bl > 0.0001 ? clamp((diff - sim) / bl, 0, 1) : (diff > sim ? 1 : 0);
+    px[i + 3] = px[i + 3] * a;
+    if (key.despill) { if (green) { const sp = g - (r * 0.5 + b * 0.5); if (sp > 0) px[i + 1] = g - sp; } else { const sp = b - (r * 0.5 + g * 0.5); if (sp > 0) px[i + 2] = b - sp; } }
+  }
+}
+const keyCanvases = {};
+function keyedFrame(id, v, dw, dh, key) {
+  const c = keyCanvases[id] || (keyCanvases[id] = document.createElement('canvas'));
+  const cw = Math.max(2, Math.round(dw)), ch = Math.max(2, Math.round(dh));
+  if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+  const x = c.getContext('2d', {willReadFrequently: true}); x.clearRect(0, 0, cw, ch);
+  try { x.drawImage(v, 0, 0, cw, ch); const im = x.getImageData(0, 0, cw, ch); keyPixels(im.data, key); x.putImageData(im, 0, 0); } catch (e) { return v; }
+  return c;
+}
+const keyedImgs = {};
+function keyedImageURL(url, key) {
+  const k = url + JSON.stringify(key); if (keyedImgs[k] !== undefined) return keyedImgs[k];
+  keyedImgs[k] = null; const img = new Image();
+  img.onload = () => { const s = Math.min(1, 1024 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height); const im = x.getImageData(0, 0, c.width, c.height); keyPixels(im.data, key); x.putImageData(im, 0, 0); keyedImgs[k] = c.toDataURL('image/png'); drawNeeded = true; };
+  img.src = url; return null;
+}
 function drawPips(ctx) {
+  const cv = $('#cv'); const sx = cv.width / W, sy = cv.height / H;
   for (const pv of P.pips || []) {
     const d = pv.out - pv.in; if (!(T >= pv.start && T < pv.start + d)) continue;
     const url = pipUrl(pv); const v = url && players['p:' + pv.id]; if (!v || v.readyState < 2) continue;
-    if (pv.cover) { const s = Math.max(W / v.videoWidth, H / v.videoHeight); try { ctx.drawImage(v, (W - v.videoWidth * s) / 2, (H - v.videoHeight * s) / 2, v.videoWidth * s, v.videoHeight * s); } catch (e) {} continue; }
+    const keyed = pv.key && pv.key.on;
+    if (pv.cover) { const s = Math.max(W / v.videoWidth, H / v.videoHeight); const dw = v.videoWidth * s, dh = v.videoHeight * s;
+      try { ctx.drawImage(keyed ? keyedFrame(pv.id, v, dw * sx, dh * sy, pv.key) : v, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (e) {} continue; }
     const w = pv.w * W, h = w * v.videoHeight / Math.max(1, v.videoWidth); const x = pv.x * W - w / 2, y = pv.y * H - h / 2;
-    if (pv.border) { ctx.fillStyle = pv.border_color; ctx.fillRect(x - pv.border, y - pv.border, w + 2 * pv.border, h + 2 * pv.border); }
-    try { ctx.drawImage(v, x, y, w, h); } catch (e) {}
+    if (pv.border && !keyed) { ctx.fillStyle = pv.border_color; ctx.fillRect(x - pv.border, y - pv.border, w + 2 * pv.border, h + 2 * pv.border); }
+    try { ctx.drawImage(keyed ? keyedFrame(pv.id, v, w * sx, h * sy, pv.key) : v, x, y, w, h); } catch (e) {}
   }
 }
 function hexDim(hex, op) {
@@ -515,7 +611,8 @@ function drawImages() {
     want.add(im.id);
     let el = box.querySelector(`[data-id="${im.id}"]`);
     if (!el) { el = document.createElement('img'); el.dataset.id = im.id; el.draggable = false; box.appendChild(el); dragOnStage(el, 'img', im.id); }
-    if (!el.src.endsWith(a.url)) el.src = a.url;
+    const url = (im.key && im.key.on && keyedImageURL(a.url, im.key)) || a.url;
+    if (el.dataset.src !== url) { el.dataset.src = url; el.src = url; }
     const lt = clamp(T - im.start, 0, im.end - im.start), dur = im.end - im.start; const k = keyAt(im, lt);
     let op = im.opacity * k.opacity;
     if (!(T >= im.start && T < im.end)) op = 0.35;
@@ -590,6 +687,7 @@ function drawTimeline() {
     b.style.left = (r.start * pps) + 'px'; b.style.width = Math.max(6, r.dur * pps) + 'px';
     b.innerHTML = `${esc(src.clip)} · ${r.dur.toFixed(1)}s${s.ramp && s.ramp.on ? ' · ramp' : s.speed !== 1 ? ' · ' + s.speed + 'x' : ''}${s.mute ? ' · muted' : ''}<span class="h l"></span><span class="h r"></span>`;
     b.title = `${src.clip}: ${s.in.toFixed(2)}–${s.out.toFixed(2)}s of the source`;
+    for (const k of s.frame.keys || []) { const ot = outTimeOfKey(s, k.t); if (ot == null) continue; const d = document.createElement('i'); d.className = 'fk'; d.textContent = '◆'; d.style.left = ((ot - r.start) * pps) + 'px'; b.appendChild(d); }
     tv.appendChild(b); segDrag(b, s, r);
     if (i < segRows.length - 1) {
       const d = document.createElement('div'); d.className = 'tr' + (s.transition.type !== 'none' ? ' on' : '');
@@ -752,6 +850,7 @@ function target(path) {
   let obj = P, parts = path.split('.');
   if (parts[0] === 'seg') { obj = selectedSeg(); parts = parts.slice(1); }
   else if (parts[0] === 'it') { obj = (sel.kind === 'text' ? P.texts : sel.kind === 'img' ? P.images : sel.kind === 'pip' ? P.pips : P.captions.words).find(x => x.id === sel.id); parts = parts.slice(1); }
+  else if (parts[0] === 'fkey') { const s = selectedSeg(); obj = s && fkeyAtPlayhead(s, false); parts = parts.slice(1); }
   else if (parts[0] === 'key') { const it = (sel.kind === 'text' ? P.texts : P.images).find(x => x.id === sel.id); obj = it && keyAtPlayhead(it, false); parts = parts.slice(1); }
   for (let i = 0; i < parts.length - 1; i++) obj = obj && obj[parts[i]];
   return [obj, parts[parts.length - 1]];
@@ -802,8 +901,10 @@ function panelClip() {
     `<div class="chips" style="margin:-2px 0 6px 116px">${[0.5, 0.75, 1, 1.25, 1.5, 2].map(x => `<button data-speed="${x}">${x}x</button>`).join('')}</div>` +
     rng('Volume', 'seg.volume', 0, 3, 0.05, '%') + chk('Mute', 'seg.mute', 'data-tl') +
     '<h3>Framing</h3>' + sel_('Mode', 'seg.frame.mode', [['auto', 'Auto (follow the speaker, from the pipeline)'], ['fill', 'Fill and crop (pan / zoom)'], ['fit', 'Fit whole frame']], 'data-re');
-  if (s.frame.mode !== 'auto') h += rng('Pan left / right', 'seg.frame.cx', 0, 1, 0.005, '%') + rng('Pan up / down', 'seg.frame.cy', 0, 1, 0.005, '%') + rng('Zoom', 'seg.frame.zoom', 1, 4, 0.01, 'x');
+  const fks = s.frame.keys || [];
+  if (s.frame.mode !== 'auto' && !(fks.length && s.frame.mode === 'fill')) h += rng('Pan left / right', 'seg.frame.cx', 0, 1, 0.005, '%') + rng('Pan up / down', 'seg.frame.cy', 0, 1, 0.005, '%') + rng('Zoom', 'seg.frame.zoom', 1, 4, 0.01, 'x');
   h += chk('Mirror', 'seg.frame.flip');
+  if (s.frame.mode !== 'fit') h += cameraUI(s);
   const rp = s.ramp || {on: false, a: 1, m: 1, b: 1};
   h += '<h3>Speed ramp</h3>' + chk('Ramp the speed', 'seg.ramp.on', 'data-tl data-re') +
     `<div class="chips" style="margin:2px 0 6px"><button data-ramp="1,0.35,1">Slow-mo middle</button><button data-ramp="0.5,1,2">Speed up</button><button data-ramp="2,1,0.5">Slow down</button><button data-ramp="2,0.4,2">Montage</button><button data-ramp="1,1,2.5">Rush the end</button></div>`;
@@ -880,6 +981,41 @@ function panelText() {
     keyframesUI(t) + '<p class="mut small">Tip: drag the text on the video to move it.</p>';
   return h;
 }
+function segAtPlayhead(s) { const r = rows[rowAt(T)]; return r && r.seg.pid === s.id ? r : null; }
+function framingNow(s, r, st) {  // what the piece shows at source time st, as a keyframe
+  const fr = s.frame;
+  if ((fr.keys || []).length) { const k = frameKeyAt(fr.keys, st); return {cx: k.cx, cy: k.cy, zoom: k.zoom}; }
+  if (fr.mode === 'fill') return {cx: fr.cx, cy: fr.cy, zoom: fr.zoom};
+  const L = r ? layoutAt(r, st) : null; return {cx: L && L.layout === 'track' && L.cx ? L.cx : 0.5, cy: 0.5, zoom: 1};
+}
+function fkeyAtPlayhead(s, create) {
+  const r = segAtPlayhead(s); if (!r) return null; const st = +srcTime(r, T).toFixed(3);
+  s.frame.keys = s.frame.keys || [];
+  let k = s.frame.keys.find(k => Math.abs(k.t - st) < 0.05);
+  if (!k && create) { const f = framingNow(s, r, st); k = {t: st, cx: +f.cx.toFixed(4), cy: +f.cy.toFixed(4), zoom: +f.zoom.toFixed(3)}; s.frame.keys.push(k); s.frame.keys.sort((a, b) => a.t - b.t); }
+  return k;
+}
+function outTimeOfKey(s, t) { const r = rows.find(r => r.seg.pid === s.id && t >= r.seg.in - 1e-6 && t <= r.seg.out + 1e-6); return r ? outTime(r, t) : null; }
+function cameraUI(s) {
+  const ks = s.frame.keys || []; const cur = fkeyAtPlayhead(s, false);
+  let h = `<h3>Camera keyframes</h3><p class="mut small">Pan and zoom over time: set a framing at one moment, another later, and the crop glides between them. ${ks.length ? 'Keyframes replace Auto framing on this piece.' : ''}</p>
+    <div class="keys">${ks.map((k, i) => { const ot = outTimeOfKey(s, k.t); return `<button data-fkey="${i}" class="${cur === k ? 'cur' : ''}" ${ot == null ? 'disabled title="outside the trimmed piece"' : 'title="go to this keyframe"'}>◆ ${ot == null ? 'cut' : fmt(ot)}</button>`; }).join('')}</div>
+    <div class="chips"><button id="fkAdd">◆ Keyframe at playhead</button>${cur ? '<button id="fkDel">Remove this keyframe</button>' : ''}${ks.length ? '<button id="fkClear">Clear all</button>' : ''}</div>
+    <div class="chips" style="margin-top:4px"><button data-fpre="push">Slow push in</button><button data-fpre="pull">Pull out</button><button data-fpre="lr">Pan left → right</button><button data-fpre="rl">Pan right → left</button><button data-fpre="snap">Snap zoom at playhead</button></div>`;
+  if (cur) h += rng('Pan left / right', 'fkey.cx', 0, 1, 0.005, '%') + rng('Pan up / down', 'fkey.cy', 0, 1, 0.005, '%') + rng('Zoom', 'fkey.zoom', 1, 4, 0.01, 'x');
+  else if (ks.length) h += '<p class="mut small">Move the playhead onto a keyframe ◆, or add one, to change the framing there.</p>';
+  return h;
+}
+const KEY_DEFAULT = {on: false, color: '#00FF00', similarity: 0.15, blend: 0.08, despill: false};
+function keyUI(it) {
+  it.key = Object.assign({}, KEY_DEFAULT, it.key || {});
+  let h = '<h3>Green screen</h3>' + chk('Remove a background colour', 'it.key.on', 'data-re');
+  if (it.key.on) h += col('Colour to remove', 'it.key.color') +
+    `<div class="chips" style="margin:-2px 0 6px 116px"><button data-kcol="#00FF00">Green</button><button data-kcol="#0047BB">Blue</button><button id="kCorner">Use the corner colour</button></div>` +
+    rng('Strength', 'it.key.similarity', 0.01, 0.6, 0.005) + rng('Soft edge', 'it.key.blend', 0, 0.5, 0.005) + chk('Remove colour spill on edges', 'it.key.despill') +
+    '<p class="mut small">Raise Strength until the background is gone; Soft edge smooths hair and outlines.</p>';
+  return h;
+}
 function panelMedia() {
   const imgs = D.assets.filter(a => a.kind === 'image'), auds = D.assets.filter(a => a.kind === 'audio');
   let h = `<h3>Pictures and stickers</h3><div class="drop" id="dropImg">Drop a PNG / JPG / WEBP here or click to upload</div><input type="file" id="fileImg" accept=".png,.jpg,.jpeg,.webp" class="hidden">
@@ -888,7 +1024,7 @@ function panelMedia() {
   if (im) h += `<h3>Selected picture · ${esc(im.asset)}</h3>` + num('Start (s)', 'it.start', 0, 3600, 0.05, 'data-tl') + num('End (s)', 'it.end', 0, 3600, 0.05, 'data-tl') +
     rng('Width', 'it.w', 0.02, 1.5, 0.01, '%') +
     ((im.keys || []).length ? '' : rng('Left / right', 'it.x', 0, 1, 0.005, '%') + rng('Up / down', 'it.y', 0, 1, 0.005, '%')) +
-    rng('Opacity', 'it.opacity', 0, 1, 0.05, '%') + chk('Fade in / out', 'it.fade') + keyframesUI(im) + '<p class="mut small">Tip: drag the picture on the video to move it.</p>';
+    rng('Opacity', 'it.opacity', 0, 1, 0.05, '%') + chk('Fade in / out', 'it.fade') + keyUI(im) + keyframesUI(im) + '<p class="mut small">Tip: drag the picture on the video to move it.</p>';
   const vids = D.assets.filter(a => a.kind === 'video');
   h += `<h3>Overlay video (picture-in-picture / B-roll)</h3><div class="row"><select id="pipClip"><option value="">Add a clip of this run…</option>${D.clips.map(c => `<option value="${esc(c.name)}">${esc(c.name)} · ${esc(c.title).slice(0, 26)}</option>`).join('')}</select></div>
     <div class="drop" id="dropVid" style="margin-top:6px">Drop an MP4 / MOV / WEBM here or click to upload (up to 60 MB)</div><input type="file" id="fileVid" accept=".mp4,.mov,.webm,.m4v" class="hidden">
@@ -898,7 +1034,7 @@ function panelMedia() {
     num('From (video s)', 'it.in', 0, 3600, 0.05, 'data-tl') + num('To (video s)', 'it.out', 0, 3600, 0.05, 'data-tl') +
     chk('Fill the whole frame', 'it.cover') +
     rng('Width', 'it.w', 0.1, 1, 0.01, '%') + rng('Left / right', 'it.x', 0, 1, 0.005, '%') + rng('Up / down', 'it.y', 0, 1, 0.005, '%') +
-    rng('Border', 'it.border', 0, 30, 1) + col('Border colour', 'it.border_color') + chk('Mute', 'it.mute') + rng('Volume', 'it.volume', 0, 3, 0.05, '%') +
+    ((pv.key && pv.key.on) ? '' : rng('Border', 'it.border', 0, 30, 1) + col('Border colour', 'it.border_color')) + chk('Mute', 'it.mute') + rng('Volume', 'it.volume', 0, 3, 0.05, '%') + keyUI(pv) +
     `<div class="chips"><button id="pipFull">Full screen (B-roll)</button><button id="pipCorner">Corner</button><button id="pipDel">🗑 Remove</button></div>`;
   h += `<h3>Background music</h3><div class="drop" id="dropAud">Drop an MP3 / M4A / WAV / OGG here or click to upload</div><input type="file" id="fileAud" accept=".mp3,.m4a,.wav,.ogg,.aac,.opus" class="hidden">` +
     `<div class="f"><label>Track</label><select data-k="audio.music.asset" data-re><option value="">None</option>${auds.map(a => `<option>${esc(a.name)}</option>`).join('')}</select><span></span></div>`;
@@ -926,7 +1062,7 @@ function keyframesUI(it) {
 function panelAudio() {
   return '<h3>Voice</h3>' + sel_('Voice effect', 'audio.voice', [['none', 'None'], ['deep', 'Deep'], ['high', 'Higher'], ['chipmunk', 'Chipmunk'], ['robot', 'Robot'], ['radio', 'Radio'], ['phone', 'Phone call'], ['megaphone', 'Megaphone'], ['echo', 'Echo'], ['hall', 'Big hall']]) +
     chk('Remove background noise', 'audio.denoise') + chk('Voice clarity (EQ + compressor)', 'audio.enhance') +
-    '<p class="mut small">Voice effects play in Render preview and Export.</p>' +
+    `<p class="mut small">${!AC ? 'Press play to hear the effects live.' : fxLive() ? 'Playing live in the preview (close to the export; Render preview is exact).' : 'This browser cannot play this effect live; it plays in Render preview and Export.'}</p>` +
     '<h3>Clip sound</h3>' + rng('Master volume', 'audio.master', 0, 3, 0.05, '%') + chk('Even loudness (-14 LUFS)', 'audio.loudnorm') +
     rng('Fade in', 'audio.fade_in', 0, 10, 0.1, 's') + rng('Fade out', 'audio.fade_out', 0, 10, 0.1, 's') +
     '<p class="mut small">Each piece has its own volume and mute in the Clip tab. Music is in the Media tab.</p>';
@@ -983,6 +1119,22 @@ function wirePanel() {
       'float': [{t: 0, x, y: y + 0.03, scale: 1, rot: 0, opacity: 1}, {t: it.end - it.start, x, y: y - 0.03, scale: 1, rot: 0, opacity: 1}],
       'spin': [{t: 0, x, y, scale: 0.3, rot: -360, opacity: 0}, {t: d, x, y, scale: 1, rot: 0, opacity: 1}]}[b.dataset.kpre];
     change(() => { it.keys = pre.map(k => Object.assign({}, k, {t: +k.t.toFixed(3)})); }); });
+  $$('[data-fkey]', pn).forEach(b => b.onclick = () => { const s = selectedSeg(); if (!s) return; const ot = outTimeOfKey(s, s.frame.keys[+b.dataset.fkey].t); if (ot == null) return; pause(); seek(ot + 0.001); renderPanel(); });
+  on('fkAdd', () => { const s = selectedSeg(); if (!s) return; if (!segAtPlayhead(s)) return toast('Move the playhead onto this piece first.'); change(() => { fkeyAtPlayhead(s, true); if (s.frame.mode === 'auto') s.frame.mode = 'fill'; }); });
+  on('fkDel', () => { const s = selectedSeg(); const k = s && fkeyAtPlayhead(s, false); if (k) change(() => { s.frame.keys = s.frame.keys.filter(x => x !== k); }); });
+  on('fkClear', () => { const s = selectedSeg(); if (s) change(() => { s.frame.keys = []; }); });
+  $$('[data-fpre]', pn).forEach(b => b.onclick = () => { const s = selectedSeg(); if (!s) return; const r = segAtPlayhead(s) || rows.find(x => x.seg.pid === s.id);
+    const f = framingNow(s, r, s.in); const a = s.in, z = s.out; const k = (t, o) => Object.assign({t: +t.toFixed(3), cx: +f.cx.toFixed(4), cy: +f.cy.toFixed(4), zoom: 1}, o);
+    let ks;
+    if (b.dataset.fpre === 'push') ks = [k(a, {zoom: 1}), k(z, {zoom: 1.35})];
+    else if (b.dataset.fpre === 'pull') ks = [k(a, {zoom: 1.35}), k(z, {zoom: 1})];
+    else if (b.dataset.fpre === 'lr') ks = [k(a, {cx: 0.2, zoom: 1.15}), k(z, {cx: 0.8, zoom: 1.15})];
+    else if (b.dataset.fpre === 'rl') ks = [k(a, {cx: 0.8, zoom: 1.15}), k(z, {cx: 0.2, zoom: 1.15})];
+    else { const rr = segAtPlayhead(s); if (!rr) return toast('Move the playhead onto this piece first.'); const st = srcTime(rr, T); const g = framingNow(s, rr, st);
+      ks = [{t: +st.toFixed(3), cx: g.cx, cy: g.cy, zoom: g.zoom}, {t: +Math.min(s.out, st + 0.2).toFixed(3), cx: g.cx, cy: g.cy, zoom: Math.min(4, g.zoom * 1.4)}]; }
+    change(() => { s.frame.keys = ks; if (s.frame.mode === 'auto') s.frame.mode = 'fill'; }); });
+  $$('[data-kcol]', pn).forEach(b => b.onclick = () => { const it = keyTarget(); if (it) change(() => { it.key.color = b.dataset.kcol; }); });
+  on('kCorner', cornerColour);
   const pc = $('#pipClip', pn); if (pc) pc.onchange = () => addPip({other: pc.value, at: T});
   $$('[data-addvid]', pn).forEach(b => b.onclick = () => addPipAsset(b.dataset.addvid));
   on('pipFull', () => change(() => { const v = P.pips.find(x => x.id === sel.id); Object.assign(v, {x: 0.5, y: 0.5, w: 1, border: 0, cover: true}); }));
@@ -990,6 +1142,14 @@ function wirePanel() {
   on('pipDel', deleteSel);
   const sm = $('[data-k="audio.music.asset"]', pn); if (sm) sm.addEventListener('change', () => { if (!sm.value) P.audio.music.asset = null; commit(); syncAudio(true); drawTimeline(); renderPanel(); });
   const hs = $$('[data-k^="hook."]', pn); hs.forEach(x => x.addEventListener('change', refreshHook));
+}
+function keyTarget() { return sel.kind === 'img' ? P.images.find(x => x.id === sel.id) : sel.kind === 'pip' ? (P.pips || []).find(x => x.id === sel.id) : null; }
+function cornerColour() {  // sample the top-left corner of the selected overlay: green screens fill their corners
+  const it = keyTarget(); if (!it) return;
+  const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d', {willReadFrequently: true});
+  const done = src => { try { x.drawImage(src, 0, 0, 8, 8, 0, 0, 8, 8); const d = x.getImageData(3, 3, 1, 1).data; const hex = '#' + [d[0], d[1], d[2]].map(n => n.toString(16).padStart(2, '0')).join('').toUpperCase(); change(() => { it.key.color = hex; }); toast('Key colour set to ' + hex + '.'); } catch (e) { toast('Could not read that colour.'); } };
+  if (sel.kind === 'pip') { const v = players['p:' + it.id]; if (!v || v.readyState < 2) return toast('Move the playhead onto the overlay video first.'); const c2 = document.createElement('canvas'); c2.width = v.videoWidth; c2.height = v.videoHeight; c2.getContext('2d').drawImage(v, 0, 0); done(c2); return; }
+  const a = D.assets.find(x => x.name === it.asset); if (!a) return; const img = new Image(); img.onload = () => done(img); img.src = a.url;
 }
 function selItem() { return (sel.kind === 'text' ? P.texts : sel.kind === 'img' ? P.images : []).find(x => x.id === sel.id); }
 async function addPip(body) {

@@ -25,7 +25,7 @@ MAX_POST = 1_000_000
 MAX_TAKE_POST = 8_000_000  # a recorded voice take (base64 audio) is bigger than other requests
 MAX_UPLOAD_POST = 82_000_000  # editor upload (a 60 MB video as base64)
 EDITOR_FILES = {"/editor": "editor.html", "/editor.html": "editor.html", "/editor.js": "editor.js",
-                "/editor.css": "editor.css"}
+                "/editor.css": "editor.css", "/editor-fx.js": "editor-fx.js"}
 CAPTION_PRESETS = ("hormozi", "default", "pill", "lime", "oneword", "cine", "clean")
 RUN_FLAGS = {"hook_overlay": "--hook-overlay", "punch_ins": "--punch-ins", "silence_cut": "--silence-cut",
              "variants": "--variants"}
